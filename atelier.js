@@ -693,6 +693,7 @@
       catch(_){msg.textContent='端末に保存できませんでした。';}
     };
     box.appendChild(editor);
+    [k,y].forEach(field=>KanaPad.attach(field,editor,{nativeFirst:true,clear:true,compact:true}));
   }
   root.Atelier={pendingTray,expireTrays,instrument,kit:{recipes,bases,paint,hex,score},words,wordOptions,blendPixels,keyboard,journeyMix,mix:standalone,
     ear:{enter:enterEar,leave:stop}};

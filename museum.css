@@ -128,15 +128,34 @@
 .studio-writing .studio-dialog :is(input,textarea){-webkit-touch-callout:default;scroll-margin-block:10px}
 .studio-keyboard{position:relative;margin:8px 0 14px}
 .studio-keyboard .studio-kana{margin:0}
-.studio-keyboard summary,.studio-dialog .studio-keyboard .studio-device{display:flex;align-items:center;justify-content:center;gap:5px;width:calc(50% - 4px);margin:0;padding:4px 2px;min-height:46px;line-height:1.2;border-radius:13px;background:#edf5ee;border:1px solid #96b9ad;color:#24574e;font-size:clamp(13px,2vw,16px);font-weight:700;cursor:pointer;touch-action:manipulation;list-style:none}
+.studio-keyboard summary,.kana-host .studio-keyboard .studio-device{display:flex;align-items:center;justify-content:center;gap:5px;width:calc(50% - 4px);margin:0;padding:4px 2px;min-height:46px;line-height:1.2;border-radius:13px;background:#edf5ee;border:1px solid #96b9ad;color:#24574e;font-size:clamp(13px,2vw,16px);font-weight:700;cursor:pointer;touch-action:manipulation;list-style:none}
 .studio-keyboard summary::-webkit-details-marker{display:none}
 .studio-keyboard summary:before{content:'▸'}
 .studio-keyboard details[open] summary:before{content:'▾'}
-.studio-dialog .studio-keyboard .studio-device{position:absolute;top:0;right:0}
-.studio-keyboard details[open] summary,.studio-dialog .studio-keyboard .studio-device[aria-pressed=true]{background:#106f66;border-color:#106f66;color:white}
+.kana-host .studio-keyboard .studio-device{position:absolute;top:0;right:0}
+.studio-keyboard details[open] summary,.kana-host .studio-keyboard .studio-device[aria-pressed=true]{background:#106f66;border-color:#106f66;color:white}
 .studio-keyboard .studio-device[aria-pressed=true]:before{content:'✓'}
 .studio-keyboard .studio-kana-grid{margin-top:9px}
 .studio-keyboard small{display:none}
-.studio-dialog[data-keyboard=device] .studio-keyboard small{display:block;visibility:hidden;font-size:13px;margin-top:5px;color:#345970}
-.studio-dialog[data-keyboard=device] label:focus-within+.studio-keyboard small{visibility:visible}
+.kana-host[data-keyboard=device] .studio-keyboard small{display:block;visibility:hidden;font-size:13px;margin-top:5px;color:#345970}
+.kana-host[data-keyboard=device] :is(label,form):focus-within+.studio-keyboard small{visibility:visible}
 @media(max-height:500px){.studio-overlay.studio-writing{padding-block:3px}.studio-writing .studio-dialog{max-height:100%}}
+
+.kana-host:not(.studio-dialog) .studio-kana button{margin:0;min-width:0;padding:4px 6px;min-height:44px;font:inherit;font-size:16px;font-weight:700;color:#214b49;background:#fff;border:1px solid #9ccabf;border-radius:12px;box-shadow:0 2px #cde2d9;touch-action:manipulation}
+.kana-host:not(.studio-dialog) .studio-kana-grid button{padding:0;font-size:19px}
+.kana-host:not(.studio-dialog) .studio-kana button:active{background:#fff0af;transform:translateY(2px)}
+.kana-host:not(.studio-dialog) .studio-kana-actions{justify-content:center;margin-top:9px;gap:6px}
+.kana-host:not(.studio-dialog) .studio-kana-actions:empty{display:none}
+.kana-host:not(.studio-dialog) .studio-kana-actions button{font-size:14px;padding-inline:10px;background:#e6f5f1}
+.kana-host:not(.studio-dialog) .studio-kana-actions[aria-label] button{background:#ffe5a2;border-color:#e0b54e;color:#5e4012}
+.kana-host:not(.studio-dialog) .studio-kana-actions button:first-child{background:#d9e9ff}
+.kana-host:not(.studio-dialog) .studio-kana-grid{gap:5px}
+.word-editor.kana-host label{background:#f1f6fc;padding-block:3px}
+.word-editor.kana-host input{scroll-margin-top:8px}
+.word-editor.kana-host label:has(+.studio-keyboard .studio-kana[open]){position:sticky;top:-1px;z-index:2}
+.kana-host:not(.studio-dialog) input{font-size:18px;touch-action:manipulation;-webkit-touch-callout:default}
+@media(max-width:520px){
+ .kana-host:not(.studio-dialog) .studio-kana-grid{column-gap:2px}
+ .kana-host:not(.studio-dialog) .studio-kana-grid button{font-size:16px;border-radius:8px}
+ .kana-host:not(.studio-dialog) .studio-kana-actions button{padding-inline:6px}
+}

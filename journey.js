@@ -135,7 +135,7 @@
     const dialog=document.createElement('dialog');dialog.className='hero-picker';
     dialog.setAttribute('aria-label','大冒険の主人公');
     dialog.innerHTML='<header><h2>だれと 冒険する？</h2><button aria-label="とじる">×</button></header>'+
-      '<form class="star-form"><label>なまえ <input type="text" maxlength="12" autocomplete="off" placeholder="ほしのこ"></label><button>きめる</button></form>'+
+      '<form class="star-form"><label>なまえ <input type="text" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="ほしのこ"></label><button>きめる</button></form>'+
       '<div class="name-options"><button>きらり</button><button>そら</button><button>ぽぽ</button><button>ほしのこ</button></div>'+
       '<button class="hero-default">'+TravelArt.star+'<span>すがたを 星の子に もどす</span></button>'+
       '<p role="status">えを よみこんでいます…</p><div class="hero-grid"></div>';
@@ -144,9 +144,18 @@
     dialog.querySelector('header button').onclick=()=>dialog.close();
     const msg=dialog.querySelector('p'),grid=dialog.querySelector('.hero-grid');
     const input=dialog.querySelector('input');
-    input.value=starName();
-    input.onfocus=()=>input.select();
-    dialog.querySelectorAll('.name-options button').forEach(b=>b.onclick=()=>{input.value=b.textContent;});
+    const currentName=starName();
+    // Use a placeholder so a first tap can start a new name without selecting text.
+    input.value=currentName==='ほしのこ'?'':currentName;
+    KanaPad.attach(input,dialog,{after:input.form,clear:true,compact:true});
+    dialog.querySelectorAll('.name-options button').forEach(b=>b.onclick=()=>{
+      input.value=b.textContent;
+      input.setSelectionRange(input.value.length,input.value.length);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    let composing=false;
+    input.addEventListener('compositionstart',()=>{composing=true;});
+    input.addEventListener('compositionend',()=>{composing=false;});
     function saveName(){
       const name=input.value.trim();
       try{
@@ -157,7 +166,7 @@
     }
     dialog.querySelector('form').onsubmit=e=>{
       e.preventDefault();
-      if(saveName()){sfx('pop');dialog.close();}
+      if(!composing&&saveName()){sfx('pop');dialog.close();}
     };
     let selection=0;
     async function select(row){
@@ -176,7 +185,7 @@
     const reset=dialog.querySelector('.hero-default');
     if(nameOnly===true){
       dialog.querySelector('h2').textContent='ほしのこの なまえは？';
-      reset.remove();grid.remove();dialog.showModal();return;
+      reset.remove();grid.remove();msg.textContent='';dialog.showModal();return;
     }
     const decor=document.createElement('button');decor.className='open-dresser';decor.textContent='✦ ぼうけんの かざり　いろ・絵・おと';
     reset.before(decor);decor.onclick=()=>{if(saveName()){dialog.close();wardrobe();}};

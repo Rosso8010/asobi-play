@@ -324,3 +324,17 @@ body .screen .topbar button.pace-button{background:#effbf6!important;border-colo
 .album-detail h2,.album-detail p{line-height:1.32;margin:5px 0}
 .keepsakes button:not([style]){padding:5px 10px}
 
+
+dialog.hero-picker.kana-host{max-height:min(92vh,calc(var(--app-height,100vh) - 18px));overscroll-behavior:contain;scroll-padding-block:12px}
+.hero-picker.kana-host .star-form{position:sticky;top:-20px;z-index:3;background:#fff9e9;padding:8px 0;margin-top:4px}
+.hero-picker.kana-host .star-form label{flex:1;flex-wrap:nowrap;white-space:nowrap}
+.hero-picker.kana-host .star-form input{width:0;min-width:0;flex:1}
+.hero-picker.kana-host .hero-default{position:static}
+.hero-picker.kana-host .studio-keyboard{margin-top:4px}
+.hero-picker.kana-host .studio-device{box-shadow:none}
+.hero-picker.kana-host .star-form button{padding-inline:18px}
+@media(max-width:520px){
+ dialog.hero-picker.kana-host{padding:12px;width:97%}
+ .hero-picker.kana-host .star-form{top:-12px}
+ .hero-picker.kana-host .star-form button{padding-inline:10px}
+}
