@@ -1,0 +1,817 @@
+/* Local calendar day, reproducible puzzles, no account. */
+(function(root){
+  'use strict';
+  const kinds=['mix','ear','keisan','abc','hiragana','katakana','kanji'];
+  const titles=['いろまぜ','おとあて','けいさん','ABC','ひらがな','カタカナ','かんじ'];
+  const grades=['やさしい','ふつう','むずかしい','おまかせ'];
+  const skies=['#94dedb','#91ccfc','#b1e1ae','#ffe09b','#a1dff7','#bdc4fd','#ffc699','#ffe1f2','#b8b6f3','#ffda83'];
+  const saveKey='asobi-journey-v1';
+  function calendar(date=new Date()){
+    return [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
+  }
+  function rng(key){
+    let s=2166136261;for(const ch of key)s=Math.imul(s^ch.charCodeAt(0),16777619);
+    return n=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return Math.floor(s/4294967296*n);};
+  }
+  function shuffle(a,r){
+    const b=a.slice();for(let i=b.length-1;i>0;i--){const j=r(i+1);[b[j],b[i]]=[b[i],b[j]];}
+    return b;
+  }
+  // One-based chapter boundaries. Familiar tasks stay in the mix as the ceiling rises.
+  function course(page,i){
+    const rank=[3,6,10,16,23,30,39,50,60,75,88,100].findIndex(end=>page<end);
+    const slot=[0,5,8,3,1,9,4,7,2,6][(i+page)%10];
+    const easy=[10,10,10,7,6,5,4,3,2,2,2,2][rank];
+    const d=slot<easy?0:slot>=10-Math.max(0,rank-7)?2:1;
+    return {d,tier:Math.min(rank,[2,7,11][d])};
+  }
+  function soundLevel(tier,d){
+    const white=[0,2,4,5,7,9,11],tri=[0,4,7];
+    if(tier==null)return {pool:[tri,white.slice(0,5),white][d],length:d+1,copy:d===0};
+    return {pool:tier===0?[0,7]:tier<=3?tri:tier<=5?white.slice(0,5):white,
+      length:tier<3?1:tier<8?2:3,copy:tier<2};
+  }
+  function paintLevel(tier,d){
+    if(tier==null)return {level:d,pass:[82,89,94][d]};
+    return {level:tier<3?0:tier<6?1:tier<10?2:3,
+      pass:[75,78,82,82,84,86,86,88,90,92,92,94][tier],pair:true};
+  }
+  function plan(date,grade,page=0){
+    const key=grade<0?'trip-'+page:date+'-'+grade,r=rng(key);
+    const list=shuffle(kinds,r);
+    const more=shuffle(kinds.filter(k=>k!==list[6]),r);
+    return list.concat(more.slice(0,3)).map((kind,i)=>({kind,seed:key+'-'+i,
+      ...(grade<0?course(page,i):{d:grade===3?(i<3?0:i<6?1:2):grade})}));
+  }
+  // Old saves have only trip[]. A flag never doubles as a completed stage.
+  function progress(trip,flags){
+    const later=new Set(Array.isArray(flags)?flags.filter(n=>Number.isInteger(n)&&n>=0&&n<trip.length&&!trip[n]):[]);
+    const frontier=trip.findIndex((done,i)=>!done&&!later.has(i));
+    const next=frontier<0?trip.findIndex(done=>!done):frontier;
+    return {later:[...later].filter(i=>frontier<0||i<frontier).sort((a,b)=>a-b),next,frontier};
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports={calendar,plan,progress,soundLevel,paintLevel};return;}
+  const screen=document.querySelector('#scr-journey');
+  const find=s=>screen.querySelector(s),make=(act,label,extra='')=>`<button data-j="${act}" ${extra}>${label}</button>`;
+  let state,date,grade=0,page=0,at,route,task,finished=false,serial=0,sound,badSave=false;
+  const tabKey='asobi-trail-tab-v1';
+  function rememberTab(){
+    try{localStorage.setItem(tabKey,JSON.stringify({grade,date}));}catch(_){}
+  }
+  function openJourney(){
+    read();grade=3;page=0;
+    try{
+      const last=JSON.parse(localStorage.getItem(tabKey));
+      if(last?.grade===-1){grade=-1;page=Math.floor(Math.max(0,progress(state.trip,state.later).next)/10);}
+      else if(last?.date===date&&[0,1,2,3].includes(last.grade))grade=last.grade;
+    }catch(_){}
+    Atelier.expireTrays(date);loadHero();map();
+  }
+  function resumeLabel(task,number){
+    const tray=task.kind==='mix'&&Atelier.pendingTray(task.seed);
+    return '<span class="resume-name">'+(tray?'おさらの つづき':'つづきから')+' →<small>'+number+'　'+titles[kinds.indexOf(task.kind)]+'</small></span>';
+  }
+  const length=()=>grade<0?1000:10;
+  const completed=()=>grade<0?state.trip:state.daily[grade];
+  const count=()=>completed().filter(Boolean).length;
+  const icon=k=>document.querySelector('.home-card[data-go="'+k+'"] .big').innerHTML;
+  const nameKey='asobi-star-name-v1';
+  function starName(){
+    try{return localStorage.getItem(nameKey)||'ほしのこ';}catch(_){return 'ほしのこ';}
+  }
+  function showNames(){
+    document.querySelectorAll('[data-star-name]').forEach(el=>el.textContent=starName());
+  }
+  const heroKey='asobi-journey-hero-v1';
+  let avatar='',heroVersion=0,travelFrame=0;
+  const reduced=()=>PREF.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const usable=s=>typeof s==='string'&&/^data:image\/(png|jpeg|webp);base64,/i.test(s);
+  const portrait=()=>avatar?'<img alt="じぶんの絵" draggable="false" src="'+avatar+'">':TravelArt.star;
+  const hero=()=>'<span class="trip-hero" aria-label="'+(avatar?'じぶんの絵':'ほしのこ')+'">'+portrait()+'</span>';
+  function heroId(){try{return localStorage.getItem(heroKey)||'';}catch(_){return '';}}
+  async function thumbnail(row){
+    // Recompose only visible layers, keeping the paper transparent. No source changes.
+    const c=document.createElement('canvas');c.width=400;c.height=300;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    const draw=async(src,opacity)=>{
+      if(!usable(src))throw Error('unsupported picture');
+      const img=new Image();img.src=src;await img.decode();
+      ctx.globalAlpha=opacity;ctx.drawImage(img,0,0,400,300);
+    };
+    if(row.payload?.format===1&&Array.isArray(row.payload.layers)){
+      for(const l of row.payload.layers)if(l.visible&&l.opacity>0)await draw(l.image,l.opacity);
+    }else await draw(row.img,1);
+    const alpha=ctx.getImageData(0,0,400,300).data;
+    let x1=400,y1=300,x2=-1,y2=-1;
+    for(let y=0;y<300;y++)for(let x=0;x<400;x++){
+      if(alpha[(y*400+x)*4+3]<6)continue;
+      x1=Math.min(x,x1);x2=Math.max(x,x2);y1=Math.min(y,y1);y2=Math.max(y,y2);
+    }
+    if(x2<0)throw Error('empty picture');
+    const out=document.createElement('canvas');out.width=out.height=240;
+    const w=x2-x1+1,h=y2-y1+1,k=225/Math.max(w,h);
+    out.getContext('2d').drawImage(c,x1,y1,w,h,(240-w*k)/2,(240-h*k)/2,w*k,h*k);
+    return out.toDataURL('image/png');
+  }
+  function repaintHero(){
+    showNames();
+    screen.querySelectorAll('.trip-hero').forEach(el=>{
+      el.innerHTML=portrait();TravelArt.react(el,el.dataset.mood||'watch');
+    });
+  }
+  async function loadHero(){
+    const ticket=++heroVersion,id=heroId();avatar='';repaintHero();
+    if(!id)return;
+    try{
+      const row=await ARTSAVE.get(id);
+      if(!row||row.kind!=='free')throw Error('not found');
+      const picture=await thumbnail(row);
+      if(ticket===heroVersion){avatar=picture;repaintHero();}
+    }catch(_){if(ticket===heroVersion){avatar='';repaintHero();}}
+  }
+  async function picker(nameOnly=false){
+    if(document.querySelector('.hero-picker[open]'))return;
+    document.querySelector('.hero-picker:not([open])')?.remove();
+    const dialog=document.createElement('dialog');dialog.className='hero-picker';
+    dialog.setAttribute('aria-label','大冒険の主人公');
+    dialog.innerHTML='<header><h2>だれと 冒険する？</h2><button aria-label="とじる">×</button></header>'+
+      '<form class="star-form"><label>なまえ <input type="text" maxlength="12" autocomplete="off" placeholder="ほしのこ"></label><button>きめる</button></form>'+
+      '<div class="name-options"><button>きらり</button><button>そら</button><button>ぽぽ</button><button>ほしのこ</button></div>'+
+      '<button class="hero-default">'+TravelArt.star+'<span>すがたを 星の子に もどす</span></button>'+
+      '<p role="status">えを よみこんでいます…</p><div class="hero-grid"></div>';
+    document.body.appendChild(dialog);
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.querySelector('header button').onclick=()=>dialog.close();
+    const msg=dialog.querySelector('p'),grid=dialog.querySelector('.hero-grid');
+    const input=dialog.querySelector('input');
+    input.value=starName();
+    input.onfocus=()=>input.select();
+    dialog.querySelectorAll('.name-options button').forEach(b=>b.onclick=()=>{input.value=b.textContent;});
+    function saveName(){
+      const name=input.value.trim();
+      try{
+        if(!name||name==='ほしのこ')localStorage.removeItem(nameKey);
+        else localStorage.setItem(nameKey,name);
+      }catch(_){msg.textContent='ほぞん できませんでした';return false;}
+      showNames();return true;
+    }
+    dialog.querySelector('form').onsubmit=e=>{
+      e.preventDefault();
+      if(saveName()){sfx('pop');dialog.close();}
+    };
+    let selection=0;
+    async function select(row){
+      const stamp=++selection;
+      let picture='';
+      if(row){
+        try{picture=await thumbnail(row);}
+        catch(_){if(stamp===selection)msg.textContent='絵が からか よみこめないよ。ほかの 絵を えらんでね';return;}
+      }
+      if(!dialog.open||stamp!==selection||!saveName())return;
+      try{
+        if(row)localStorage.setItem(heroKey,row.id);else localStorage.removeItem(heroKey);
+      }catch(_){msg.textContent='ほぞん できませんでした';return;}
+      ++heroVersion;avatar=picture;repaintHero();sfx('pop');dialog.close();
+    }
+    const reset=dialog.querySelector('.hero-default');
+    if(nameOnly===true){
+      dialog.querySelector('h2').textContent='ほしのこの なまえは？';
+      reset.remove();grid.remove();dialog.showModal();return;
+    }
+    const decor=document.createElement('button');decor.className='open-dresser';decor.textContent='✦ ぼうけんの かざり　いろ・絵・おと';
+    reset.before(decor);decor.onclick=()=>{if(saveName()){dialog.close();wardrobe();}};
+    dialog.classList.add("with-gallery");
+    reset.onclick=()=>select(null);dialog.showModal();
+    try{
+      const rows=(await ARTSAVE.all()).filter(w=>w.kind==='free'&&usable(w.img));
+      if(!dialog.open)return;
+      const current=heroId();
+      reset.setAttribute('aria-pressed',String(!rows.some(w=>w.id===current)));
+      msg.textContent=rows.length?'おえかきで ほぞんした 絵を えらんでね':'「おえかき」で 絵を かいて「ほぞん」すると、ここで えらべるよ。';
+      for(const row of rows){
+        const b=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span');
+        img.loading='lazy';img.alt='';img.src=row.img;
+        label.textContent=row.title||'おえかき';
+        b.append(img,label);b.setAttribute('aria-pressed',String(row.id===current));b.onclick=()=>select(row);grid.appendChild(b);
+      }
+    }catch(_){msg.textContent='絵が よみこめませんでした。ほしのこで あそべるよ。';}
+  }
+  document.getElementById('set-traveler').addEventListener('click',()=>picker());
+  let resizeTrip;
+  function tripMap(celebration){
+    screen.classList.toggle('quiet-traveler',reduced());
+    const points=TravelWorld.course(page),width=points[9].x+50;
+    const {next,frontier}=progress(state.trip,state.later);
+    const base=page*10,spot=next<0?9:Math.max(0,Math.min(9,next-base));
+    const travel=celebration?.first&&next===at+1&&at>=base&&at<base+9;
+    const here=points[spot],origin=travel?points[spot-1]:here;
+    const road=points.map(({x,y},i)=>{
+      if(!i)return 'M0 84 Q20 '+y+' '+x+' '+y;
+      const prev=points[i-1],mid=(x+prev.x)/2;
+      return 'C'+mid+' '+prev.y+' '+mid+' '+y+' '+x+' '+y;
+    }).join(' ')+' Q'+(width-12)+' '+points[9].y+' '+width+' 42';
+    const land=TravelWorld.worlds[page%20];
+    const preview=next>=0&&page!==Math.floor(next/10);
+    const nodes=route.map(({kind,d},i)=>{
+      const id=base+i,done=completed()[id],flagged=state.later.includes(id),locked=frontier>=0&&id>frontier&&!done;
+      const label=locked?'？':titles[kinds.indexOf(kind)];
+      const {x,y}=points[i];
+      return make('start',`<strong>${done?'★ ':flagged?'⚑ ':''}${id+1}</strong>${locked?'<em>？</em>':icon(kind)}<b>${locked?'おたのしみ':label+'　'+grades[d]}</b>`,
+        `class="trail-node route-stop ${done?'won':flagged?'flagged':locked?'mist':'next'}" data-task="${i}" style="left:${x/width*100}%;top:${y}%" ${locked?'disabled':''} aria-label="ステージ ${id+1} ${label} ${done?'クリア':flagged?'あとで':locked?'まだ ひみつ':grades[d]}"`);
+    }).join('');
+    const options=Array.from({length:100},(_,i)=>'<option value="'+i+'" '+(page===i?'selected':'')+'>第 '+(i+1)+' 章　'+TravelWorld.title(i)+'</option>').join('');
+    const prizeCard=celebration?.gift;
+    const gift=prizeCard==null?'':make('souvenir',TravelWorld.medal(prizeCard)+'<span>きねんひん！<br>'+TravelWorld.treasure(prizeCard).name+'</span>','class="souvenir" data-chapter="'+prizeCard+'"');
+    const banner=celebration?`<div class="trip-prize journey-win" role="status"><strong>${celebration.title}</strong>${celebration.prize?' ★ ＋5':''}${make('map','地図へ')}</div>${gift}`:'';
+    screen.innerHTML=nav(true)+`<div class="journey-body trip-body">
+      <div class="journey-switch">${make('daily','デイリークエスト','aria-pressed="false"')}${make('trip','大冒険','aria-pressed="true"')}</div>
+      <div class="trip-map trail-map" style="--road:#${land[6]};--earth:#${land[5]}">
+        ${TravelWorld.view(page)}
+        <div class="trip-scroll" tabindex="0" aria-label="左右に うごかせる 大冒険の地図">
+          <div class="trip-track" style="width:${width}%">
+            <svg class="trip-road" viewBox="0 0 ${width} 100" preserveAspectRatio="none" aria-hidden="true">
+              <path d="${road}" stroke="#54342445" stroke-width="55"/>
+              <path d="${road}" stroke="var(--road)" stroke-width="45"/>
+              <path d="${road}" stroke="#83673677" stroke-width="5" stroke-dasharray="4 15"/>
+            </svg>
+            ${nodes}<div class="traveler" ${preview?'hidden':''} style="left:${origin.x/width*100}%;top:${origin.y}%">${hero()}</div>
+          </div>
+        </div>
+        <div class="trip-heading">${make('back','‹','aria-label="まえの章" '+(page===0?'disabled':''))}
+          <select aria-label="章をえらぶ">${options}</select>
+          ${make('forward','›','aria-label="つぎの章" '+(page===99?'disabled':''))}</div>
+        ${banner}
+      </div>
+      <div class="trip-footer">${make('hero',hero()+'<span data-star-name></span> ✎','class="hero-button" aria-label="主人公をえらぶ"')}
+       ${state.later.length?make('flags','⚑ あとで '+state.later.length,'class="flags"'):'<span class="position-tip">←　ゆびで 地図を うごかそう　→</span>'}
+       ${make('resume',preview?'ステージ '+(next+1)+' へ':next<0?'もういちど':frontier<0?'はたを えらぶ':celebration?'つぎへ →':next===0?'しゅっぱつ →':resumeLabel(route[next%10],next+1),'class="travel-go"')}
+      </div>
+      <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>
+    </div>`;
+    showNames();
+    TravelArt.react(find('.traveler .trip-hero'),celebration&&!celebration.flag?'joy':'watch');
+    decorate();
+    if(prizeCard!=null)discovery(find('.trip-map'),prizeCard);
+    const select=find('.trip-heading select');
+    select.onchange=()=>{page=Number(select.value);map();};
+    const scroller=find('.trip-scroll'),player=find('.traveler');
+    const place=(t)=>{
+      // Same cubic curve as the illustrated path.
+      const x=origin.x+(here.x-origin.x)*(1.5*t-1.5*t*t+t*t*t);
+      const y=origin.y+(here.y-origin.y)*t*t*(3-2*t);
+      player.style.left=x/width*100+'%';player.style.top=y+'%';
+      scroller.scrollLeft=(x-50)*scroller.clientWidth/100;
+      scroller.dataset.center=x;
+    };
+    const finish=()=>{cancelAnimationFrame(travelFrame);place(1);player.classList.remove('walking');};
+    place(0);
+    if(travel&&!reduced()){
+      const time=performance.now();player.classList.add('walking');
+      const walk=now=>{
+        const t=Math.min(1,Math.max(0,(now-time-180)/1200));
+        place((1-Math.cos(t*Math.PI))/2);
+        if(t<1)travelFrame=requestAnimationFrame(walk);else finish();
+      };
+      travelFrame=requestAnimationFrame(walk);
+    }else finish();
+    const interrupt=()=>{if(player.classList.contains('walking'))finish();};
+    scroller.addEventListener('pointerdown',interrupt);
+    scroller.addEventListener('wheel',e=>{
+      interrupt();
+      if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&!e.ctrlKey){e.preventDefault();scroller.scrollLeft+=e.deltaY;}
+    },{passive:false});
+    let dragging=null;
+    scroller.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&!e.target.closest('button')){
+        dragging={x:e.clientX,left:scroller.scrollLeft};scroller.setPointerCapture(e.pointerId);
+      }
+    });
+    scroller.addEventListener('pointermove',e=>{if(dragging)scroller.scrollLeft=dragging.left+dragging.x-e.clientX;});
+    scroller.addEventListener('lostpointercapture',()=>dragging=null);
+    const fitArt=()=>{
+      const ratio=scroller.clientHeight*1000/(540*scroller.clientWidth);
+      if(!Number.isFinite(ratio))return;
+      find('.trip-view').style.setProperty('--fx',Math.min(1.38,ratio));
+      find('.trip-view').style.setProperty('--fy',Math.min(1.38,ratio)/Math.max(.55,ratio));
+    };
+    fitArt();
+    let was=scroller.clientWidth;
+    scroller.addEventListener('scroll',()=>{if(scroller.clientWidth===was)scroller.dataset.center=50+100*scroller.scrollLeft/was;});
+    if(window.ResizeObserver){
+      resizeTrip=new ResizeObserver(()=>{
+        fitArt();
+        const size=scroller.clientWidth;
+        if(size&&size!==was){was=size;scroller.scrollLeft=(Number(scroller.dataset.center)-50)*was/100;}
+      });resizeTrip.observe(scroller);
+    }
+  }
+  function read(){
+    date=calendar();let old={};
+    try{old=JSON.parse(localStorage.getItem(saveKey))||{};}catch(_){}
+    const safe=(x,n)=>Array.from({length:n},(_,i)=>x?.[i]===true);
+    const trip=safe(old.trip,1000);
+    state={date,trip,later:progress(trip,old.later).later,daily:grades.map((_,i)=>safe(date===old.date?old.daily?.[i]:null,10))};
+  }
+  function save(){
+    badSave=false;
+    try{localStorage.setItem(saveKey,JSON.stringify(state));}catch(_){badSave=true;}
+  }
+  function postpone(){
+    if(finished||grade>=0)return;
+    if(!badSave)read();
+    if(state.trip[at])return map();
+    if(!state.later.includes(at))state.later.push(at);
+    save();
+    const {next,frontier}=progress(state.trip,state.later);
+    page=Math.floor(next/10);
+    map({first:true,flag:true,title:frontier<0?'はたから えらべるよ':(at+1)+' は あとで。つぎは '+(next+1)+'！'});
+  }
+  // The story has no blocking layer and never awards points. The book replays the same scene.
+  const keepsakeKey='asobi-keepsakes-v1';
+  const validColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+  const validTune=v=>Array.isArray(v)&&v.length===3&&v.every(n=>Number.isInteger(n)&&n>=0&&n<=24);
+  const noteName=n=>['ド','ド♯','レ','レ♯','ミ','ファ','ファ♯','ソ','ソ♯','ラ','ラ♯','シ'][n%12]+(3+Math.floor(n/12));
+  function accessories(){
+    let v;try{v=JSON.parse(localStorage.getItem(keepsakeKey));}catch(_){}
+    return {color:validColor(v?.color)?v.color:'',art:typeof v?.art==='string'?v.art:'',notes:validTune(v?.notes)?v.notes:null};
+  }
+  async function decorate(){
+    const track=find('.trip-track'),id=accessories().art;
+    if(!track)return;
+    track.querySelectorAll('.my-landmark').forEach(e=>e.remove());
+    if(!id)return;
+    try{
+      const row=await ARTSAVE.get(id);
+      if(!row||row.kind!=='free'||row.deletedAt)return;
+      const src=await thumbnail(row);
+      if(!track.isConnected||id!==accessories().art)return;
+      const route=TravelWorld.course(page),width=route[9].x+50;
+      for(const pt of route){
+        const img=new Image();img.alt='';img.src=src;img.className='my-landmark';img.draggable=false;
+        img.style.left=(pt.x+32)/width*100+'%';img.style.bottom=pt.y>53?'50%':'7%';track.prepend(img);
+      }
+    }catch(_){}
+  }
+  async function wardrobe(tune=null){
+    if(document.querySelector('.keepsakes[open]'))return;
+    const v=accessories();
+    if(validTune(tune))v.notes=tune;
+    let colors=[];
+    try{colors=JSON.parse(localStorage.getItem('asobi-mix-book-v1'));}catch(_){}
+    colors=(Array.isArray(colors)?colors:[]).filter(validColor).slice(0,12);
+    if(v.color&&!colors.includes(v.color))colors.unshift(v.color);
+    const dlg=document.createElement('dialog');dlg.className='hero-picker keepsakes';
+    dlg.setAttribute('aria-label','ぼうけんの かざり');
+    dlg.innerHTML='<header><h2>ぼうけんの かざり</h2><button aria-label="とじる">×</button></header>'+
+      '<div class="costume"><span></span><div><h3>星の子の マフラー</h3><small>「いろまぜ」の いろちょうから えらぼう</small></div></div>'+
+      '<div class="my-colors"><button>なし</button>'+colors.map((c,i)=>'<button aria-label="いろ '+(i+1)+'" style="--wool:'+c+'"></button>').join('')+'</div>'+
+      '<h3>たからものの おと</h3><small>ピアノステージの「たからもの」で ３おん ひこう</small><div class="tune"><button></button><button>もとの おと</button></div>'+
+      '<h3>ちずに かざる 絵</h3><small>「おえかき」で ほぞんした 絵を えらぼう</small><div class="my-art"><button>なし</button></div>'+
+      '<footer><button>ぜんぶ もどす</button><button>これに する</button></footer><p role="status"></p>';
+    document.body.append(dlg);dlg.onclose=()=>dlg.remove();dlg.showModal();
+    const q=s=>dlg.querySelector(s),buttons=Array.from(dlg.querySelectorAll('.my-colors button')),art=[q('.my-art button')];
+    function reflect(){
+      q('.costume span').innerHTML=TravelArt.friend('joy',v.color);
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',(colors[i-1]||'')===v.color));
+      art.forEach(b=>b.setAttribute('aria-pressed',(b.dataset.art||'')===v.art));
+      q('.tune button').textContent='♪ '+(v.notes?v.notes.map(noteName).join('・'):'いつもの おと')+'　きく';
+    }
+    buttons.forEach((b,i)=>b.onclick=()=>{v.color=colors[i-1]||'';reflect();});
+    q('header button').onclick=()=>dlg.close();
+    q('.tune button').onclick=()=>{treasureSound(0,v.notes);if(!PREF.sound)q('p').textContent='せっていで おとを つけてね';};
+    q('.tune button:last-child').onclick=()=>{v.notes=null;reflect();};
+    art[0].onclick=()=>{v.art='';reflect();};
+    q('footer button').onclick=()=>{v.color=v.art='';v.notes=null;reflect();};
+    q('footer button:last-child').onclick=()=>{
+      try{localStorage.setItem(keepsakeKey,JSON.stringify(v));}catch(_){q('p').textContent='ほぞん できませんでした';return;}
+      dlg.close();repaintHero();decorate();sfx('pop');
+    };
+    reflect();if(tune)q('.tune button').focus();
+    try{
+      for(const row of await ARTSAVE.all()){
+        if(!dlg.open)return;
+        if(row.kind!=='free'||!usable(row.img)||row.deletedAt)continue;
+        const b=document.createElement('button'),img=new Image();
+        img.loading='lazy';img.alt=row.title||'おえかき';img.src=row.img;
+        b.dataset.art=row.id;b.append(img);q('.my-art').append(b);art.push(b);
+        b.onclick=()=>{v.art=String(row.id);reflect();};
+      }
+      reflect();
+    }catch(_){q('p').textContent='絵を よみこめませんでした';}
+  }
+  function treasureSound(id,notes){
+    if(!PREF.sound)return;
+    try{
+      const c=ac(),now=c.currentTime;
+      const tune=notes||[[12,16,19],[19,24,23],[5,12,17],[14,21,24],[12,17,21]][id%5];
+      tune.forEach((k,i)=>{
+        const f=130.8128*2**(k/12),start=now+.08+i*.21;
+        tone(f,0,.45,'triangle',.12,start);
+        tone(f*2,0,.32,'sine',.045,start);
+      });
+    }catch(_){}
+  }
+  function discovery(host,id,replay=false){
+    host.querySelector('.discovery')?.remove();
+    const scene=document.createElement('div'),kind=TravelWorld.worlds[id%20][7];
+    scene.className='discovery '+kind+(reduced()?' still':'')+(replay?' encore':'');
+    scene.setAttribute('aria-hidden','true');
+    const backdrop=TravelWorld.view(id).replace(/trip-sky/g,'gift-sky-'+id+(replay?'-book':'-map'));
+    const leaf='<path d="M0 65Q-10 0 73 2Q59 71 0 65" fill="#1b9863" stroke="#96eb94" stroke-width="4"/><path d="M0 65L52 18M20 47L24 23M29 39L49 37" fill="none" stroke="#bcfba6" stroke-width="4"/>';
+    const front=kind==='jungle'?'<g class="sway">'+leaf+'</g><path class="water" d="M63 33Q46 58 63 59Q80 58 63 33" fill="#6ceaff" stroke="white" stroke-width="3"/>':
+      kind==='clouds'?'<g class="breeze" fill="none" stroke="white" stroke-linecap="round" stroke-width="6"><path d="M5 70h124q27-9 7-21M95 94h95q24 4 9 19M180 52H270"/></g>':
+      kind==='volcano'?'<g stroke="#ffac49" stroke-width="3" fill="#653743"><path class="rock-left" d="M146 164l17-58 35-22-8 35 18 14-20 33Z"/><path class="rock-right" d="M189 166l19-33-18-14 8-35 39 20 14 59Z"/></g>':'';
+    scene.innerHTML=backdrop+'<svg class="front" viewBox="0 0 300 166">'+front+'</svg><span class="actor">'+portrait()+'</span>'+
+      '<span class="find-prize">'+TravelWorld.medal(id)+'</span>'+Array.from({length:9},(_,i)=>'<i style="--turn:'+i*40+'deg;--lag:'+(i%3)*.08+'s"></i>').join('');
+    host.appendChild(scene);
+    if(!replay){
+      // A tap on the story dismisses it without triggering a covered stage.
+      scene.addEventListener('click',()=>scene.remove(),{once:true});
+    }
+    const actor=scene.querySelector('.actor');
+    TravelArt.react(actor,reduced()?'joy':'idea');
+    const play=()=>{if(scene.isConnected&&screen.classList.contains('active')&&(replay?host.closest('dialog[open]'):!screen.querySelector('dialog[open]'))){TravelArt.react(actor,'joy');treasureSound(id,accessories().notes);}};
+    if(reduced())play();else setTimeout(play,680);
+    if(!replay)setTimeout(()=>scene.remove(),3250);
+  }
+  const stamps=chapter=>state.trip.slice(chapter*10,chapter*10+10).filter(Boolean).length;
+  function album(selected){
+    const dlg=document.createElement('dialog');
+    dlg.className='trip-album';dlg.setAttribute('aria-label','ぼうけん ずかん');
+    screen.append(dlg);dlg.onclose=()=>dlg.remove();
+    const total=Array.from({length:100},(_,i)=>stamps(i)).filter(n=>n===10).length;
+    const button=(action,label,attr='')=>'<button data-book="'+action+'" '+attr+'>'+label+'</button>';
+    let startPage=Math.floor((selected??page)/10)*10;
+    function render(id){
+      const detail=Number.isInteger(id);
+      if(detail)startPage=Math.floor(id/10)*10;
+      dlg.innerHTML='<header><h2>ぼうけん ずかん</h2><b>'+total+' / 100</b>'+button('close','とじる')+'</header>';
+      if(detail){
+        const info=TravelWorld.treasure(id),count=stamps(id),won=count===10;
+        const color=TravelWorld.worlds[id%20][1];
+        dlg.insertAdjacentHTML('beforeend','<section class="album-detail" style="--scene:#'+color+'"><b>第 '+(id+1)+' 章　'+info.title+'</b>'+
+          '<div class="album-gift '+(won?'':'mystery')+'">'+TravelWorld.medal(id)+'</div>'+
+          '<h2>'+(won?info.name:'あと '+(10-count)+' もん')+'</h2><p>'+(won?info.story:'この しょうを クリアすると きねんひんが もらえるよ。')+'</p></section>'+
+          '<footer>'+button('list','‹ いちらん')+(won?button('replay','♪ もういちど'):'')+button('map','この しょうへ','class="travel-go"')+'</footer>');
+      }else{
+        const cards=Array.from({length:10},(_,k)=>{
+          const id=startPage+k,n=stamps(id),won=n===10,info=TravelWorld.treasure(id);
+          return button(id,'<small>第 '+(id+1)+' 章</small>'+TravelWorld.medal(id)+'<b>'+(won?info.name:n+' / 10')+'</b>',
+            'class="album-card '+(won?'earned':'mystery')+'" aria-label="第 '+(id+1)+'章 '+info.title+' '+(won?info.name:n+'もん クリア')+'"');
+        }).join('');
+        dlg.insertAdjacentHTML('beforeend','<footer>'+button('prev','‹','aria-label="まえの 10しょう" '+(startPage===0?'disabled':''))+
+          '<select aria-label="ずかんの ページ">'+Array.from({length:10},(_,i)=>'<option value="'+i*10+'" '+(startPage===i*10?'selected':'')+'>'+(i*10+1)+' 〜 '+(i*10+10)+' 章</option>').join('')+'</select>'+
+          button('next','›','aria-label="つぎの 10しょう" '+(startPage===90?'disabled':''))+'</footer><div class="album-grid">'+cards+'</div>');
+        dlg.querySelector('select').onchange=e=>{startPage=Number(e.target.value);render();};
+      }
+      dlg.scrollTop=0;
+      dlg.onclick=e=>{
+        const b=e.target.closest('[data-book]');if(!b||b.disabled)return;
+        const action=b.dataset.book;
+        if(action==='close'){dlg.close();return;}
+        if(action==='replay'&&detail&&stamps(id)===10){
+          const box=dlg.querySelector('.album-detail');
+          box.classList.add('playing');discovery(box,id,true);return;
+        }
+        if(action==='map'){dlg.close();page=id;map();return;}
+        if(action==='list')render();
+        else if(action==='prev'||action==='next'){startPage+=action==='prev'?-10:10;render();}
+        else render(Number(action));
+        dlg.querySelector('[data-book=close]').focus({preventScroll:true});
+      };
+    }
+    render(selected);dlg.showModal();
+  }
+  function openFlags(){
+    const ids=state.later;
+    if(!ids.length)return;
+    const dlg=document.createElement('dialog');
+    dlg.className='flag-book';dlg.setAttribute('aria-labelledby','flag-title');
+    dlg.innerHTML='<header><h2 id="flag-title">⚑ あとで あそぶ</h2><button autofocus>とじる</button></header>'+
+      '<div class="flag-pages"></div><div class="flag-grid"></div>';
+    screen.append(dlg);
+    dlg.onclose=()=>dlg.remove();dlg.querySelector('header button').onclick=()=>dlg.close();
+    const pages=dlg.querySelector('.flag-pages'),grid=dlg.querySelector('.flag-grid');
+    function render(offset){
+      const end=Math.min(ids.length,offset+10);
+      pages.innerHTML='<button aria-label="まえの はた" '+(offset?'':'disabled')+'>‹</button><b aria-live="polite">'+
+        (offset+1)+' 〜 '+end+' / '+ids.length+'</b><button aria-label="つぎの はた" '+(end===ids.length?'disabled':'')+'>›</button>';
+      pages.hidden=ids.length<=10;
+      pages.firstChild.onclick=()=>render(offset-10);pages.lastChild.onclick=()=>render(offset+10);
+      grid.replaceChildren();
+      for(const id of ids.slice(offset,end)){
+        const chapter=Math.floor(id/10),q=plan(date,-1,chapter)[id%10],b=document.createElement('button');
+        b.innerHTML=icon(q.kind)+'<span><small>第'+(chapter+1)+'章　'+grades[q.d]+'</small><br>'+(id+1)+'　'+titles[kinds.indexOf(q.kind)]+(q.kind==='mix'&&Atelier.pendingTray(q.seed)?'<br>おさらの つづき':'')+'</span>';
+        b.onclick=()=>{dlg.close();page=chapter;route=plan(date,-1,page);start(id%10);};
+        grid.append(b);
+      }
+      grid.scrollTop=0;
+    }
+    render(0);dlg.showModal();
+  }
+  function stop(){
+    cancelAnimationFrame(travelFrame);resizeTrip?.disconnect();resizeTrip=null;
+    if(window.CONF?.clear)CONF.clear();
+    serial++;if(sound){sound.disconnect();sound=null;}
+    try{window.speechSynthesis?.cancel();}catch(_){}
+    StudioSound.leave();
+  }
+  function nav(onMap){
+    return `<div class="topbar">${make('home','⌂ ホーム')}<strong>冒険</strong>${onMap&&grade<0?make('album','<span aria-hidden="true">✦</span> ずかん','class="book-link" aria-label="ぼうけん ずかん"'):''}${!onMap?hero():''}${onMap?'':make('map','地図へ')}${!onMap&&grade<0&&!state.trip[at]?make('later','⚑ あとで','class="flags" aria-label="あとで あそぶ。つぎへ すすむ"'):''}<span class="trail-total">★ ${count()} / ${length()}</span></div>`;
+  }
+  function map(celebration){
+    stop();if(!badSave||date!==calendar())read();finished=false;
+    rememberTab();route=plan(date,grade,page);
+    if(grade<0){tripMap(celebration);return;}
+    const now=completed().findIndex(v=>!v);
+    const ship=hero();
+    const clear=count();
+    const routeHTML=route.map(({kind,d},i)=>{
+      const id=i,done=completed()[id],label=titles[kinds.indexOf(kind)];
+      return make('start',`<span class="trail-flag">${done?'★ ':''}${id+1}</span>${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
+        `data-task="${i}" class="trail-node ${done?'won':id===now?'next':''}" aria-label="${id+1} ${label} ${grades[d]} ${done?'クリア':''}"`);
+    }).join('');
+    screen.style.setProperty('--sky',skies[grade]);
+    screen.innerHTML=nav(true)+`<div class="journey-body">
+      <div class="journey-switch">${make('daily','デイリークエスト','aria-pressed="true"')}${make('trip','大冒険','aria-pressed="false"')}</div>
+      <div class="trail-pick">${[3,0,1,2].map(d=>make('grade',grades[d]+'　'+state.daily[d].filter(Boolean).length+'/10','data-grade="'+d+'" aria-pressed="'+(grade===d)+'"')).join('')}</div>
+      <div class="trail-map">
+       <svg class="hills" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><circle cx="860" cy="42" r="69" fill="#ffe897"/><path d="M0 200Q130 15 280 140T590 125T910 130L1000 76V400H0" fill="#fff" opacity=".52"/><path d="M0 224L165 85L380 285L590 75L742 219L878 98L1000 190V400H0" fill="#567a99" opacity=".24"/><path d="M0 240Q170 180 370 260T765 223T1000 221V400H0" fill="#8bcf9e"/><path d="M0 312Q170 225 355 325T732 288T1000 348V400H0" fill="#54ad96"/><path d="M110 105H870Q986 105 986 200T870 295H110" stroke="#fff5c9" fill="none" stroke-width="25" stroke-linecap="round" stroke-dasharray="3 33"/></svg>
+       <div class="trail-nodes">${routeHTML}</div>
+      </div>
+      <div class="trail-footer">${ship}<b>${clear===10?'この地図を クリア！':date.split('-').slice(1).join('/')+'　きょうの 10もん'}</b>
+      ${make('resume',now<0?'もういちど':count()||Atelier.pendingTray(route[now].seed)?resumeLabel(route[now],now+1):'しゅっぱつ →','class="travel-go"')}</div>
+      <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>
+    </div>`;
+    find('.journey-body').scrollTop=0;
+  }
+  function react(mood){
+    TravelArt.react(find('.topbar .trip-hero'),mood);
+  }
+  function start(i,v=0){
+    if(grade>=0&&date!==calendar()){map();return;}
+    stop();finished=false;at=page*10+i;task=route[i];
+    const {kind,seed}=task,r=rng(seed),key='trip-'+kind;
+    let {d,tier}=task;
+    if(!v)PlayLevel.reset(key);
+    if(kind!=='mix'&&v){
+      d=v<0?0:Math.min(2,d+1);
+      tier=v<0?0:kind==='keisan'?(d===1?4:11):undefined;
+    }
+    if(kind!=='mix')PlayLevel.on(key,amount=>start(i,amount));
+    screen.innerHTML=nav(false)+`<div class="journey-body"><div class="trail-mission"><b>${grade<0?'大冒険':'デイリー'}　${at+1} / ${length()}</b><b>${titles[kinds.indexOf(kind)]} ・ ${grades[d]}</b></div>
+    <section class="trail-question"></section><div class="trail-note" role="status"></div></div>`;
+    find('.trail-total').insertAdjacentHTML('beforebegin',PlayLevel.button(key));
+    react('watch');
+    const box=find('.trail-question'),msg=text=>find('.trail-note').textContent=text;
+    const choose=(q,cue,choices,answer,pronounce,lang='ja-JP')=>{
+      box.innerHTML='<h2>'+q+'</h2><div class="trail-cue">'+cue+'</div><div class="trail-answers">'+shuffle(choices,r).map((v,i)=>make('answer',v,'class="trial"')).join('')+'</div>'+(pronounce?make('hear','♪ きく'):'');
+      if(pronounce){
+        const play=()=>{
+          react('listen');
+          if(PREF.speech&&window.speechSynthesis)speak(pronounce,lang,.8);
+          else msg(pronounce);
+        };
+        find('[data-j=hear]').onclick=play;
+        if(kind!=='kanji'&&d>0)play();
+      }
+      box.querySelectorAll('.trial').forEach(b=>b.onclick=()=>{
+        if(b.textContent===String(answer))win();
+        else{
+          b.disabled=true;react('think');sfx('pop');
+          if(kind==='keisan')msg(Number(b.textContent)<answer?'もうすこし おおきい かずだよ':'もうすこし ちいさい かずだよ');
+          else if(kind==='kanji')msg(tier<=1?'せんの かたちを くらべよう':'「きく」で よみかたを きいてみよう');
+          else if(d===0)msg(kind==='abc'?'おてほんと かたちを くらべよう':'いちばん ひだりの もじを みよう');
+          else msg('「きく」で おとを たしかめよう');
+        }
+      });
+    };
+    if(kind==='keisan'){
+      const max=tier==null?[5,20,75][d]:[4,9,9,9,10,12,15,20,25,35,50,75][tier];
+      const a=r(max)+1,b=r(tier<=1?max+1-a:max)+1,op=d===2?r(tier<10?2:3):d?r(2):0;
+      const left=op===2?a%9+1:Math.max(a,b),right=op===2?b%9+1:Math.min(a,b);
+      const n=[left+right,left-right,left*right][op],opts=new Set([n]);
+      while(opts.size<(tier===0?2:3+d))opts.add(tier<=1?r(max+1)+1:Math.max(0,n+r(13)-6));
+      const dots=tier<=1?'<div class="count-dots" aria-hidden="true">'+('●'.repeat(left))+' <span>'+('●'.repeat(right))+'</span></div>':'';
+      choose('こたえは いくつ？',dots+left+' '+['＋','−','×'][op]+' '+right+' ＝ ？',[...opts],n);return;
+    }
+    if(kind==='ear'){
+      const soundSpec=soundLevel(task.tier,task.d);
+      const {pool,length:size,copy}=v<0?{...soundSpec,copy:true}:v>0?{...soundSpec,length:soundSpec.length+1,copy:false}:soundSpec;
+      const seq=Array.from({length:size},()=>pool[r(pool.length)]);let n=0;
+      box.classList.add('trail-ear');
+      box.innerHTML='<h2>'+(copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう')+'</h2><div class="trail-cue">'+icon('ear')+'</div><div class="pitch-tools">'+make('listen','♪ おとを きく','class="travel-go"')+make('aid','おてほん')+'</div>'+Atelier.keyboard(pool,false,'data-tone');
+      const buttons=[...box.querySelectorAll('[data-tone]')];
+      const key=k=>buttons.find(b=>+b.dataset.tone===k);
+      const label=k=>key(k).dataset.syllable;
+      const reveal=()=>{
+        react('idea');
+        buttons.forEach(b=>{b.disabled=false;b.classList.toggle('sung',b===key(seq[n]));});
+        msg(seq.slice(n).map(label).join(' → '));
+      };
+      buttons.forEach(b=>b.disabled=true);
+      find('[data-j=aid]').onclick=()=>{stop();reveal();};
+      find('[data-j=listen]').onclick=async()=>{
+        stop();react('listen');const token=serial;
+        buttons.forEach(b=>{b.disabled=true;b.classList.remove('sung');});
+        try{
+          const c=ac();await c.resume();if(token!==serial)return;
+          if(c.state!=='running')return reveal();
+          sound=c.createGain();sound.connect(c.destination);
+          seq.forEach((k,j)=>{
+            Atelier.instrument(c,sound,k,'keys',c.currentTime+.05+.63*j);
+            if(copy){
+              setTimeout(()=>{if(token===serial)key(k).classList.add('sung');},50+j*630);
+              if(size>1)setTimeout(()=>{if(token===serial)key(k).classList.remove('sung');},565+j*630);
+            }
+          });
+          msg('よく きいてね');
+          setTimeout(()=>{
+            if(token!==serial)return;
+            buttons.forEach(b=>b.disabled=false);
+            msg(copy&&(size>1||v<0)?seq.slice(n).map(label).join(' → '):copy?'ひかった けんばんを おしてね':n?(n+1)+'つめから おそう':size+'つの おとを おそう');
+          },size*630);
+        }catch(_){if(token===serial)reveal();}
+      };
+      buttons.forEach(b=>b.onclick=()=>{
+        const k=+b.dataset.tone;
+        if(k!==seq[n]){react('think');msg((size>1?(n+1)+'つめを ':'')+'もういちど きいてみよう');return;}
+        b.classList.remove('sung');
+        if(++n===size){win();return;}
+        react('idea');msg(seq.slice(0,n).map(label).join(' → ')+'　つぎは？');
+      });return;
+    }
+    if(kind==='mix'){
+      const mission=paintLevel(tier,d);
+      mission.index=r(tier===0?3:Atelier.kit.recipes[mission.level].length);
+      const body=find('.journey-body');
+      body.className='atelier journey-studio';
+      box.remove();find('.trail-note').remove();
+      const host=document.createElement('div');host.className='trip-paint';body.append(host);
+      Atelier.journeyMix(host,{...mission,seed,win,react});return;
+    }
+    let list,correct,cue,ask,say;
+    if(kind==='kanji'){
+      const words=Object.keys(KANJI_MEANINGS).filter(k=>k.length===1&&KANJI_MEANINGS[k].reading);
+      list=words.filter(k=>KANJI_STROKES[k]?.length<=[3,6,20][d]);
+      correct=list[r(list.length)];const m=KANJI_MEANINGS[correct];
+      ask=m.sentence.replace('['+correct+']','□');
+      say=m.sentence.replace('['+correct+']',m.reading);cue=(d<2?m.symbol+' ':'')+m.reading;
+      if(tier<=1){ask='おなじ かんじは？';cue=correct+'　'+m.reading;say=m.reading;}
+    }else if(kind==='abc'){
+      list=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+      const words='Apple Bear Cat Dog Egg Fish Grape Hat Ice Juice King Lion Moon Nose Orange Panda Queen Rabbit Star Tiger Umbrella Violin Whale Xylophone Yacht Zebra'.split(' ');
+      const k=r(list.length);correct=list[k];const word=words[k];
+      cue=d===0?correct:d===1?correct.toLowerCase():'＿'+word.slice(1);
+      ask=['おなじ もじは？','おおもじに すると？','きいて はじめの もじを えらぼう'][d];say=d===2?word:correct;
+    }else{
+      const words='あめ いす うみ えき おに かさ きつね くま けむり こま さかな しか すいか せみ そら たこ ちず つき てがみ とら なす にじ ぬの ねこ のり はな ひつじ ふね へび ほし まめ みかん むし めがね もも やま ゆき よる らくだ りんご るす れもん ろうそく わに'.split(' ');
+      const kata=w=>Array.from(w,x=>String.fromCharCode(x.charCodeAt(0)+96)).join('');
+      list=words.map(w=>kind==='katakana'?kata(w[0]):w[0]);const k=r(list.length);correct=list[k];
+      say=words[k];const spelling=kind==='katakana'?kata(say):say;
+      const pos=d===2?1:0;
+      if(pos){correct=spelling[1];if(!list.includes(correct))list.push(correct);}
+      cue=d===0?spelling:spelling.slice(0,pos)+'□'+spelling.slice(pos+1);
+      ask=d===0?'はじめの もじは？':'きいて □に はいる もじを えらぼう';
+    }
+    if(v<0){ask='おなじ もじは？';cue=correct;}
+    choose(ask,cue,[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)],correct,say,kind==='abc'?'en-US':'ja-JP');
+  }
+  function win(detail='',hold=false){
+    if(finished)return;finished=true;stop();
+    if(grade>=0&&calendar()!==date){map();return;}
+    if(!badSave)read();
+    const marks=completed(),first=!marks[at];marks[at]=true;
+    if(grade<0)state.later=state.later.filter(id=>id!==at);
+    save();
+    const full=marks.every(Boolean),chapter=marks.slice(page*10,page*10+10).every(Boolean);
+    const next=grade<0?progress(marks,state.later).next:marks.findIndex(v=>!v);
+    find('[data-j=later]')?.remove();find('[data-pace]')?.remove();
+    if(grade<0)find('.trail-total').textContent='★ '+count()+' / '+length();
+    const title=full?(grade<0?'大冒険 かんせい！':'きょうの 10もん クリア！'):chapter?'第 '+(page+1)+' 章 クリア！':'ステージ '+(at+1)+' クリア！';
+    const gift=grade<0&&first&&chapter&&!badSave?page:null;
+    const prize=first&&chapter&&!badSave&&PLAY_STARS.earn('journey',grade<0?'island-'+page:date+'-'+grade,5);
+    react('joy');if(gift==null)sfx('yay');
+    const showResult=()=>{
+      if(grade<0){
+        if(first&&next>=0)page=Math.floor(next/10);
+        map({first,title:detail+' '+title,prize,gift});
+      }
+      else screen.innerHTML=nav(false)+`<div class="journey-body"><section class="journey-win">
+        ${hero()}<h1>${detail} ${title}</h1>
+        <p>${badSave?'きろくを ほぞんできませんでした':prize?'★ ５こ ゲット！':count()+' / '+length()+'　★'}</p>
+        <div>${make('map','地図をみる')}${next<0?'':make('resume','つぎへ →','class="travel-go"')}</div></section></div>`;
+      if(grade>=0)TravelArt.react(find('.journey-win .trip-hero'),'joy');
+      if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches)CONF.burst(innerWidth*.5,innerHeight*.33,24);
+    };
+    if(hold)return showResult;
+    showResult();
+  }
+  screen.addEventListener('click',e=>{
+    const b=e.target.closest('[data-j]');if(!b||b.disabled)return;
+    const a=b.dataset.j;
+    switch(a){
+      case 'home':show('home');return;
+      case 'hero':picker();break;
+      case 'map':map();break;
+      case 'later':postpone();break;
+      case 'flags':openFlags();break;
+      case 'album':album();break;
+      case 'souvenir':album(Number(b.dataset.chapter));break;
+      case 'daily':grade=3;page=0;map();break;
+      case 'trip':grade=-1;page=Math.max(0,Math.floor(progress(state.trip,state.later).next/10));map();break;
+      case 'grade':grade=+b.dataset.grade;page=0;map();break;
+      case 'back':page=Math.max(0,page-1);map();break;
+      case 'forward':page=Math.min(99,page+1);map();break;
+      case 'start':start(+b.dataset.task);break;
+      case 'resume':{
+        const {next,frontier}=progress(state.trip,state.later);
+        if(grade<0&&frontier<0&&next>=0){openFlags();break;}
+        const dest=Math.max(0,grade<0?next:completed().findIndex(v=>!v));
+        page=Math.floor(dest/10);route=plan(date,grade,page);start(dest%10);break;
+      }
+    }
+  });
+  root.Journey={wardrobe,scarf:()=>accessories().color,picker,showNames,enter:openJourney,leave:stop};
+})(typeof window==='undefined'?globalThis:window);
+// A child's temporary choice is separate from the saved family settings.
+if(typeof window!=="undefined")window.PlayLevel=(()=>{
+  const values=Object.create(null),changes=Object.create(null);
+  let activeSheet=null;
+  const options=['ちょっと やさしく','いつもどおり','もっと むずかしく'];
+  const trace=['おおきめに なぞれる。もじあわせは ゆっくり','いつもの はばと はやさ','ほそく なぞる。もじあわせは はやめ'];
+  const paint=['おなじ おさらで、もくひょうを さげる','おだいの もくひょう','いまの いろを もっと そっくりに'];
+  const copy={
+    abc:trace,hiragana:trace,katakana:trace,kanji:trace,
+    ear:['けんばんが ひかる おてほんつき','コースの とおり','おてほんの ひかりなし。はやめに きく'],
+    mix:paint, 'trip-mix':paint,
+    keisan:['えの ヒントつきで ２たく','えらんだ コースの とおり','こたえの こうほが ふえる'],
+    calc:['５までの たしざん','いろいろな けいさん','おおきな かずの けいさん'],
+    kazu:['１〜５の ブロックで つくる','いろいろな もんだい','４この ブロックで ぴったり'],
+    koro:['ボールを ゆっくり うごかす','いつもの はやさ','ボールを はやく うごかす'],
+    piano:['ゆっくり。リズムに ゆとりを もたせる','きょくの はやさ','テンポを あげて リズムも ぴったりに'],
+    spark:['てがかりつき。花は １本ゆびでも OK','じぶんで ためす','もうひとつ くふうして みよう'],
+    rush:['やさしい あそびを あつめる','ぜんぶの あそび','てごたえの ある あそびを あつめる'],
+    'trip-ear':['ひかりと おとの なまえで まねっこ','この ステージの おと','おとを ひとつ ふやす'],
+    'trip-keisan':['ちいさな かずで ２たく','この ステージの けいさん','おおきな かずにも ちょうせん'],
+    letters:['おてほんを みて ２たく','この ステージの もじ','おてほんを へらして ５たく']
+  };
+  const value=id=>values[id]||0;
+  const label=id=>['やさしく','むずかしさ','むずかしく'][value(id)+1];
+  const button=id=>'<button type="button" class="pace-button" data-pace="'+id+'" aria-label="むずかしさを えらぶ">'+label(id)+'</button>';
+  function open(id){
+    const travel=id.startsWith('trip-'),items=copy[id]||copy.letters;
+    const dialog=document.createElement('dialog');dialog.className='pace-sheet';
+    dialog.setAttribute('aria-label','むずかしさを えらぶ');
+    const note=id==='kazu'||id==='calc'?'つぎの「もんだい」から かわるよ':id==='rush'?'つぎの あそびから かわるよ':travel&&id!=='trip-mix'?'この １もんを えらびなおすよ':id==='mix'||id==='trip-mix'?'まぜた いろは そのままだよ':id==='keisan'?'あたらしい もんだいで はじめるよ':id==='ear'?'つぎに おとを きくときに かわるよ':'あとから もどせるよ';
+    dialog.innerHTML='<header>'+TravelArt.friend('think')+'<h2>どれで あそぶ？</h2><button class="pace-close">とじる</button></header>'+
+      '<p>'+note+'</p>'+options.map((text,i)=>'<button data-step="'+(i-1)+'" aria-pressed="'+(i-1===value(id))+'"><i>'+['−','●','＋'][i]+'</i><span>'+text+'<small>'+items[i]+'</small></span></button>').join('');
+    document.body.append(dialog);activeSheet=dialog;
+    const opened=performance.now();
+    dialog.onclose=()=>{dialog.remove();if(id==='piano'&&window.PIANO?.resumePace)PIANO.resumePace(performance.now()-opened);};
+    dialog.querySelector('.pace-close').onclick=()=>dialog.close();
+    dialog.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
+      const v=Number(b.dataset.step);if(v!==value(id)&&id==='piano')dialog.onclose=()=>dialog.remove();dialog.close();if(v===value(id))return;
+      values[id]=v;
+      document.querySelectorAll('[data-pace="'+id+'"]').forEach(el=>el.textContent=label(id));
+      changes[id]?.(v);
+    });
+    dialog.showModal();dialog.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-pace]');if(b&&!b.disabled)open(b.dataset.pace);
+  });
+  // Use the original button actions, including their existing confirmation and disabled states.
+  function tidy(id,bar){
+    const letters=['hiragana','katakana','kanji','abc'].includes(id);
+    if(!letters&&id!=='kazu'&&id!=='koro')return;
+    const selector=letters?'[id$="-tab-game"],[id$="-tab-trace"],[id$="-prev"],.mode-help':
+      id==='koro'?'#kr-clear,.mode-help':'#kz-clear,#kz-pack,.mode-help';
+    const items=Array.from(bar.querySelectorAll(selector));
+    items.forEach(b=>b.classList.add('more-action'));
+    bar.classList.add('tidy-tools');
+    const more=document.createElement('button');
+    more.className='more-tools';more.textContent=letters?'あそび ▾':'ほか ▾';bar.append(more);
+    more.onclick=()=>{
+      const dialog=document.createElement('dialog');dialog.className='pace-sheet more-sheet';activeSheet=dialog;
+      dialog.innerHTML='<header>'+TravelArt.friend('idea')+'<h2>なにを する？</h2><button class="pace-close">とじる</button></header>';
+      dialog.querySelector('button').onclick=()=>dialog.close();
+      for(const b of items){
+        if(b.classList.contains('hidden'))continue;
+        const option=document.createElement('button');option.disabled=b.disabled;
+        option.textContent=(b.classList.contains('sel')?'✓ ':'')+b.textContent;
+        option.onclick=()=>{dialog.close();b.click();};
+        dialog.append(option);
+      }
+      document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+    };
+  }
+  function attach(id,bar){
+    if(!bar||!copy[id]||['rush','mix','ear','spark'].includes(id)||bar.querySelector('[data-pace]'))return;
+    tidy(id,bar);
+    const anchor=bar.querySelector('.homebtn')||bar.firstElementChild;
+    anchor?.insertAdjacentHTML('afterend',button(id));
+  }
+  return {value,button,attach,paused:()=>!!activeSheet?.open,on(id,fn){changes[id]=fn;},reset(id){delete values[id];}};
+})();
+

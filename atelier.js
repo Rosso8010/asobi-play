@@ -1,0 +1,699 @@
+/* あそびのくに — drawing and listening workshops. No network or microphone. */
+(function (root) {
+  'use strict';
+  const names=['あか','きいろ','あお','しろ','くろ','おうど','べに','むらさき','あおみどり'];
+  const bases=[[239,64,77],[255,218,43],[46,119,228],[255,255,255],[38,39,60]];
+  const pigments=[...bases,[202,138,38],[204,35,116],[103,57,167],[0,163,139]];
+  const cleanTray=()=>pigments.map(()=>0);
+  const secondary=[[255,137,36],[60,177,98],[140,80,187]];
+  const zero=()=>[0,0,0,0,0];
+  const sum=a=>a.reduce((v,n)=>v+n,0);
+  // Piecewise triangular RYB palette. Equal primaries give a warm neutral.
+  // Split into neutral, a two-pigment secondary and the remaining pure pigment.
+  function paint(c) {
+    if (!sum(c))return bases[3];
+    if(c.length>5){
+      const core=c.slice(0,5), mass=sum(core), tones=paint(core);
+      return tones.map((v,k)=>Math.round((v*mass+c.slice(5).reduce((n,m,i)=>n+m*pigments[5+i][k],0))/sum(c)));
+    }
+    const neutral=Math.min(...c.slice(0,3)), rest=c.slice(0,3).map(n=>n-neutral);
+    const pair=rest[0]&&rest[1]?0:rest[1]&&rest[2]?1:2;
+    const a=pair,b=(pair+1)%3, both=Math.min(rest[a],rest[b]);
+    rest[a]-=both;rest[b]-=both;
+    return [0,1,2].map(k=>Math.round((neutral*3*[126,91,79][k]+both*2*secondary[pair][k]+
+      bases.reduce((v,p,i)=>v+p[k]*(i<3?rest[i]:c[i]),0))/sum(c)));
+  }
+  const hex=rgb=>'#'+rgb.map(x=>x.toString(16).padStart(2,'0')).join('');
+  // Lift a screen pixel into the same RYB space as the game. Carry its
+  // residual RGB so gradients and arbitrary colour-picker values stay intact.
+  const wheel = [
+    [bases[0],[1,0,0]], [secondary[0],[.5,.5,0]], [bases[1],[0,1,0]],
+    [secondary[1],[0,.5,.5]], [bases[2],[0,0,1]], [secondary[2],[.5,0,.5]]
+  ];
+  function decompose(rgb) {
+    const high=Math.max(...rgb), low=Math.min(...rgb), spread=high-low;
+    if (spread<14 || high<=60) {
+      const white=Math.max(0,((rgb[0]+rgb[1]+rgb[2])-137)/628);
+      return [0,0,0,white,1-white];
+    }
+    const normalized=rgb.map(v=>(v-low)/spread);
+    let distance=Infinity,weights;
+    wheel.forEach(([start,w],i)=>{
+      const [end,w2]=wheel[(i+1)%6];
+      const vector=end.map((v,k)=>v-start[k]);
+      const t=Math.min(1,Math.max(0,vector.reduce((n,v,k)=>n+(rgb[k]-start[k])*v,0)/vector.reduce((n,v)=>n+v*v,0)));
+      const err=vector.reduce((n,v,k)=>n+(rgb[k]-start[k]-t*v)**2,0);
+      if(err<distance){distance=err;weights=w.map((v,k)=>v+t*(w2[k]-v));}
+    });
+    // Pure RGB primaries from the system picker are also common on iPad.
+    if(spread>=210){
+      const [r,g,b]=normalized;
+      if(r===1 && g<.08 && b<.08)weights=[1,0,0];
+      if(g>.92 && r>.92 && b===0)weights=[0,1,0];
+      if(b===1 && r<.08 && g<.08)weights=[0,0,1];
+    }
+    const chroma=distance<9?1:Math.min(1,spread/164);
+    return [...weights.map(w=>w*chroma),(1-chroma)*low/255,(1-chroma)*(1-low/255)];
+  }
+  function blendPixels(samples) {
+    const total=zero(),residual=[0,0,0];
+    let mass=0;
+    for(const [key,weight] of samples){
+      const pixel=[key>>16,(key>>8)&255,key&255],c=decompose(pixel),base=paint(c);
+      for(let j=0;j<5;j++)total[j]+=c[j]*weight;
+      for(let j=0;j<3;j++)residual[j]+=(pixel[j]-base[j])*weight;
+      mass+=weight;
+    }
+    if(!mass)return null;
+    return paint(total).map((v,i)=>Math.max(0,Math.min(255,Math.round(v+residual[i]/mass))));
+  }
+  function score(c,target){
+    const diff=paint(c).map((n,i)=>n-paint(target)[i]);
+    return sum(c)?Math.max(0,100-Math.ceil(Math.hypot(...diff)/2.85)):0;
+  }
+  const recipes=[
+    [['みかん',1,1],['わかば',0,1,1],['ぶどう',1,0,1],['たんぽぽ',1,3],['うみ',0,1,3],['すみれ',2,0,3]],
+    [['さくら',1,0,0,3],['うすぞら',0,0,1,3],['メロンソーダ',0,1,1,2],['もも',2,1,0,2],['あじさい',1,0,2,3],['レモン',0,2,0,1],['さんご',3,1,0,1],['クリーム',1,3,0,4]],
+    [['もりのおく',0,3,2,0,2],['よぞら',1,0,3,0,3],['ここあ',3,2,1,1,2],['ゆうやけ',4,2,1,1],['ふじいろ',2,0,3,4,1],['こけ',1,4,2,0,2],['うみのそこ',0,1,4,0,2],['あずき',4,1,1,1,3]],
+    [['まっちゃ',1,8,4,3,2],['すなはま',3,6,1,8,1],['あさぎ',0,4,7,5,2],['やまぶき',3,11,0,2,1],
+     ['すもも',7,1,5,2,3],['さびいろ',7,4,2,0,5],['あまぐも',2,2,4,7,6],['ラベンダー',5,1,6,9,1],
+     ['ひすい',1,6,7,3,4],['こはく',6,9,2,1,2],['ゆうぐれ',8,3,4,6,2],['ふかい うみ',2,4,9,1,7]]
+  ].map(row=>row.map(([name,...a])=>({name,c:zero().map((_,i)=>a[i]||0)})));
+  // Named colours use the closest reproducible recipe in this game's palette.
+  recipes.push([
+    ['杜若色','かきつばたいろ',0,0,12,1,6,0,1,0,0],
+    ['洒落柿','しゃれがき',1,4,0,5,0,0,2,0,0],
+    ['紺藍','こんあい',2,0,7,0,7,0,1,0,0],
+    ['秘色色','ひそくいろ',0,1,4,11,1,0,0,0,1],
+    ['今様色','いまよういろ',0,3,0,1,1,0,10,0,0],
+    ['青藤色','あおふじいろ',0,0,5,5,2,0,0,0,0],
+    ['銀朱','ぎんしゅ',10,1,2,0,0,3,0,0,0],
+    ['薄群青','うすぐんじょう',0,1,9,2,1,0,0,2,0],
+    ['松葉色','まつばいろ',2,7,1,1,2,0,0,0,6],
+    ['柑子色','こうじいろ',1,7,0,1,0,0,2,0,0],
+    ['夏虫色','なつむしいろ',0,4,1,7,0,0,0,0,1],
+    ['鶯色','うぐいすいろ',0,9,1,0,7,1,0,0,0],
+    ['抹茶色','まっちゃいろ',0,7,2,4,0,4,0,0,0],
+    ['藤色','ふじいろ',0,0,2,10,1,0,0,3,0],
+    ['瓶覗','かめのぞき',0,0,2,11,0,0,0,0,5],
+    ['花浅葱','はなあさぎ',1,1,7,0,0,0,0,0,6],
+    ['蘇芳','すおう',9,1,0,0,7,0,0,0,0],
+    ['蜂蜜色','はちみついろ',2,6,0,11,0,0,0,0,0],
+    ['ゼニスブルー','',0,0,8,2,0,0,0,0,3],
+    ['ヒヤシンス','',0,0,8,5,2,0,0,0,1],
+    ['ウォーターグリーン','',0,1,1,12,3,0,0,0,3],
+    ['アプリコット','',4,7,0,6,0,0,0,1,0],
+    ['スカイグリーン','',0,3,3,12,0,1,0,0,0],
+    ['サルビアブルー','',1,1,10,9,0,0,0,0,0],
+    ['バーントアンバー','',1,1,1,0,8,6,0,0,0],
+    ['コバルトグリーン','',0,5,3,1,0,0,0,0,10],
+    ['ウルトラマリン','',1,0,9,0,6,0,0,5,0],
+    ['ロータスピンク','',9,0,2,7,0,0,2,0,0],
+    ['サフランイエロー','',3,11,0,5,0,2,0,0,0],
+    ['シクラメンピンク','',1,0,1,4,0,0,15,0,0]
+  ].map(([name,reading,...c])=>({name,reading,c})));
+  const notes=['ド','ド♯','レ','レ♯','ミ','ファ','ファ♯','ソ','ソ♯','ラ','ラ♯','シ'];
+  const tri=[0,4,7],penta=[0,2,4,7,9],white=[0,2,4,5,7,9,11],all=notes.map((_,i)=>i);
+  const steps=[
+    ['おとを まねっこ','ひかった おとを おしてみよう',tri,'copy'],
+    ['たかい？ ひくい？','２つめの おとは どっち？',tri,'compare'],
+    ['ド と ソ','２つの おとを ききわけよう',[0,7]],
+    ['ド・ミ・ソ','まんなかに ミ が はいるよ',tri],
+    ['５つの おと','レ と ラ も なかまいり',penta],
+    ['７つの おと','しろい けんばん ぜんぶ',white],
+    ['たかさが かわる','ひくくても たかくても おなじ なまえ',white,'range'],
+    ['ねいろが かわる','ベルと ふえの おとが くるよ',white,'voice'],
+    ['くろい けんばん','ド♯ と ファ♯ を みつけよう',[0,1,2,4,5,6,7,9,11]],
+    ['１２の おと','くろい けんばんも ぜんぶ',all],
+    ['おとの しりとり','２つの おとを じゅんばんに',tri,'echo',2],
+    ['ちいさな うた','３つの おとを おぼえよう',penta,'echo',3],
+    ['ほしの メロディー','４つの おとで ひとつの うた',white,'echo',4],
+    ['半音のメロディー','黒鍵も使って ３音を再現',all,'echo',3],
+    ['音色の聴き分け','ピアノ・ベル・ふえで ４音',all,'concert',4],
+    ['コンサート','音域も音色も変わる ５音',all,'concert',5]
+  ].map(([title,tip,keys,kind='single',length=1])=>({title,tip,keys,kind,length}));
+  const frequency=n=>440*Math.pow(2,(n-9)/12);
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  function question(step,first) {
+    const seq=[first];
+    if(step.kind==='compare')seq.push(pick(step.keys.filter(n=>n!==first)));
+    else while(seq.length<step.length)seq.push(pick(step.keys));
+    if(step.keys===all&&step.length>1&&seq.every(n=>white.includes(n)))seq[1]=pick([1,3,6,8,10]);
+    const shift=step.kind==='range'?pick([-12,12]):step.kind==='concert'&&step.length===5?pick([-12,0,12]):0;
+    return {seq,shift,voice:step.kind==='concert'?pick(['keys','bell','flute']):step.kind==='voice'?pick(['bell','flute']):'keys',
+      answers:step.kind==='compare'?[seq[1]>seq[0]?1:0]:seq.slice()};
+  }
+  if(typeof module!=='undefined' && module.exports){
+    module.exports={blendPixels,bases,secondary,recipes,paint,score,frequency,question,steps};return;
+  }
+  const mixRoot=document.querySelector('#scr-mix'),earRoot=document.querySelector('#scr-ear');
+  const get=(el,sel)=>el.querySelector(sel);
+  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(_){return fallback;}};
+  function store(key,value){
+    try{localStorage.setItem(key,JSON.stringify(value));return true;}
+    catch(_){const el=get(document,'.atelier.active .notice');if(el)el.textContent='きろくを ほぞんできません。あきようりょうを みてね';return false;}
+  }
+  const action=(id,text,cls='')=>`<button class="${cls}" data-act="${id}">${text}</button>`;
+  const home=`<button class="homebtn" data-act="home" aria-label="ホームへ">⌂ ホーム</button>`;
+  function header(title,controls){
+    return `<div class="topbar">${home}<span class="shared-star-balance">★ ${(Number(read("asobi-world-v1",{}).stars)||0)}</span><span class="ttl">${title}</span>${controls}</div><div class="notice" role="status"></div>`;
+  }
+  const face=`<ellipse cx="-16" cy="3" rx="4" ry="6" fill="#263556"/><ellipse cx="16" cy="3" rx="4" ry="6" fill="#263556"/><path d="M-6 10q6 8 12 0" fill="none" stroke="#263556" stroke-width="3" stroke-linecap="round"/>`;
+  function drop(x,y,k,c){
+    return `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0-60C-10-36-42-26-42 0a42 42 0 0 0 84 0C42-26 12-38 0-60" fill="${c}" stroke="white" stroke-width="5"/><ellipse cx="-18" cy="-16" rx="9" ry="5" transform="rotate(-36 -18 -16)" fill="#fff" opacity=".66"/>${face}</g>`;
+  }
+  const owl=`<g stroke="#fff" stroke-width="4"><path d="M-48 2Q-58-42-48-58L-20-40Q0-46 20-40L48-58Q55-42 48 0C58 76-58 76-48 2" fill="#9288ee"/><ellipse cy="19" rx="33" ry="29" fill="#e6dcff"/><circle cx="-19" cy="-9" r="19" fill="#fff"/><circle cx="19" cy="-9" r="19" fill="#fff"/><path d="M-8 4L0 14 8 4 0-1Z" fill="#ffad3e" stroke="none"/></g><g class="ear-eyes" fill="#2b275a"><circle cx="-18" cy="-9" r="8"/><circle cx="18" cy="-9" r="8"/><path d="M-17-11h1m35 0h1" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g><path d="M-22 49h9m26 0h9" stroke="#ffbd56" stroke-width="9" stroke-linecap="round"/>`;
+  const svg=(inside,box='0 0 220 120')=>`<svg viewBox="${box}" aria-hidden="true">${inside}</svg>`;
+  get(document,'.home-card[data-go=mix] .big').insertAdjacentHTML('beforeend',svg(drop(50,68,.73,'#fb6b7a')+drop(170,68,.74,'#66bbff')+drop(110,71,1,'#ffda55')));
+  get(document,'.home-card[data-go=ear] .big').insertAdjacentHTML('beforeend',svg(`<g fill="#ffdf84" font-size="42"><text x="14" y="51">♫</text><text x="164" y="84">♪</text></g><g transform="translate(110 64) scale(.93)">${owl}</g>`));
+  // Colour studio
+  const INK='asobi-mix-book-v1',MIX='asobi-mix-results-v1',EAR='asobi-ear-v1';
+  let swatches=read(INK,[]);
+  if(!Array.isArray(swatches))swatches=[];
+  swatches=swatches.filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12);
+  function createMixer(mixRoot,mission=null){
+    const pathKey='asobi-mix-path-v1';
+    const chosen=read(pathKey,null);
+    const recent=Array.isArray(chosen)&&Number.isInteger(chosen[0])&&Number.isInteger(chosen[1])&&
+      (recipes[chosen[0]]?.[chosen[1]]||chosen[0]===5&&chosen[1]===0);
+    let level=recent?chosen[0]:0,index=recent?chosen[1]:0,history=[],counts=cleanTray(),solved=false,advance;
+    const prefix=mission?'trip-':'';
+    const target=()=>recipes[level]?.[index];
+    const mixFind=s=>get(mixRoot,s);
+    let bowl=null,revealed=null;
+    const levels=['はじめて','やさしい','むずかしい','めいじん','いろずかん','じゆう'];
+    const needsPair=()=>mission?!!mission.pair:level===0;
+    const pace=mission?'trip-mix':'mix';
+    const goalScore=()=>{
+      const normal=mission?.pass??[index<3?75:82,90,94,98,95][level];
+      return Math.max(60,Math.min(100,normal+PlayLevel.value(pace)*10));
+    };
+    const trayKey=()=>trayPrefix+(mission?.seed||'solo-'+level+'-'+index);
+    let ratios=[];
+    function saveDish(){
+      if(!bowl)return;
+      if(!solved&&sum(counts)){
+        if(!store(trayKey(),{counts,history,ratios,ratio:bowl.ratio()}))
+          mixFind('.mix-msg').textContent='おさらを ほぞん できなかったよ';
+      }else try{localStorage.removeItem(trayKey());}catch(_){}
+    }
+    function loadDish(){
+      const saved=read(trayKey(),null);
+      const valid=c=>Array.isArray(c)&&c.length===pigments.length&&c.every(n=>Number.isFinite(n)&&n>=0&&Number.isInteger(n*4))&&sum(c)<=24;
+      const fraction=v=>Number.isFinite(v)&&v>=0&&v<=1;
+      if(!saved||!valid(saved.counts)||!fraction(saved.ratio)||!Array.isArray(saved.history)||saved.history.length>24||
+        !saved.history.every(valid)||!Array.isArray(saved.ratios)||saved.ratios.length!==saved.history.length||!saved.ratios.every(fraction))return;
+      counts=saved.counts;history=saved.history;ratios=saved.ratios;
+      bowl.restore(counts,pigments,paint(counts),saved.ratio);
+    }
+    function remember(){
+      if(history.length>=24){history.shift();ratios.shift();}
+      history.push(counts.slice());ratios.push(bowl.ratio());
+    }
+    function adjustPaint(){
+      PlayLevel.on(pace,()=>{
+        if(solved||!target())return;
+        mixFind(mission?'.mix-goal':'.swatch-label strong').textContent=goalScore()+(mission?'% いじょう':'% いじょうで クリア');
+        updatePaint('もくひょうは '+goalScore()+'%！');
+      });
+    }
+    function newPaint(l=level,i=0){
+      if(!mission)store(pathKey,[l,i]);
+      level=l;index=i;history=[];counts=cleanTray();solved=false;revealed=null;
+      const t=target(),goal=t?hex(paint(t.c)):'#fff',best=t?Number(read(MIX,{})[t.name])||0:0;
+      mixRoot.innerHTML=(mission?'':header('いろまぜ',(t?PlayLevel.button('mix'):'')+action('targets','おだい')+action('book','いろちょう')))+
+        `<div class="art-play">
+        <div class="mix-sample">
+          <div class="paint-chip" style="background:${goal}">${t?'':svg(drop(110,67,.9,'#f8b447'))}</div>
+          <div class="swatch-label">
+            <strong>${t?mission?'この いろを つくろう':goalScore()+'% いじょうで クリア':'じゆうに まぜよう'}</strong>
+            <b>${t?t.name:'すきな いろ'}${t?.reading?'<small>'+t.reading+'</small>':''}</b>
+            <small>${t?goal.toUpperCase()+'　<span class="mix-best">ベスト '+(best?best+'%':'—')+'</span>':'いろを のこせるよ'}</small>
+          </div>
+          <div class="mix-options">
+          ${mission?'<strong class="mix-goal">'+goalScore()+'% いじょう</strong>':`
+          <select aria-label="おだいの 種類">${levels.map((n,k)=>`<option value="${k}" ${level===k?'selected':''}>${n}</option>`).join('')}</select>
+          ${action('shuffle','↻ おまかせ')}
+          `}
+          </div>
+        </div>
+        <div class="mix-stage">
+          <div class="mix-dish">
+            <button class="mix-pot" data-act="stir" aria-label="ゆびで まぜる。キーボードは スペースキー">
+              <canvas></canvas><span>ここで くるくる</span>
+              <svg class="paint-knife" viewBox="0 0 78 220" aria-hidden="true">
+                <defs>
+                <linearGradient id="${prefix}blade"><stop stop-color="#9ba7b3"/><stop offset=".41" stop-color="#eff4f7"/><stop offset=".48" stop-color="#fff"/><stop offset=".5" stop-color="#a3acb6"/><stop offset="1" stop-color="#d4dde5"/></linearGradient>
+                <linearGradient id="${prefix}wood"><stop stop-color="#733b22"/><stop offset=".3" stop-color="#d28545"/><stop offset=".6" stop-color="#ab6236"/><stop offset="1" stop-color="#5d321e"/></linearGradient>
+                </defs>
+                <path d="M35 8Q40-4 44 8L63 80Q64 91 43 98L42 119H35L36 99Q14 90 15 81Z" fill="url(#${prefix}blade)" stroke="#7e8894"/>
+                <path class="knife-tip" d="M35 8Q40-4 44 8L53 43Q45 31 39 46T25 46Z"/>
+                <rect x="27" y="112" width="24" height="103" rx="12" fill="url(#${prefix}wood)"/><rect x="26" y="112" width="26" height="15" rx="3" fill="url(#${prefix}blade)"/>
+                <circle cx="39" cy="143" r="3" fill="#ffe09b"/><circle cx="39" cy="197" r="3" fill="#ffe09b"/>
+              </svg>
+            </button>
+            <div class="mix-percent" role="status" hidden></div>
+          </div>
+          <div class="mix-guide"><div class="mix-msg" role="status"></div><small class="count"></small></div>
+        </div>
+        <div class="paints">${[1,5,0,6,7,2,8,3,4].map(i=>`<button data-pigment="${i}" style="--pig:${hex(pigments[i])}" aria-label="${names[i]}を たす"><i></i><strong>${names[i]}</strong><b>0</b></button>`).join('')}</div>
+        <div class="mix-tools">${action('undo','↶ もどす')+action('clear','あらう')+action('half','½ はんぶん')+(t?action('hint','ヒント'):action('keep','のこす'))+ (mission?'':action('draw','おえかきへ'))+(t?action('check','できた！','primary'):'')}</div></div>`;
+      mixFind('select')?.addEventListener('change',e=>newPaint(+e.target.value));
+      adjustPaint();
+      ratios=[];bowl=WetPaint.dish(mixFind('.mix-pot'),()=>updatePaint(),saveDish);loadDish();
+      updatePaint();
+    }
+    function updatePaint(msg){
+      const t=target(),num=sum(counts),ready=num>0&&bowl.ready();
+      const change=mixFind('[data-pace=mix]');
+      if(change){change.textContent='もくひょう '+goalScore()+'%';change.setAttribute('aria-label','もくひょう '+goalScore()+'% を かえる');}
+      mixFind('.mix-pot span').hidden=!!num;
+      mixFind('.mix-pot').setAttribute('aria-disabled',String(!num));
+      const amount=n=>Number.isInteger(n)?n:Math.round(n*100)/100;
+      mixFind('.count').textContent=amount(num)+' / 24 てき';
+      mixFind('.knife-tip').style.fill=ready?hex(paint(counts)):'transparent';
+      mixFind('[data-act=half]').disabled=solved||!ready||num<2||counts.some(n=>n%0.5);
+      const badge=mixFind('.mix-percent');
+      badge.hidden=revealed===null;badge.classList.toggle('met',solved);
+      if(revealed!==null)badge.setAttribute('aria-label','にている どあい '+revealed+'パーセント');
+      else badge.removeAttribute('aria-label');
+      badge.textContent=revealed===null?'':revealed+'%';
+      mixFind('.mix-msg').textContent=msg||(num>23&&ready?'いっぱい！ はんぶんに できるよ':needsPair()&&counts.filter(Boolean).length<2?(num?'もう １しょく えらぼう':'２しょく えらんで まぜよう'):!num?'えのぐを えらんでね':!ready?'ゆびで くるくる！':t?'おなじ いろに なったかな？':'どんな いろが できたかな？');
+      mixRoot.querySelectorAll('[data-pigment]').forEach(b=>{
+        const i=+b.dataset.pigment;
+        b.classList.remove('suggest');b.lastChild.textContent=amount(counts[i]);b.disabled=solved||num>23;
+      });
+      for(const k of ['draw','check','undo','clear','keep','hint']){
+        const b=mixFind('[data-act='+k+']');
+        if(b)b.disabled=k==='undo'?solved||!history.length:k==='hint'?solved:k==='check'||k==='draw'||k==='keep'?!ready:!num||solved;
+      }
+      if(t)mixFind('[data-act=check]').textContent=solved?'つぎへ →':'できた！';
+      saveDish();
+    }
+    function guide(){
+      if(!sum(counts))return 'まずは '+names[target().c.findIndex(n=>n>0)]+'を １てき！';
+      if(!bowl.ready())return 'まずは くるくる まぜてね';
+      const goal=cleanTray().map((_,i)=>target().c[i]||0);
+      const scale=Math.max(1,...counts.map((v,i)=>v?(goal[i]?Math.ceil(v/goal[i]):Infinity):0));
+      if(scale*sum(goal)>24){
+        const excess=counts.findIndex((v,i)=>v&&!goal[i]);
+        return (excess>=0?names[excess]+'は つかわないよ。':'')+'「もどす」か「あらう」を おそう';
+      }
+      const missing=goal.map((n,i)=>n*scale-counts[i]);
+      const k=missing.indexOf(Math.max(...missing));
+      if(!missing[k])return '「できた！」で くらべてみよう';
+      return level>1||!Number.isInteger(missing[k])?names[k]+'を たしてみよう':names[k]+'を あと '+missing[k]+'てき いれてみよう';
+    }
+    function keep(color){
+      swatches=[color,...swatches.filter(c=>c!==color)].slice(0,12);return store(INK,swatches);
+    }
+    function draw(color){mixFind('.art-dialog')?.remove();keep(color);show('oekaki');OE.usePaint(color);}
+    function targets(){
+      const modal=document.createElement('div');modal.className='art-dialog';
+      const records=read(MIX,{});
+      modal.innerHTML='<section role="dialog" aria-modal="true" aria-label="おてほん"><h2>つくりたい いろは？</h2><p>えらぶと おさらは からに なるよ</p><div class="recipe-list">'+recipes.map((row,l)=>
+        row.map((r,i)=>`<button data-recipe="${l}-${i}"><i style="background:${hex(paint(r.c))}"></i>${r.name}<small>${records[r.name]?'ベスト '+Number(records[r.name])+'%':''}</small></button>`).join('')).join('')+'</div>'+action('close','とじる','primary')+'</section>';
+      mixRoot.appendChild(modal);get(modal,'[data-act=close]').focus({preventScroll:true});
+    }
+    function book(){
+      const modal=document.createElement('div');modal.className='art-dialog';
+      modal.innerHTML=`<section role="dialog" aria-modal="true" aria-label="いろちょう"><h2>いろちょう</h2>
+        <p>${swatches.length?'いろを おすと おえかきで つかえるよ':'できた いろが ここに のこるよ'}</p>
+        <div class="chips">${swatches.map((c,i)=>`<button data-chip="${i}" aria-label="いろ ${i+1}で かく" style="background:${c}"></button>`).join('')}</div>
+        <p>あたらしい いろから 12こ</p>${action('close','とじる','primary')}</section>`;
+      mixRoot.appendChild(modal);get(modal,'[data-act=close]').focus();
+    }
+    mixRoot.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b||b.disabled)return;
+      const a=b.dataset.act;
+      if(a==='home')return show('home');
+      if(a==='close'){mixFind('.art-dialog').remove();return;}
+      if(a==='targets')return targets();
+      if(b.hasAttribute('data-recipe'))return newPaint(...b.dataset.recipe.split('-').map(Number));
+      if(b.hasAttribute('data-chip'))return draw(swatches[+b.dataset.chip]);
+      if(a==='shuffle'){
+        const l=target()?level:4,n=recipes[l].length;
+        return newPaint(l,(index+1+Math.floor(Math.random()*(n-1)))%n);
+      }
+      if(b.hasAttribute('data-pigment')){
+        if(solved||sum(counts)>23)return;
+        const id=+b.dataset.pigment;
+        remember();counts[id]++;revealed=null;
+        bowl.push(pigments[id],paint(counts),counts[id]===sum(counts));
+        StudioSound.sound('drop',id);updatePaint();return;
+      }
+      const color=hex(paint(counts));
+      switch(a){
+        case 'undo':if(history.length){counts=history.pop();const prev=ratios.pop();if(bowl.hasUndo())bowl.undo();else bowl.restore(counts,pigments,paint(counts),prev);revealed=null;updatePaint();}break;
+        case 'half':
+          remember();counts=counts.map(n=>n/2);bowl.half();revealed=null;
+          updatePaint('いろは そのまま、りょうは はんぶん！');break;
+        case 'clear':counts=cleanTray();history=[];ratios=[];revealed=null;bowl.clear();StudioSound.sound('wash');updatePaint();break;
+        case 'hint':{
+          const tip=guide();updatePaint(tip);mission?.react('idea');
+          const pigment=names.findIndex(name=>tip.includes(name+'を')||tip.includes(name+'は '));
+          if(pigment>=0&&!tip.includes('つかわない'))mixFind('[data-pigment="'+pigment+'"]').classList.add('suggest');
+          break;
+        }
+        case 'draw':draw(color);break;
+        case 'book':book();break;
+        case 'keep':if(keep(color))updatePaint('いろちょうに ほぞん！');break;
+        case 'check':{
+          if(!target()||!bowl.ready()||!sum(counts))return;
+          if(solved){
+            if(mission)return advance?.();
+            if(index+1===recipes[level].length)newPaint((level+1)%recipes.length);
+            else newPaint(level,index+1);
+            return;
+          }
+          const pct=revealed=score(counts,target().c);
+
+          const result=read(MIX,{}),name=target().name;
+          result[name]=Math.max(result[name]||0,pct);store(MIX,result);
+          mixFind('.mix-best').textContent='ベスト '+result[name]+'%';
+          const pass=goalScore();
+          if(needsPair()&&counts.filter(Boolean).length<2){
+            updatePaint('もう １しょく いれて まぜよう！');return;
+          }
+          if(pct<pass){
+            mission?.react('think');
+            updatePaint('あと '+(pass-pct)+'%！ 「ヒント」で たす いろを みよう');return;
+          }
+          solved=true;mixFind('[data-pace]')?.remove();
+          if(mission){
+            updatePaint(pct===100?'ぴったり！':'そっくり！');
+            advance=mission.win(pct+'%！',true);return;
+          }
+          StudioSound.sound('score',pct);
+          const saved=keep(color);
+          PLAY_STARS.earn('mix',level+'-'+index,2);
+          updatePaint((pct===100?'ぴったり！':'そっくり！')+(saved?' いろちょうに ほぞん':''));break;
+        }
+      }
+    });
+    return {open:newPaint,adjustPaint,refreshGoal(){mixFind('.mix-goal').textContent=goalScore()+'% いじょう';},enter(){StudioSound.preload();if(!mixFind('.art-play'))newPaint(level,index);},leave:StudioSound.leave};
+  }
+  const trayPrefix='asobi-tray-v1-';
+  const pendingTray=seed=>!!read(trayPrefix+seed,null)?.counts;
+  function expireTrays(day){
+    try{
+      for(const key of Object.keys(localStorage)){
+        if(key.startsWith(trayPrefix)&&/^\d{4}-/.test(key.slice(trayPrefix.length))&&!key.startsWith(trayPrefix+day+'-'))localStorage.removeItem(key);
+      }
+    }catch(_){}
+  }
+  const standalone=createMixer(mixRoot);
+  // Only the current dish needs its high-resolution surface kept in memory.
+  let draft=null;
+  function journeyMix(el,mission){
+    StudioSound.preload();
+    if(draft?.seed===mission.seed){
+      el.replaceWith(draft.el);draft.mixer.adjustPaint();draft.mixer.refreshGoal();return;
+    }
+    draft={el,seed:mission.seed};
+    draft.mixer=createMixer(el,{...mission,win(...args){draft=null;return mission.win(...args);}});
+    draft.mixer.open(mission.level,mission.index);
+  }
+  // Listening garden. Pitch names describe C4..B4; all timbres share A4 = 440 Hz.
+  let listened=0,stepIndex=0,round=0,clean=0,plan=[],q,answer=[],wrong=false,help=false,done=false,heard=false;
+  let mode='quiz',marks=[],retry=[],lastErrors=[],review=false,voiceBus=null,epoch=0,timers=[];
+  const step=()=>steps[stepIndex],earFind=s=>get(earRoot,s);
+  const text=t=>{const m=earFind('.ear-msg');if(m)m.textContent=t;};
+  function stop(){
+    epoch++;
+    timers.forEach(clearTimeout);timers=[];
+    if(voiceBus){try{voiceBus.disconnect();}catch(_){}voiceBus=null;}
+    earRoot.classList.remove('singing');
+    earRoot.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
+  }
+  function instrument(ctx,out,n,voice,t){
+    const partials=voice==='bell'?[1,.06,.28,.04,.12]:voice==='flute'?[1,.04,.09]:[1,.4,.15,.08];
+    partials.forEach((gain,i)=>{
+      const osc=ctx.createOscillator(),env=ctx.createGain();
+      osc.frequency.value=frequency(n)*(i+1);
+      const peak=.14*gain,at=t+(voice==='flute'?.06:.009);
+      env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(peak,at);
+      env.gain.exponentialRampToValueAtTime(peak*(voice==='flute'?.76:.2)/(1+.25*i),t+.38);
+      env.gain.exponentialRampToValueAtTime(.0001,t+.59);
+      osc.connect(env);env.connect(out);osc.start(t);osc.stop(t+.61);
+    });
+  }
+  function keysDisabled(v){earRoot.querySelectorAll('[data-key]').forEach(b=>b.disabled=v);}
+  function later(cb,ms){
+    const token=epoch;timers.push(setTimeout(()=>{if(token===epoch)cb();},ms));
+  }
+  async function sing(seq,{reveal=false,voice='keys',shift=0,complete=null}={}){
+    stop();const token=epoch;
+    if(mode==='quiz')keysDisabled(true);
+    try{
+      const ctx=ac();
+      if(ctx.state!=='running')await ctx.resume();
+      if(token!==epoch)return;
+      if(ctx.state!=='running')throw Error();
+      const bus=ctx.createGain();bus.connect(ctx.destination);voiceBus=bus;
+      const t=ctx.currentTime+.04,beat=mode==='practice'?.67:[.87,.67,.49][PlayLevel.value('ear')+1];
+      earRoot.classList.add('singing');
+      seq.forEach((n,i)=>{
+        instrument(ctx,bus,n+shift,voice,t+i*beat);
+        if(reveal){
+          const el=earFind('[data-key="'+n+'"]');
+          if(el){later(()=>el.classList.add('lit'),40+i*beat*1000);later(()=>el.classList.remove('lit'),(i+1)*beat*1000-55);}
+        }
+      });
+      later(()=>{
+        earRoot.classList.remove('singing');
+        if(complete)complete();
+      },seq.length*beat*1000+30);
+    }catch(_){stop();text('おとが でません。もういちど おしてね');}
+  }
+  function stats(){
+    let s=read(EAR,{});if(typeof s!=='object'||Array.isArray(s))s={};
+    if(!Array.isArray(s.records))s.records=[];
+    return s;
+  }
+  const record=()=>stats().records[stepIndex]||{};
+  const pitchLabel=n=>step().kind==='compare'?['ひくい','たかい'][n]:notes[n];
+  function stageHeader(){
+    return header('おとあて',(mode==='practice'?'':PlayLevel.button('ear'))+action('levels','コース')+action('practice',mode==='practice'?'もんだいへ':'おとを ならす'));
+  }
+  function menu(){
+    stop();mode='menu';
+    const records=stats().records;
+    const achievement=r=>{
+      if(!r)return '';
+      if(!Number.isInteger(r.played))return r.best?'ひとりで '+r.best+'もん':'れんしゅう したよ';
+      return r.played?(r.played===5?'✦ ':'')+r.played+'もん できた！':'５もん きいたよ';
+    };
+    earRoot.innerHTML=header('おとあて',action('back','もどる'))+
+      '<div class="art-play ear-menu"><div class="song-hill">'+TravelArt.duet+'<div><h2>どこから あそぶ？</h2><p>すきな えを えらんでね。１かい ５もん！</p></div></div>'+
+      ['まねて くらべる','おとの なまえ','たかさ・ねいろ','メロディー','おとなの挑戦'].map((label,i)=>{
+        const start=[0,2,6,10,13][i],end=[2,6,10,13,steps.length][i];
+        return '<section class="grove grove-'+i+'"><h3>'+label+'</h3><div class="ear-list">'+steps.slice(start,end).map((s,j)=>{
+          const n=start+j,r=records[n];
+          return '<button data-course="'+n+'" aria-pressed="'+(n===stepIndex)+'"><span class="lesson-art">'+TravelArt.course(n)+'</span><span class="song-title"><b><i>'+(n+1)+'</i>'+(['たかさ','ねいろ','くろい キー'][n-6]||s.title)+'</b><small>'+s.tip+'</small>'+(r?'<em>'+achievement(r)+'</em>':'')+'</span></button>';
+        }).join('')+'</div></section>';
+      }).join('')+'</div>';
+    earFind('.ear-list [aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+  }
+  function start(n,reviewNotes=[]){
+    stepIndex=n;round=clean=listened=0;marks=[];lastErrors=[];retry=[];review=!!reviewNotes.length;
+    const keys=step().keys,missed=review?reviewNotes:(Array.isArray(record().missed)?record().missed:[]);
+    const weak=keys.filter(k=>missed.includes(k));
+    const pool=review&&weak.length>=2?weak:keys;
+    plan=[];
+    if(weak.length)plan.push(pick(weak));
+    while(plan.length<5)plan.push(...shuffle(pool));
+    plan=plan.slice(0,5);
+    // Teach one new note at a time before widening the set.
+    if(!review&&!weak.length&&[3,4,5,8,9].includes(n)){
+      const introduced=keys.filter(k=>!steps[n-1].keys.includes(k));
+      introduced.forEach((k,i)=>{const j=plan.indexOf(k);if(j>=0)plan[j]=plan[i*2];plan[i*2]=k;});
+    }
+    if(review&&weak.length===1)plan[3]=weak[0];
+    store(EAR,{...stats(),last:n});next();
+  }
+  function next(){
+    mode='quiz';q=retry[round]||question(step(),plan[round]);
+    wrong=help=done=heard=false;answer=[];renderEar();
+  }
+  const letters=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  function keyboard(keys,comparison=false,attr='data-key'){
+    if(comparison)return '<div class="ear-keys" style="--keys:2"><button data-key="0">↘ ひくい</button><button data-key="1">↗ たかい</button></div>';
+    return '<div class="pitch-board" role="group" aria-label="けんばん">'+all.map(n=>{
+      const natural=white.includes(n),pos=white.filter(k=>k<n).length;
+      const data=keys.includes(n)?attr+'="'+n+'"':'disabled';
+      return '<button class="'+(natural?'natural':'sharp')+(keys.includes(n)?' playable':'')+'" '+data+
+        ' style="--pos:'+pos+'" data-syllable="'+notes[n]+'" aria-label="'+notes[n]+' '+letters[n]+'"><span>'+notes[n]+'</span><small>'+letters[n]+'</small></button>';
+    }).join('')+'</div>';
+  }
+  function renderEar(){
+    stop();
+    PlayLevel.on('ear',v=>{
+      if(mode!=='quiz'||done)return;
+      const h=earFind('.song h3');
+      h.textContent=step().kind==='copy'&&v>0?'ひかりなしで おとを さがそう':step().tip;
+      updateEar();text('「おとを きく」で ためそう');
+    });
+    const s=step(),practice=mode==='practice',compare=s.kind==='compare'&&!practice;
+    earRoot.innerHTML=stageHeader()+`<div class="art-play ear-play">
+      <div class="ear-line"><div><small>${review?'にがてな おと　':''}コース ${stepIndex+1} / ${steps.length}</small>
+      <h2>${practice?'おとを ならそう':s.title}</h2></div>
+      <div class="ear-progress">${practice?'':Array.from({length:5},(_,i)=>`<i class="${marks[i]|| (i===round?'now':'')}">★</i>`).join('')+' '+(round+1)+'/5'}</div></div>
+      <div class="sky">
+        <div class="bird">${svg(`<g transform="translate(110 64) scale(.96)">${owl}</g>`)}</div>
+        <div class="song"><h3>${practice?'すきな おとを おしてね':s.kind==='copy'&&PlayLevel.value('ear')>0?'ひかりなしで おとを さがそう':s.tip}</h3>
+          <div class="beats"></div>
+          ${practice?action('scale','▶ ぜんぶ きく','listen'):action('listen','▶ おとを きく','listen')}
+        </div>
+      </div>
+      <div class="ear-msg" role="status"></div>
+      <div class="keyboard">${keyboard(practice?all:s.keys,compare)}</div>
+      <div class="ear-tools"></div></div>`;
+    if(practice){text('１つずつ きいて おぼえよう');earFind('.ear-tools').innerHTML=action('practice','もんだいへ →','primary');return;}
+    keysDisabled(!heard||done);
+    updateEar();
+  }
+  function updateEar(){
+    const s=step();
+    earFind('.beats').innerHTML=q.answers.map((n,i)=>`<span class="${answer[i]!=null?'on':''}">${answer[i]!=null?pitchLabel(n):'？'}</span>`).join('');
+    earFind('[data-act=listen]').textContent=heard?'▶ もういちど':'▶ おとを きく';
+    earFind('.ear-tools').innerHTML=done?action('next',round===4?'けっかを みる':'つぎへ →','primary'):
+      (s.kind!=='copy'||PlayLevel.value('ear')>0?action('hint','ヒント'):'')+action('pass','こたえを きく');
+    if(!done)text(heard?'おなじ おとを おそう':'「おとを きく」を おしてね');
+    if(done)text((wrong||help?'おぼえたね！ ':'せいかい！ ')+q.answers.map(pitchLabel).join(' → '));
+  }
+  function listen(reveal=false){
+    updateEar();
+    text('よく きいてね…');
+    const pace=PlayLevel.value('ear');
+    if(pace<0&&!done&&step().kind!=='copy'){help=true;reveal=true;}
+    sing(q.seq,{reveal:(reveal||step().kind==='copy'&&pace<=0||done)&&step().kind!=='compare',shift:q.shift,voice:q.voice,complete(){
+      heard=true;keysDisabled(done);updateEar();
+      if(!done)text(step().kind==='compare'?(reveal?'はじめは '+notes[q.seq[0]]+'、つぎは '+notes[q.seq[1]]:'２つめの おとは？'):
+        (answer.length?(answer.length+1)+'つめから おそう！':step().length>1?'きこえた じゅんに おそう':'おなじ おとを おそう'));
+    }});
+  }
+  function miss(){
+    if(!wrong&&!help&&round<3)retry[round+2]=q;
+    lastErrors.push(...q.seq);
+  }
+  function finishQuestion(){
+    stop();done=heard=true;keysDisabled(true);
+    marks[round]=wrong||help?'assisted':'past';
+    if(!wrong&&!help)clean++;
+    updateEar();earRoot.querySelectorAll('.ear-progress .now').forEach(el=>el.classList.add(marks[round]));
+    if(round===4){
+      const saved=stats(),old=saved.records[stepIndex]||{};
+      saved.records[stepIndex]={best:Math.max(clean,old.best||0),recent:clean,played:5-listened,assisted:5-clean-listened,listened,missed:[...new Set(lastErrors)],runs:(old.runs||0)+1};
+      store(EAR,saved);
+      if(clean)PLAY_STARS.earn('ear',Date.now().toString(36),clean);
+    }
+  }
+  function finishSet(){
+    stop();mode='result';
+    const pass=clean>=4&&stepIndex<steps.length-1;
+    const misses=[...new Set(lastErrors)];
+    const breakdown=[[clean,'ひとりで １かいめに'],[5-clean-listened,'ヒントや やりなおしで'],[listened,'こたえを きいた']]
+      .filter(([n])=>n).map(([n,label])=>label+' '+n+'もん').join('　・　');
+    earRoot.innerHTML=header('おとあて',action('levels','コース'))+`<div class="art-play ear-end">
+      <div class="bird">${svg(`<g transform="translate(110 64) scale(.94)">${owl}</g>`)}</div>
+      <h2>５もん おしまい！</h2>
+      <strong>${listened===5?'５もん きいたね！':(5-listened)+'もん できた！'}</strong>
+      <p>${breakdown}</p>
+      <p>${misses.length?'もういちど きいてみよう　'+misses.map(n=>notes[n]).join('・'):'ぜんぶ できたね！'}</p>
+      <div class="ear-tools">${action('again','もう１かい')+action('home','おしまい')+(misses.length?action('review','ふくしゅう',pass?'':'primary'):'')+(pass?action('advance','つぎの コース →','primary'):'')}</div>
+      ${Number(record().best)?'<p>ヒントなしで １かいめに できた ベスト '+Number(record().best)+' / 5</p>':''}</div>`;
+  }
+  earRoot.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b||b.disabled)return;
+    if(b.hasAttribute('data-course'))return start(+b.dataset.course);
+    if(b.hasAttribute('data-key')){
+      const n=+b.dataset.key;
+      if(mode==='practice'){text(notes[n]+' / '+letters[n]);sing([n],{reveal:true});return;}
+      if(!heard||done)return;
+      if(n!==q.answers[answer.length]){
+        const expected=q.answers[answer.length];
+        miss();wrong=true;updateEar();
+        text(step().kind==='compare'?'２つめが たかいか きいてね':'おてほんと くらべよう');
+        b.classList.add('oops');setTimeout(()=>b.classList.remove('oops'),500);
+        if(step().kind!=='compare'){
+          text('きみの おと → おてほん　くらべてみよう');
+          sing([n,expected],{voice:q.voice,shift:q.shift,complete(){
+            keysDisabled(false);text(step().length>1?(answer.length+1)+'つめから おそう！':'もういちど おしてみよう');
+          }});
+        }else listen(true);
+        return;
+      }
+      answer.push(n);
+      if(answer.length===q.answers.length)finishQuestion();
+      else {updateEar();text('いいね！ つぎの おとは？');}
+      if(step().kind!=='compare'){
+        sing([n],{reveal:true,voice:q.voice,shift:q.shift});if(!done)keysDisabled(false);
+      }
+      return;
+    }
+    const a=b.dataset.act;
+    if(a==='home'){show('home');return;}
+    if(a==='levels'){menu();return;}
+    if(a==='back'){if(round>=5||!q)start(stepIndex);else{mode='quiz';renderEar();}return;}
+    if(a==='next'){if(!done)return;if(++round===5)finishSet();else next();return;}
+    if(a==='again')return start(stepIndex);
+    if(a==='review')return start(stepIndex,lastErrors);
+    if(a==='advance')return start(Math.min(stepIndex+1,steps.length-1));
+    if(a==='practice'){
+      if(mode==='practice')mode='quiz';
+      else {if(!done&&heard){miss();help=true;}mode='practice';}
+      renderEar();return;
+    }
+    if(a==='scale'){sing(all,{reveal:true});return;}
+    if(a==='listen'){listen();return;}
+    if(a==='hint'&&!done){miss();help=true;listen(true);return;}
+    if(a==='pass'&&!done){
+      listened++;miss();help=true;answer=q.answers.slice();finishQuestion();listen(true);
+    }
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){stop();if(mode==='quiz'&&!done){heard=false;keysDisabled(true);text('もういちど きいてね');}}
+  });
+  function enterEar(){
+    const last=stats().last;
+    if(!q||round>=5||mode==='menu')start(Number.isInteger(last)&&steps[last]?last:0);
+    else {if(!done)heard=false;renderEar();}
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&mixRoot.classList.contains('active'))get(mixRoot,'.art-dialog')?.remove();
+  });
+  // Device-only trace text. Keep the optional words out of exported settings.
+  const wordKey='local-tracing-words-v1';
+  let validateWords;
+  function words(kanjiStrokes,kanaStrokes){
+    const known=(text,paths)=>text.length<=12&&text.split(' ').length<=2&&
+      text.split(' ').every(word=>word.length>0&&word.length<=6&&Array.from(word).every(c=>Array.isArray(paths[c])));
+    validateWords=(kanji,kana)=>{
+      if(typeof kanji!=='string'||typeof kana!=='string')return null;
+      const kata=kana.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
+      if(!known(kanji,kanjiStrokes)||!known(kana,kanaStrokes)||!known(kata,kanaStrokes)||!/^[ぁ-ゖ ]+$/.test(kana))return null;
+      return {kanji,kana,kata};
+    };
+    const saved=read(wordKey,{});
+    return validateWords(saved.kanji,saved.kana)||{kanji:'山 川',kana:'やま かわ',kata:'ヤマ カワ'};
+  }
+  function wordOptions(box){
+    const editor=document.createElement('details');editor.className='word-editor';
+    editor.innerHTML='<summary>なぞり書きのことばを変える</summary><p>対応する漢字とひらがなを入力。空白で２つに区切れます。入力設定はこの端末だけに保存します。練習後の履歴には文字が残り、バックアップに含まれる場合があります。</p><label>漢字<input maxlength="12" autocomplete="off"></label><label>読み<input maxlength="12" autocomplete="off"></label><button type="button">ことばを保存して開き直す</button><p role="status"></p>';
+    const [k,y]=editor.querySelectorAll('input');
+    k.value=practiceWords.kanji;y.value=practiceWords.kana;
+    const clean=v=>v.trim().replace(/\s+/g,' ');
+    get(editor,'button').onclick=()=>{
+      const pair=validateWords(clean(k.value),clean(y.value));
+      const msg=get(editor,'[role=status]');
+      if(!pair){msg.textContent='書き順がある文字だけを使い、１語６文字までで入力してください。';return;}
+      try{localStorage.setItem(wordKey,JSON.stringify(pair));location.reload();}
+      catch(_){msg.textContent='端末に保存できませんでした。';}
+    };
+    box.appendChild(editor);
+  }
+  root.Atelier={pendingTray,expireTrays,instrument,kit:{recipes,bases,paint,hex,score},words,wordOptions,blendPixels,keyboard,journeyMix,mix:standalone,
+    ear:{enter:enterEar,leave:stop}};
+})(typeof window==='undefined'?globalThis:window);
