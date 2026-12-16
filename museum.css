@@ -120,3 +120,23 @@
 
 #shop-body .gacha-stage .gacha-skip{position:absolute;right:4px;top:4px;z-index:6;min-height:40px;margin:0;padding:7px 12px;background:#1e364cee;color:white;border:2px solid #ffe3a1;border-radius:18px}
 #shop-body .gacha-stage .gacha-capsule{margin:0}
+
+/* Card editor. Keep the keyboard selector visible when the kana pad closes. */
+.studio-overlay.studio-writing{height:var(--app-height,100dvh);bottom:auto}
+.studio-writing .studio-card-preview{max-height:min(26vh,220px)}
+.studio-writing .studio-dialog{overscroll-behavior:contain;scroll-padding-block:12px}
+.studio-writing .studio-dialog :is(input,textarea){-webkit-touch-callout:default;scroll-margin-block:10px}
+.studio-keyboard{position:relative;margin:8px 0 14px}
+.studio-keyboard .studio-kana{margin:0}
+.studio-keyboard summary,.studio-dialog .studio-keyboard .studio-device{display:flex;align-items:center;justify-content:center;gap:5px;width:calc(50% - 4px);margin:0;padding:4px 2px;min-height:46px;line-height:1.2;border-radius:13px;background:#edf5ee;border:1px solid #96b9ad;color:#24574e;font-size:clamp(13px,2vw,16px);font-weight:700;cursor:pointer;touch-action:manipulation;list-style:none}
+.studio-keyboard summary::-webkit-details-marker{display:none}
+.studio-keyboard summary:before{content:'▸'}
+.studio-keyboard details[open] summary:before{content:'▾'}
+.studio-dialog .studio-keyboard .studio-device{position:absolute;top:0;right:0}
+.studio-keyboard details[open] summary,.studio-dialog .studio-keyboard .studio-device[aria-pressed=true]{background:#106f66;border-color:#106f66;color:white}
+.studio-keyboard .studio-device[aria-pressed=true]:before{content:'✓'}
+.studio-keyboard .studio-kana-grid{margin-top:9px}
+.studio-keyboard small{display:none}
+.studio-dialog[data-keyboard=device] .studio-keyboard small{display:block;visibility:hidden;font-size:13px;margin-top:5px;color:#345970}
+.studio-dialog[data-keyboard=device] label:focus-within+.studio-keyboard small{visibility:visible}
+@media(max-height:500px){.studio-overlay.studio-writing{padding-block:3px}.studio-writing .studio-dialog{max-height:100%}}

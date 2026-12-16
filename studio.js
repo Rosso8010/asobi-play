@@ -252,22 +252,68 @@
     }
     function addKanaKeys(name){
       var keys=document.createElement('details'),summary=document.createElement('summary'),grid=document.createElement('div'),actions=document.createElement('div'),choices=document.createElement('div');
-      keys.className='studio-kana';summary.textContent='あいうえおキーボード';keys.appendChild(summary);
+      keys.className='studio-kana';summary.textContent='あいうえお';keys.appendChild(summary);
       grid.className='studio-kana-grid';actions.className='studio-kana-actions';choices.className='studio-kana-actions';choices.setAttribute('aria-label','変換候補');
       keys.appendChild(grid);keys.appendChild(actions);keys.appendChild(choices);
-      name.parentNode.after(keys);
+      var box=name.closest('.studio-dialog'),holder=document.createElement('div');
+      holder.className='studio-keyboard';
+      name.parentNode.after(holder);
+      box.parentNode.classList.add('studio-writing');
       name.inputMode='none';
+      function usingDevice(){return box.dataset.keyboard==='device';}
+      function setMode(device){
+        // The two fields share a keyboard until this card editor closes.
+        var active=document.activeElement;
+        if(box.contains(active)&&active.matches('input,textarea'))active.blur();
+        box.dataset.keyboard=device?'device':'kana';
+        box.querySelectorAll('input,textarea').forEach(function(field){
+          if(device)field.removeAttribute('inputmode');
+          else field.inputMode='none';
+        });
+        box.querySelectorAll('.studio-device').forEach(function(b){b.setAttribute('aria-pressed',String(device));});
+        box.querySelectorAll('.studio-kana').forEach(function(panel){panel.open=!device&&panel===keys;});
+        box.querySelectorAll('.studio-kana-actions[aria-label]').forEach(function(c){c.replaceChildren();});
+      }
       function openKeys(){
-        Array.from(name.closest('.studio-dialog').querySelectorAll('.studio-kana')).forEach(function(other){other.open=other===keys;});
+        if(usingDevice())return;
+        box.querySelectorAll('.studio-kana').forEach(function(other){other.open=other===keys;});
         loadKanaDictionary();
       }
+      var deviceButton=button('端末キーボード',function(){
+        capture();
+        setMode(true);
+        // Keep the native focus in the tap handler. No timer or promise before focus.
+        name.focus();
+        name.setSelectionRange(position,end);
+        name.scrollIntoView({block:'nearest'});
+      });
+      deviceButton.className='studio-device';
+      deviceButton.setAttribute('aria-pressed','false');
+      holder.append(keys,deviceButton);
+      var tip=document.createElement('small');
+      tip.textContent='キーが でないときは、かくところを タップしてね';
+      holder.appendChild(tip);
+      summary.addEventListener('click',function(e){
+        if(keys.open)return; // The built-in disclosure can still collapse the kana pad.
+        e.preventDefault();
+        capture();
+        setMode(false);
+        openKeys();
+        name.scrollIntoView({block:'nearest'});
+      });
       name.addEventListener('focus',openKeys);
       name.addEventListener('click',openKeys);
       var words={'なまえ':['名前'],'そら':['空'],'ほし':['星'],'にじ':['虹'],'ねこ':['猫'],'いぬ':['犬'],'うさぎ':['兎'],'りゅう':['竜','龍'],'きょうりゅう':['恐竜'],'でんしゃ':['電車'],'ひこうき':['飛行機'],'くるま':['車'],'おうち':['お家'],'あそび':['遊び'],'たのしい':['楽しい']};
       WORLD_CORE.kanji.forEach(function(pair){var list=words[pair[1]]||(words[pair[1]]=[]);if(list.indexOf(pair[0])<0)list.push(pair[0]);});
       var position=name.value.length,end=position,extra=false;
       function capture(){position=name.selectionStart;end=name.selectionEnd;choices.replaceChildren();}
-      ['input','click','keyup','select'].forEach(function(event){name.addEventListener(event,function(e){if(event!=='keyup'||e.key!==' ')capture();});});
+      ['input','click','keyup','select'].forEach(function(event){
+        name.addEventListener(event,function(e){
+          // A delayed select from setRangeText must not erase new conversion choices.
+          if(event==='select'&&position===name.selectionStart&&end===name.selectionEnd)return;
+          if(event!=='keyup'||e.key!==' ')capture();
+        });
+      });
       function replace(value,start,stop){
         if(name.value.length-(stop-start)+value.length>name.maxLength)return;
         name.setRangeText(value,start,stop,'end');position=name.selectionStart;end=position;choices.replaceChildren();
@@ -310,13 +356,20 @@
         return true;
       }
       actions.appendChild(button('が・ゃ・っ',function(){extra=!extra;showKeys();this.textContent=extra?'あ・い・う':'が・ゃ・っ';}));
-      actions.appendChild(button('⌫ けす',function(){replace('',position===end?Math.max(0,position-1):position,end);}));
+      actions.appendChild(button('⌫ けす',function(){
+        var start=position;
+        if(position===end&&position>0){
+          var before=name.value.slice(0,position);
+          var last=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('ja').segment(before)).pop().segment:Array.from(before).pop();
+          start-=last.length;
+        }
+        replace('',start,end);
+      }));
       actions.appendChild(button('スペース／変換',function(){if(!convert())replace(' ',position,end);}));
       actions.appendChild(button('空白',function(){replace(' ',position,end);}));
       ['、','。'].forEach(function(ch){actions.appendChild(button(ch,function(){replace(ch,position,end);}));});
-      actions.appendChild(button('端末キーボード',function(){name.inputMode='text';name.blur();name.focus();}));
       name.addEventListener('keydown',function(e){
-        if(e.key===' '&&!e.isComposing&&e.keyCode!==229){capture();if(convert())e.preventDefault();}
+        if(!usingDevice()&&e.key===' '&&!e.isComposing&&e.keyCode!==229){capture();if(convert())e.preventDefault();}
       });
       showKeys();
     }

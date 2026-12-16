@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v124-magic-20261216' + self.registration.scope;
+var CACHE = 'asobi-v125-keyboard-20261216' + self.registration.scope;
 var ASSETS = [
   './songbook-v1.webp','./duet-v1.webp','./pals-v1.webp','./charms-v1.webp',
   './vistas-v1.webp','./chest-v1.webp','./gift-v1.mp4',
