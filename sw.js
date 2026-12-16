@@ -1,6 +1,8 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v123-song-garden-20261216';
+var CACHE = 'asobi-v124-magic-20261216' + self.registration.scope;
 var ASSETS = [
+  './songbook-v1.webp','./duet-v1.webp','./pals-v1.webp','./charms-v1.webp',
+  './vistas-v1.webp','./chest-v1.webp','./gift-v1.mp4',
   './',
   './index.html',
   './audio/capsule-roll.mp3', './audio/capsule-open.mp3',
@@ -196,8 +198,11 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k.indexOf('asobi-') === 0 && k !== CACHE; })
-        .map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.filter(function (k) { return k.indexOf('asobi-') === 0 && k !== CACHE && k.endsWith(self.registration.scope); })
+        .map(function (k) { return caches.delete(k); })).then(async function(){
+          const old='asobi-v123-song-garden-20261216';
+          if(keys.includes(old) && await (await caches.open(old)).match(self.registration.scope))await caches.delete(old);
+        });
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -208,6 +213,18 @@ self.addEventListener('fetch', function (e) {
   if(url.origin!==self.location.origin)return;
   e.respondWith(caches.open(CACHE).then(async function(cache){
     var hit=await cache.match(e.request,{ignoreSearch:true});
+    // Safari requests small byte ranges before playing inline video.
+    const range=e.request.headers.get('Range');
+    if(hit && range && url.pathname.endsWith('.mp4')){
+      const parts=/^bytes=(\d+)-(\d*)$/i.exec(range);
+      if(parts){
+        const blob=await hit.blob(),start=Number(parts[1]),end=Math.min(parts[2]?Number(parts[2]):blob.size-1,blob.size-1);
+        if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+blob.size}});
+        return new Response(blob.slice(start,end+1),{status:206,headers:{
+          'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Length':String(end-start+1),
+          'Content-Range':'bytes '+start+'-'+end+'/'+blob.size}});
+      }
+    }
     if(hit)return hit;
     try{return await fetch(e.request);}
     catch(err){return new Response('',{status:504,statusText:'Offline'});}

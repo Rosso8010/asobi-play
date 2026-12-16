@@ -62,39 +62,7 @@
   const mic=g(90,60,27,rect(-14,-10,28,64,10,lilac)+ball(0,-19,32,pink,white)+line('M-25-7h50M-18-36q7-8 17-7','#fff9',6)+face(0,-21,.81)+rect(-4,23,8,13,4,sun,'none'));
   const toyBall=(x,y,r,c)=>ball(x,y,r,c,white,3)+ball(x-r*.32,y-r*.45,r*.21,'#fff9');
   // Sheet music garden. Each lesson has its own silhouette and pitch cue.
-  let pictures;
-  function musicPicture(n){
-    if(pictures)return pictures[n];
-    const hues=[coral,sun,jade,blue,lilac,pink,'#11a8be'];
-    const bird=(x,y,c,s,a)=>g(x,y,a,ball(0,0,26,c,white,4)+path('M-24 1q-23-12-9 6t19 6',c,white,3)+ball(-6,-5,3.4,ink)+ball(11,-5,3.4,ink)+path('M-3 1H9L3 7Z','#fb8427')+line('M-10 27v4m17-4v4','#f2901d',4)+line('M-14-15l6-3','#fff9',4),s);
-    const bell=(x,y,c,a,s=1)=>g(x,y,a,ball(0,25,8,sun,white,3)+ball(0,-26,6,sun,white,3)+path('M-29 18Q-20 11-20-4A20 20 0 0 1 20-4Q20 12 29 18L29 24H-29Z',c,white,4)+face(0,1,.8)+line('M-13-12l7-5','#fff9',4),s);
-    const bars=(k,c=0)=>g(58,49,-9,Array.from({length:k},(_,i)=>rect((i-k/2)*82/k+1,-32+i*15/k,82/k-2,66-30*i/k,6,hues[(i+c)%7],white,2)+ball((i+.5-k/2)*82/k,-22+i*15/k,2,white)).join(''));
-    const keys=(dark=false)=>g(58,53,-6,rect(-51,-29,102,59,9,dark?ink:lilac)+Array.from({length:7},(_,i)=>rect(-46+i*13.4,-21,12,44,3,dark?white:hues[i],'none')).join('')+[1,2,4,5,6].map(i=>rect(-50+i*13.4,-22,9,25,2,dark?hues[i-1]:ink,'none')).join(''));
-    const rows=[
-      bird(49,49,sun,1.18,-10)+note(88,37,.78,lilac,14),
-      bird(27,62,jade,.74,-12)+bird(84,28,pink,.7,9)+line('M55 64l9-11m-11 1 11-1-1 10',ink,4),
-      bell(35,54,sun,-14,.91)+bell(81,40,blue,13,.85),
-      [coral,sun,jade].map((c,i)=>g(24+34*i,63-i*13,0,ball(0,0,18,c,white,3)+face(0,-1,.59))).join(''),
-      bars(5)+line('M91 83L56 44',ink,5)+toyBall(56,44,10,coral),
-      keys()+note(79,21,.5,coral,12),
-      path('M9 74h30V55h28V34h38V80H9Z',blue,white,4)+star(31,37,.45,-6)+note(83,24,.6,pink,12),
-      bell(34,53,sun,-15)+g(84,48,34,rect(-9,-40,19,78,7,jade)+[0,1,2].map(i=>ball(0,-12+i*11,3,ink)).join('')+line('M-6-26H7',ink,4)),
-      keys(true)+sparkle(78,12,sun,1.2),
-      Array.from({length:12},(_,i)=>ball(57+36*Math.cos(i*Math.PI/6),46+35*Math.sin(i*Math.PI/6),8.5,hues[i%7],white,2)).join('')+note(60,55,.83,ink,8),
-      line('M17 67Q53 26 97 53','#8fcced',6)+note(37,63,1.12,coral,-8)+note(91,51,1.1,jade,11),
-      g(-4,5,0,mic,.69)+note(92,32,.66,lilac,13),
-      star(47,48,.93,-11)+note(93,50,.8,blue,10)+sparkle(78,74,pink,.85),
-      g(57,50,-9,rect(-46,-29,92,58,11,ink)+[0,1,2,3,4].map(i=>rect(-39+16*i,-22,14,44,3,white,'none')).join('')+[1,2,4].map(i=>rect(-45+16*i,-22,10,25,2,ink,'none')).join(''))+note(85,27,.63,coral,6),
-      g(57,53,-16,rect(-37,-18,74,38,8,coral)+line('M-32 11l12-26L0 11l16-26 16 26',sun,4)+rect(-39,-23,78,10,5,blue,white,2)+rect(-39,14,78,10,5,blue,white,2))+line('M17 8L48 34M83 4L70 28',ink,5)+toyBall(17,8,7,sun)+toyBall(83,6,7,sun),
-      path('M7 8H107V85H92V24H22V85H7Z',pink,white,4)+path('M10 9Q57 44 104 9Z',coral,white,3)+star(57,51,.64,5)+rect(17,77,80,8,4,sun,white,2)
-    ];
-    pictures=rows.map(row=>'<svg viewBox="0 0 114 94" aria-hidden="true">'+row+sparkle(12,24,white,.75)+sparkle(102,66,white,.66)+'</svg>');return pictures[n];
-  }
-  window.TravelArt.course=musicPicture;
-  window.TravelArt.duet='<svg viewBox="0 0 240 115" aria-hidden="true">'+
-    line('M0 60Q48 23 119 59T240 32M0 71Q48 34 119 70T240 43M0 82Q48 45 119 81T240 54','#ffffffb8',3)+
-    star(164,56,.91,9,expression('joy'))+g(86,52,-9,path('M-38-40L-14-29Q0-34 14-29L38-40V6C38 60-38 60-38 6Z',lilac,white,5)+ball(0,15,24,'#eae3ff')+ball(-15,-4,19,white)+ball(15,-4,19,white)+face(0,-6,1.16)+path('M-6 4H6L0 11Z',sun)+line('M-20 41h8m23 0h8','#ffa22c',7))+
-    note(28,49,.8,pink,-10)+note(217,64,1,blue,13)+sparkle(130,16,sun,1)+'</svg>';
+  window.TravelArt.course=n=>'<svg aria-hidden="true" viewBox="'+(n%4*313.5+3)+' '+(Math.floor(n/4)*313.5+3)+' 307.5 307.5" style="overflow:hidden"><image width="1254" height="1254" href="./songbook-v1.webp"/></svg>';
   const icons={
     spark:line('M48 92Q90 108 132 92',ink,8)+rect(17,65,51,29,11,coral)+rect(112,65,51,29,11,blue)+ball(42,79,7,white)+path('M137 70L147 86H127Z',white)+star(90,45,.9,6),
     journey:castle()+star(90,76,.95,-7),

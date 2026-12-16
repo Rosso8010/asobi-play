@@ -66,9 +66,11 @@
 .ear-progress .now{color:#786ac9}
 .ear-progress .past{color:#e28a22}
 #scr-ear .sky{width:100%;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:min(30vh,320px);border-radius:30px;padding:20px;overflow:hidden}
-.bird{width:min(39%,360px);filter:drop-shadow(0 7px 0 #28234b33)}
-.bird svg{width:100%;display:block}
-.singing .bird{animation:bird-song .54s ease-in-out infinite alternate}
+.bird{width:min(36%,28vh,290px);aspect-ratio:1;background:url("./pals-v1.webp") 0 0 /200% 200%;filter:drop-shadow(0 6px 4px #28234b33)}
+.bird{mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent),linear-gradient(transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
+.sky .bird{margin-right:2vw}
+.ear-end .bird{background-position:0 100%}
+.singing .bird{background-position:100% 0;animation:bird-song .54s ease-in-out infinite alternate}
 @keyframes bird-song{to{transform:translateY(-7%) rotate(5deg)}}
 .song{display:grid;justify-items:center;gap:clamp(9px,1.9vh,20px)}
 .song h3{font-size:clamp(16px,2vw,24px);text-align:center}
@@ -330,8 +332,9 @@ body.calm .atelier *,body.calm .pick{animation:none!important;transition:none!im
 /* おとの庭 */
 #scr-ear:has(.ear-menu){background:radial-gradient(#ffffff94 1.7px,transparent 2px) 0 0/24px 24px,linear-gradient(#d6f1ff,#fff9ea 55%,#edf6e2)}
 #scr-ear .ear-menu{gap:16px;padding-block:10px 35px;color:#233a58;overscroll-behavior:contain}
-.song-hill{display:flex;align-items:center;justify-content:center;gap:2%;position:relative}
-.song-hill svg{width:clamp(130px,21vw,208px);filter:drop-shadow(0 3px 1px #627c9d27)}
+ .song-hill{display:flex;align-items:center;isolation:isolate;position:relative;min-height:clamp(142px,20vh,206px);padding:10px 5%;background:#fff8e8;border:4px solid #fff;border-radius:28px;overflow:hidden;box-shadow:0 4px 0 #7eacc33b}
+.song-hill:before{content:"";position:absolute;inset:0;z-index:-1;background:url("./duet-v1.webp") right center / auto 100% no-repeat;mask-image:linear-gradient(to left,black 0 min(46%,38vh),transparent min(68%,57vh))}
+.song-hill>div{width:53%;text-wrap:balance}
 .song-hill h2{font-size:clamp(23px,3vw,34px);text-align:left;color:#2c416c}
 .song-hill p{font-size:clamp(14px,1.8vw,18px);font-weight:700;line-height:1.4}
 .grove{--leaf:#147c70;--bud:#bcefdc;--wash:#eefcf2;position:relative;padding:10px 12px 15px;border-radius:27px;background:var(--bud);border:3px solid white;box-shadow:0 3px 0 #2b57761c}
@@ -347,13 +350,13 @@ body.calm .atelier *,body.calm .pick{animation:none!important;transition:none!im
 #scr-ear .ear-list button[aria-pressed=true]{outline:3px solid var(--leaf);outline-offset:-2px}
 #scr-ear .ear-list button:focus-visible{outline:4px solid #23264a}
 #scr-ear .ear-list button:active{box-shadow:none;transform:translateY(3px)}
-.lesson-art{width:clamp(60px,7.7vw,88px);flex:none;display:grid;place-items:center;background:var(--bud);border-radius:55% 45% 58% 42%/46% 59% 41% 54%;aspect-ratio:1.1}
-.lesson-art svg{width:100%;filter:drop-shadow(0 2px 1px #413d632b)}
+.lesson-art{width:clamp(75px,8.7vw,106px);flex:none;display:grid;border-radius:19px;aspect-ratio:1;overflow:hidden;box-shadow:0 2px 5px #413d6333}
+.lesson-art svg{width:100%;height:100%;display:block}
 .song-title{min-width:0;line-height:1.34}
 .song-title b{color:var(--leaf);font-size:clamp(15px,1.65vw,19px);display:block}
 .song-title i{display:inline-grid;place-items:center;min-width:22px;height:22px;background:var(--leaf);border-radius:50%;font:800 14px/1 Arial;color:white;margin-right:4px;vertical-align:2px}
 #scr-ear .song-title small{font-size:clamp(13px,1.35vw,15px);line-height:1.38;margin-top:4px;word-break:auto-phrase}
-.song-title em{font-size:13px;font-style:normal;display:inline-block;margin-top:4px;color:#79471b;background:#ffeb9c;padding:2px 6px;border-radius:8px}
+.song-title em{font-size:13px;letter-spacing:-.03em;font-style:normal;display:inline-block;margin-top:4px;color:#79471b;background:#ffeb9c;padding:2px 3px;border-radius:8px}
 @media(max-width:970px){#scr-ear .ear-list{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}#scr-ear .ear-list button{justify-content:start;padding-inline:10px}.song-title b{font-size:17px}.lesson-art{width:74px}}
-@media(max-width:580px){#scr-ear .ear-menu{padding-inline:7px}.song-hill svg{width:29%}.song-hill h2{font-size:21px}.song-hill p{font-size:13px}.grove{padding-inline:7px}#scr-ear .ear-list button{flex-direction:column;text-align:center;padding:7px 4px}.lesson-art{width:71px}.song-title b{font-size:15px}.song-title i{vertical-align:1px}.grove h3{font-size:16px}}
+@media(max-width:580px){#scr-ear .ear-menu{padding-inline:7px}.song-hill{min-height:29vw;padding:10px}.song-hill:before{background-size:88% auto}.song-hill>div{width:50%}.song-hill h2{font-size:21px}.song-hill p{font-size:13px}.grove{padding-inline:7px}#scr-ear .ear-list button{flex-direction:column;text-align:center;padding:7px 4px}.lesson-art{width:71px}.song-title b{font-size:15px}.song-title i{vertical-align:1px}.grove h3{font-size:16px}}
 

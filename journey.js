@@ -411,38 +411,70 @@
       });
     }catch(_){}
   }
+  function landscape(id){
+    const k=id%20,r=Math.floor(k/4),edges=[0,204,408,613,817,1053];
+    const cut=[Math.round(k%4*373.5)+3,edges[r]+3,367,edges[r+1]-edges[r]-6].join(' ');
+    return '<svg class="panorama" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="'+cut+'"><image width="1494" height="1053" href="./vistas-v1.webp"/></svg>';
+  }
+  let stopDiscovery=()=>{};
   function discovery(host,id,replay=false){
-    host.querySelector('.discovery')?.remove();
+    stopDiscovery();
     const scene=document.createElement('div'),kind=TravelWorld.worlds[id%20][7];
-    scene.className='discovery '+kind+(reduced()?' still':'')+(replay?' encore':'');
+    const calm=reduced(),custom=avatar||accessories().color;
+    scene.className='discovery '+kind+(calm?' still':'')+(replay?' encore':'');
     scene.setAttribute('aria-hidden','true');
-    const backdrop=TravelWorld.view(id).replace(/trip-sky/g,'gift-sky-'+id+(replay?'-book':'-map'));
-    const leaf='<path d="M0 65Q-10 0 73 2Q59 71 0 65" fill="#1b9863" stroke="#96eb94" stroke-width="4"/><path d="M0 65L52 18M20 47L24 23M29 39L49 37" fill="none" stroke="#bcfba6" stroke-width="4"/>';
-    const front=kind==='jungle'?'<g class="sway">'+leaf+'</g><path class="water" d="M63 33Q46 58 63 59Q80 58 63 33" fill="#6ceaff" stroke="white" stroke-width="3"/>':
-      kind==='clouds'?'<g class="breeze" fill="none" stroke="white" stroke-linecap="round" stroke-width="6"><path d="M5 70h124q27-9 7-21M95 94h95q24 4 9 19M180 52H270"/></g>':
-      kind==='volcano'?'<g stroke="#ffac49" stroke-width="3" fill="#653743"><path class="rock-left" d="M146 164l17-58 35-22-8 35 18 14-20 33Z"/><path class="rock-right" d="M189 166l19-33-18-14 8-35 39 20 14 59Z"/></g>':'';
-    scene.innerHTML=backdrop+'<svg class="front" viewBox="0 0 300 166">'+front+'</svg><span class="actor">'+portrait()+'</span>'+
+    scene.innerHTML=landscape(id)+(calm?'':'<video muted playsinline preload="auto" poster="./chest-v1.webp" src="./gift-v1.mp4"></video>')+
+      '<span class="actor'+(custom?'':' plush')+'">'+(custom?portrait():'')+'</span>'+
       '<span class="find-prize">'+TravelWorld.medal(id)+'</span>'+Array.from({length:9},(_,i)=>'<i style="--turn:'+i*40+'deg;--lag:'+(i%3)*.08+'s"></i>').join('');
-    host.appendChild(scene);
-    if(!replay){
-      // A tap on the story dismisses it without triggering a covered stage.
-      scene.addEventListener('click',()=>scene.remove(),{once:true});
+    if(replay)host.querySelector(".album-window").after(scene);else host.appendChild(scene);
+    const actor=scene.querySelector('.actor'),movie=scene.querySelector('video');
+    let closed=false,shown=false,timeout,dismiss;
+    function reveal(){
+      if(closed||shown||!scene.isConnected)return;
+      shown=true;
+      scene.classList.add('revealed');
+      if(custom)TravelArt.react(actor,'joy');
+      if(screen.classList.contains('active')&&(replay?host.closest('dialog[open]'):!screen.querySelector('dialog[open]')))treasureSound(id,accessories().notes);
     }
-    const actor=scene.querySelector('.actor');
-    TravelArt.react(actor,reduced()?'joy':'idea');
-    const play=()=>{if(scene.isConnected&&screen.classList.contains('active')&&(replay?host.closest('dialog[open]'):!screen.querySelector('dialog[open]'))){TravelArt.react(actor,'joy');treasureSound(id,accessories().notes);}};
-    if(reduced())play();else setTimeout(play,680);
-    if(!replay)setTimeout(()=>scene.remove(),3250);
+    function finish(){
+      if(closed)return;
+      clearTimeout(timeout);reveal();scene.classList.add('landed');
+      movie?.pause();
+    }
+    function close(){
+      if(closed)return;
+      closed=true;clearTimeout(timeout);clearTimeout(dismiss);
+      if(movie){movie.pause();movie.removeAttribute('src');movie.load();}
+      scene.remove();stopDiscovery=()=>{};
+    }
+    stopDiscovery=close;
+    if(!replay){
+      scene.addEventListener('click',close,{once:true});
+      dismiss=setTimeout(close,calm?3250:4750);
+    }
+    if(!movie){finish();return;}
+    // Playback never gates a reward. A stalled decoder also gets the final picture.
+    movie.muted=true;
+    movie.ontimeupdate=()=>{
+      if(!scene.isConnected){close();return;}
+      if(movie.currentTime>=.79)reveal();
+      if(movie.currentTime>=2.55)finish();
+    };
+    movie.onended=movie.onerror=finish;
+    timeout=setTimeout(finish,3250);
+    movie.play().catch(finish);
   }
   const stamps=chapter=>state.trip.slice(chapter*10,chapter*10+10).filter(Boolean).length;
   function album(selected){
+    stopDiscovery();
     const dlg=document.createElement('dialog');
     dlg.className='trip-album';dlg.setAttribute('aria-label','ぼうけん ずかん');
-    screen.append(dlg);dlg.onclose=()=>dlg.remove();
+    screen.append(dlg);dlg.onclose=()=>{if(dlg.querySelector(".discovery"))stopDiscovery();dlg.remove()};
     const total=Array.from({length:100},(_,i)=>stamps(i)).filter(n=>n===10).length;
     const button=(action,label,attr='')=>'<button data-book="'+action+'" '+attr+'>'+label+'</button>';
     let startPage=Math.floor((selected??page)/10)*10;
     function render(id){
+      stopDiscovery();
       const detail=Number.isInteger(id);
       if(detail)startPage=Math.floor(id/10)*10;
       dlg.innerHTML='<header><h2>ぼうけん ずかん</h2><b>'+total+' / 100</b>'+button('close','とじる')+'</header>';
@@ -450,7 +482,7 @@
         const info=TravelWorld.treasure(id),count=stamps(id),won=count===10;
         const color=TravelWorld.worlds[id%20][1];
         dlg.insertAdjacentHTML('beforeend','<section class="album-detail" style="--scene:#'+color+'"><b>第 '+(id+1)+' 章　'+info.title+'</b>'+
-          '<div class="album-gift '+(won?'':'mystery')+'">'+TravelWorld.medal(id)+'</div>'+
+          '<div class="album-window">'+landscape(id)+'<div class="album-gift '+(won?'':'mystery')+'">'+TravelWorld.medal(id)+'</div></div>'+
           '<h2>'+(won?info.name:'あと '+(10-count)+' もん')+'</h2><p>'+(won?info.story:'この しょうを クリアすると きねんひんが もらえるよ。')+'</p></section>'+
           '<footer>'+button('list','‹ いちらん')+(won?button('replay','♪ もういちど'):'')+button('map','この しょうへ','class="travel-go"')+'</footer>');
       }else{
@@ -510,6 +542,7 @@
     render(0);dlg.showModal();
   }
   function stop(){
+    stopDiscovery();
     cancelAnimationFrame(travelFrame);resizeTrip?.disconnect();resizeTrip=null;
     if(window.CONF?.clear)CONF.clear();
     serial++;if(sound){sound.disconnect();sound=null;}

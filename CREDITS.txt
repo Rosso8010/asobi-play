@@ -68,3 +68,5 @@ https://github.com/dataofjapan/land
 2026-11-06 クロック・クエスト：時計工房背景 clock-workshop.webp は組み込み画像生成ツールで作成。数字・目盛り・針はSVGで描画。プロンプトは画像生成プロンプト.txt。
 
 Sound effects (paint-drop, paint-rub, paint-wash, paint-score, capsule-roll, capsule-open) — generated locally with Stable Audio 3 Small-SFX via the MiniMax H3 SFX workflow, edited for this app.
+
+おとあての絵本、宝物、風景と宝箱の原画は画像生成を使ったオリジナル素材です。宝箱の映像は MiniMax H3 で生成し、効果音はアプリ内で合成しています。

@@ -486,7 +486,7 @@
       return r.played?(r.played===5?'✦ ':'')+r.played+'もん できた！':'５もん きいたよ';
     };
     earRoot.innerHTML=header('おとあて',action('back','もどる'))+
-      '<div class="art-play ear-menu"><div class="song-hill">'+TravelArt.duet+'<div><h2>どこから あそぶ？</h2><p>すきな えを えらんでね。１かい ５もん！</p></div></div>'+
+      '<div class="art-play ear-menu"><div class="song-hill"><div><h2>どこから あそぶ？</h2><p>すきな えを えらんでね。１かい ５もん！</p></div></div>'+
       ['まねて くらべる','おとの なまえ','たかさ・ねいろ','メロディー','おとなの挑戦'].map((label,i)=>{
         const start=[0,2,6,10,13][i],end=[2,6,10,13,steps.length][i];
         return '<section class="grove grove-'+i+'"><h3>'+label+'</h3><div class="ear-list">'+steps.slice(start,end).map((s,j)=>{
@@ -541,7 +541,7 @@
       <h2>${practice?'おとを ならそう':s.title}</h2></div>
       <div class="ear-progress">${practice?'':Array.from({length:5},(_,i)=>`<i class="${marks[i]|| (i===round?'now':'')}">★</i>`).join('')+' '+(round+1)+'/5'}</div></div>
       <div class="sky">
-        <div class="bird">${svg(`<g transform="translate(110 64) scale(.96)">${owl}</g>`)}</div>
+        <div class="bird" aria-hidden="true"></div>
         <div class="song"><h3>${practice?'すきな おとを おしてね':s.kind==='copy'&&PlayLevel.value('ear')>0?'ひかりなしで おとを さがそう':s.tip}</h3>
           <div class="beats"></div>
           ${practice?action('scale','▶ ぜんぶ きく','listen'):action('listen','▶ おとを きく','listen')}
@@ -597,7 +597,7 @@
     const breakdown=[[clean,'ひとりで １かいめに'],[5-clean-listened,'ヒントや やりなおしで'],[listened,'こたえを きいた']]
       .filter(([n])=>n).map(([n,label])=>label+' '+n+'もん').join('　・　');
     earRoot.innerHTML=header('おとあて',action('levels','コース'))+`<div class="art-play ear-end">
-      <div class="bird">${svg(`<g transform="translate(110 64) scale(.94)">${owl}</g>`)}</div>
+      <div class="bird" aria-hidden="true"></div>
       <h2>５もん おしまい！</h2>
       <strong>${listened===5?'５もん きいたね！':(5-listened)+'もん できた！'}</strong>
       <p>${breakdown}</p>

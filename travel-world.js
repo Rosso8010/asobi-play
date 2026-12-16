@@ -109,32 +109,9 @@
  function medal(page){
    const k=page%20,j=Math.floor(page/20);
    const [rim,shade,lace]=[['#ffcf50','#b96323','#ff795a'],['#ffb590','#c25265','#e44a81'],['#ff8263','#9b4265','#ffdc69'],['#b2c9ff','#50518c','#787bde'],['#78eadb','#147b98','#96a2ff']][j];
-   const leaf=(a,s)=>g(0,26,s,p('M0 0Q-43-28 0-67Q41-37 0 0','#26b794')+p('M0 0V-67Q41-37 0 0','#148571')+wire('M0-3V-54M0-20L-12-34M0-33L11-46','#dcfb86',3),a);
-   const petals=(n,c)=>many(n,i=>g(0,0,1,oval(0,-20,10,17,c)+oval(-3,-25,3,7,'#fff7'),i*360/n));
-   const petalGold=circ(0,0,10,gold)+circ(-3,-3,4,'#fff9a8');
-   let toy;
-   switch(k){
-     case 0:toy=leaf(-51,.72)+leaf(51,.72)+leaf(0,1)+wire('M0 22L0 35',pine,6);break;
-     case 1:toy=g(0,0,1,p('M0 31Q-43-27 0-40Q21-37 18-10L7 3L18-1Q12 26 0 31','#faffff','#648cce',3)+p('M0 31Q16 4 0-38Q2 7-12 13','#bddafa')+wire('M0-25V39M0-5L-11-15M0 15L10 5','#74aecb',3),36);break;
-     case 2:toy=p('M-38-8L-22-28H22L38-8L0 35Z','#e13a42')+p('M-38-8H38L22-28H-22Z','#ff8972')+p('M-16-8L0 35L17-8Z','#ff6246')+p('M-16-8L0-28L17-8Z','#ffe388')+p('M17-8H38L0 35','#b71b49')+wire('M-27-12L-17-22H-12',white,4);break;
-     case 3:toy=many(6,i=>g(0,0,1,wire('M0 0V-35M-10-27L0-17L10-27','#3c9ce0',6)+circ(0,-35,4,'#81e1f6'),i*60))+circ(0,0,10,'#63cfec')+circ(0,0,5,white);break;
-     case 4:toy=many(7,i=>g(0,23,1,oval(0,-28,10,28,i%2?'#ec7295':'#ffa9ae'),(i-3)*13))+oval(0,20,24,10,'#c0598a')+circ(0,10,14,white)+circ(4,14,7,'#d3ddff');break;
-     case 5:toy=wire('M0 30V-22M0 15Q-25 15-25-6M0 5Q25 5 25-15',pine,15)+wire('M-3 25V-16',mint,4)+g(0,-25,.46,petals(6,'#ec7295')+petalGold);break;
-     case 6:toy=box(-12,-5,24,40,'#ffcf7d',9)+p('M-34 4Q0-70 34 4Q0 18-34 4',red)+circ(-14,-5,6,white)+circ(3,-20,7,white)+circ(16,0,4,white);break;
-     case 7:toy=many(5,i=>g(0,0,1,p('M0 0Q-25-12-9-35L0-29L9-35Q25-12 0 0','#fa80a6')+wire('M0 0V-16','#ffe3d7',3),i*72))+petalGold;break;
-     case 8:toy=g(0,0,1,wire('M0-3V38','#945249',8)+circ(0,-9,28,'#ef4779')+wire('M-23-9A23 23 0 1 1 0 14A17 17 0 1 1 17-4A11 11 0 1 1 1-14Q-6-9 1-6','#fff6dd',6),25);break;
-     case 9:toy=g(0,54,.44,prop('space'));break;
-     case 10:toy=wheel(10,38,'#d58622')+circ(0,0,30,gold)+circ(0,0,17,'#a9572c')+circ(0,0,11,'#fff1c1');break;
-     case 11:toy=petals(12,gold)+circ(0,0,18,'#96502c')+many(8,i=>g(0,0,1,circ(0,-11,2,'#e79c54'),i*45));break;
-     case 12:toy=g(-14,28,.36,crystal('#fc81c0'),-20)+g(14,28,.34,crystal('#6bdaec'),22)+g(0,29,.49,crystal('#9674e4'));break;
-     case 13:toy=g(0,0,1,box(-9,-37,18,74,'#5eae5a',4)+box(-7,-34,4,68,'#c1e881',2)+many(3,i=>box(-11,-31+i*27,22,5,'#eeaa3a',2))+many(4,i=>circ(1,-17+i*11,3,'#224e54')),40);break;
-     case 14:toy=wire('M0 2V37','#83504c',6)+many(4,i=>g(0,0,1,p('M0 0L-33-16L0-35Z',[red,gold,mint,'#669ce2'][i])+p('M0 0L-33-16L-10-16Z','#0002'),i*90))+circ(0,0,7,'#fff');break;
-     case 15:toy=circ(0,-25,12,'#40649c')+circ(0,-25,6,white)+wire('M0-13V30M-17-6H17M-29 9Q0 51 29 9','#40649c',8)+p('M-38 16L-33 0L-17 9ZM38 16L33 0L17 9Z','#40649c');break;
-     case 16:toy=g(0,27,.46,prop('pumpkin'));break;
-     case 17:toy=p('M0-39C-6-21-33-8-27 13C-20 44 20 44 27 13C33-8 6-21 0-39','#2bbdd9')+many(3,i=>wire('M-22 '+(7+i*6)+'Q0 '+(-15+i*6)+' 22 '+(7+i*6),[red,gold,'#b0ffbe'][i],5))+oval(-9,-11,4,9,'#fffd');break;
-     case 18:toy=wire('M-16 16V-21L24-30V6','#6d4cbe',8)+wire('M-16-11L24-20','#9979db',5)+oval(-24,18,13,11,'#c75ba4')+oval(15,10,13,11,'#745ad2');break;
-     default:toy=g(0,0,1,wire('M0-9V38M0 29H14M0 17H9','#c07c16',9)+circ(0,-19,20,'#ed9c17')+circ(0,-19,15,gold)+g(0,-19,.85,shine(white)),-38);
-   }
+   const rows=[0,282,560,818,1122],cols=[0,282,554,836,1109,1402],x=k%5,y=Math.floor(k/5);
+   const cut=[cols[x]+1,rows[y]+1,cols[x+1]-cols[x]-2,rows[y+1]-rows[y]-2].join(' ');
+   const toy='<svg x="-39" y="-39" width="78" height="78" overflow="hidden" viewBox="'+cut+'"><image width="1402" height="1122" href="./charms-v1.webp"/></svg>';
    const border=many(12,i=>g(0,0,1,circ(0,-44,2,'#fff9'),i*30));
    const pin=[circ(0,0,5,white),g(0,0,.7,shine(white)),p('M0-6L6 0L0 6L-6 0Z',white),circ(0,0,6,white)+circ(3,-2,5,shade),many(5,i=>g(0,0,1,circ(0,-4,3,white),72*i))][j];
    return '<svg class="charm" viewBox="-62 -60 124 132" aria-hidden="true">'+
