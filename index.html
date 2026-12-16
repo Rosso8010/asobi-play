@@ -1103,8 +1103,9 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
       <div class="settings-data-actions"><button id="set-backup" class="settings-data-save">📤 記録を保存</button><button id="set-restore" class="settings-data-load">📥 記録をもどす</button><input id="set-restore-file" class="hidden" type="file" accept=".json,application/json"></div>
       <div id="set-data-status" class="settings-data-status">このボタンは学習記録のみ。作品・録音は下の「作品もまとめて書き出す」で保存してください。</div>
     </div>
+    <a href="classic/" id="edition-link" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:12px 0;padding:12px 16px;border:2px solid #91cfc1;border-radius:16px;background:#effcf6;color:#115d59;text-decoration:none;text-align:left"><strong style="font-size:17px">旧版で遊ぶ　↗</strong><span style="font-size:13px;line-height:1.5;color:#385661">11月9日版を開きます。星や作品は別々に保存されます。</span></a>
     <div class="settings-actions"><button id="set-update" class="actbtn">🔄 更新を確認</button><button id="settings-close" class="quizbtn">できた</button></div>
-    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.16-rail</div>
+    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.16-classic-link</div>
   </div>
 </div>
 <div id="app-update" class="app-update" role="status"><strong>✨ あたらしい「あそびのくに」が じゅんびできたよ</strong><button id="app-update-now">いま きりかえる</button></div>
@@ -1162,7 +1163,7 @@ function rr(ctx,x,y,w,h,r){ // rounded rect path (Safari15 has no ctx.roundRect)
 }
 
 /* ================= global comfort settings ================= */
-var APP_VERSION='2026.12.16-rail';
+var APP_VERSION='2026.12.16-classic-link';
 var PREF={sound:true,speech:true,calm:false};
 try{
   var savedPref=JSON.parse(localStorage.getItem('asobi-settings-v1')||'null');

@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v128-rail-20261216' + self.registration.scope;
+var CACHE = 'asobi-v129-classic-link-20261216' + self.registration.scope;
 var ASSETS = [
   './koro.js','./koro.css','./koro-worlds.webp','./koro-smile.webp',
   './songbook-v1.webp','./duet-v1.webp','./pals-v1.webp','./charms-v1.webp',
