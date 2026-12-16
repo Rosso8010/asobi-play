@@ -20,6 +20,8 @@
 #kr-tools{flex:1;display:flex;min-width:0;gap:6px;justify-content:center;align-items:stretch}
 #scr-koro #kr-tools .tbtn{display:flex;flex:1;min-width:0;max-width:112px;flex-direction:column;align-items:center;justify-content:center;padding:5px 1px;gap:5px;min-height:79px;box-shadow:0 4px #b4d2d1;color:#203d53;font-size:clamp(11px,1.3vw,15px);line-height:1.1;background:#fff;border:2px solid #d2e4e5;transform:none}
 #scr-koro #kr-tools [data-part=rail]:not(.sel){background:#e2fff6;border-color:#6bcac1;color:#075c79}
+#scr-koro #kr-tools [data-part=tramp]:not(.sel){background:#fff0f5;border-color:#f8aac0;color:#96254a}
+#scr-koro #kr-tools [data-part=tramp] span{font-size:clamp(10px,1.24vw,15px);letter-spacing:-.05em}
 #scr-koro #kr-tools .tbtn.sel{background:#fff1be;border-color:#eaa636;box-shadow:0 4px #c8892c}
 #scr-koro #kr-tools canvas{width:min(100%,64px);height:auto;aspect-ratio:1.6;border-radius:0;box-shadow:none;pointer-events:none}
 #scr-koro #kr-tools [hidden]{display:none}
@@ -49,8 +51,7 @@
  .kr-strip{font-size:14px;gap:5px;padding:6px}
  .kr-strip button{padding:4px 8px}
  #kr-label{font-size:14px}
- #kr-tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
- #kr-tools:has([data-part=fan][hidden]){grid-template-columns:repeat(5,minmax(0,1fr))}
+ #kr-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
  #kr-tools .tbtn{width:100%;justify-self:center}
  #kr-pages button{min-height:57px}
 }

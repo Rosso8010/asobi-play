@@ -5,16 +5,15 @@ window.createKoro=function(){
   var TOOLS=[
     {id:'ball', lbl:'ボール'},
     {id:'rail', lbl:'レール'},
+    {id:'tramp',lbl:'トランポリン'},
     {id:'block', lbl:'ブロック'},
     {id:'plank', lbl:'いた'},
     {id:'rampL',  lbl:'さか↘'},
     {id:'rampR',  lbl:'さか↙'},
-    {id:'tramp', lbl:'ジャンプ'},
     {id:'beltR', lbl:'ベルト→'},
     {id:'beltL', lbl:'←ベルト'},
     {id:'fan', lbl:'ファン'},
-    {id:'hopR',lbl:'みぎとび'},{id:'hopL',lbl:'ひだりとび'},
-    {id:'pop',lbl:'あわ'},{id:'bumper',lbl:'グミ'},{id:'note',lbl:'おんぷ'},
+    {id:'note',lbl:'おんぷ'},
     {id:'warp', lbl:'ワープ'},
     {id:'goal', lbl:'ゴール'},
     {id:'erase', lbl:'けす'}
@@ -40,7 +39,7 @@ window.createKoro=function(){
       {t:'star',x:Math.round(W*0.66)+80,y:Math.round(H*0.42)-52,locked:true}];}},
     {name:'③',hint:'トランポリンで たかく ジャンプして ⭐に タッチ!',
      sp:function(){return{x:Math.round(W*0.44)+26,y:30};},build:function(){return[
-      {t:'tramp',x:Math.round(W*0.38),y:FLOOR-26,locked:true},
+      {...flat(448,FLOOR-20),locked:true},
       {t:'star',x:Math.round(W*0.44),y:Math.max(80,FLOOR-330),locked:true}];}},
     {name:'④',hint:'さかと いたを つないで したの ⭐まで!',
      sp:function(){return{x:60,y:20};},build:function(){return[
@@ -56,7 +55,7 @@ window.createKoro=function(){
       {t:'star',x:Math.round(W*0.8),y:FLOOR-52,locked:true}];}},
     {name:'⑥',hint:'たかいところから おとすほど おおきく はねるよ!',
      sp:function(){return{x:Math.max(30,Math.round(W*0.15))+26,y:24};},build:function(){return[
-      {t:'tramp',x:Math.max(10,Math.round(W*0.15)-40),y:FLOOR-26,locked:true},
+      {...flat(170,FLOOR-20),locked:true},
       {t:'star',x:Math.max(30,Math.round(W*0.15)),y:Math.max(50,FLOOR-430),locked:true}];}},
     {name:'⑦',hint:'かべを とびこえて むこうの ⭐へ!',
      sp:function(){return{x:60,y:30};},build:function(){return[
@@ -200,35 +199,177 @@ window.createKoro=function(){
   var STAGE_TITLES=['はじめの坂','橋をかけよう','大ジャンプ','坂つなぎ','ジグザグ','空までジャンプ','壁こえ','右から左へ','トンネル','自由コース','ワープ入門','風にのろう','ベルトの道','逆ベルト','風の塔','グランド技','空の交差点','二つの塔','逆風の谷','ワープの部屋','雲の階段','灯台のぼり','空飛ぶ島','ベルト工場','三つの島','大迷路'];
   const zones=['かぜの おか','おかしの くに','あわの うみ','ほしぞら'];
   const worlds=new Image(); worlds.src='./koro-worlds.webp';
-  const toolsText={rail:'すすみたい むきに せんを ひこう！',ball:'すきな ところを タップして おとそう',block:'しかくい かべで とめよう',plank:'すきまに はしを かけよう',rampL:'みぎに ころがる さか',rampR:'ひだりに ころがる さか',tramp:'おちた ちからで はねるよ',beltR:'みぎへ はこぶよ',beltL:'ひだりへ はこぶよ',fan:'うえに かぜを おくるよ',warp:'ふたつ おくと つながるよ',goal:'かごに はいると ゴール！',erase:'けしたい パーツを タップ',hopR:'みぎへ ぴょん！',hopL:'ひだりへ ぴょん！',pop:'あわで まっすぐ うえへ',bumper:'ぶつかった むきに はねかえすよ',note:'とおると おとが なるよ'};
+  const toolsText={rail:'すすみたい むきに せんを ひこう！',ball:'すきな ところを タップして おとそう',block:'しかくい かべで とめよう',plank:'すきまに はしを かけよう',rampL:'みぎに ころがる さか',rampR:'ひだりに ころがる さか',tramp:'ゆびで せんを ひこう。ななめも できるよ！',beltR:'みぎへ はこぶよ',beltL:'ひだりへ はこぶよ',fan:'うえに かぜを おくるよ',warp:'ふたつ おくと つながるよ',goal:'かごに はいると ゴール！',erase:'けしたい パーツを タップ',note:'とおると おとが なるよ'};
   const newStart=STAGES.length;
   // Coordinates are centres. The optional sockets are suggestions, never a win condition.
-  const R='hopR',L='hopL',U='pop',B='bumper',N='note',P='warp';
-  function marker([t,x,y]){const d=dims(t);return {t,x:x-d.w/2,y:y-d.h/2};}
+  const N='note',P='warp',F='fan';
+  function marker(row){
+    if(!Array.isArray(row))return {...row};
+    const [t,x,y]=row,d=dims(t);
+    return {t,x:x-d.w/2,y:y-d.h/2};
+  }
   function level(title,hint,x,y,gx,gy,fixed,plan=[]){
     STAGE_TITLES.push(title);
     STAGES.push({name:String(STAGES.length+1),hint,plan:plan.map(marker),sp:()=>({x,y}),
       build:()=>[...fixed,['star',gx,gy]].map(row=>({...marker(row),locked:true}))});
   }
-  // The launch pads give a repeatable arc. Try a direction, then link two arcs.
-  level('みぎへ ぴょん','みぎに とぶよ。ころがして みよう',160,64,400,328,[[R,160,360],[N,280,254]]);
-  level('もどりみち','ひだりに とぶ だいを おこう',780,72,540,338,[[N,660,264]],[[L,780,370]]);
-  level('おとの はし','もうひとつ みぎへ とぼう',184,66,664,354,[[R,184,386],[N,304,280],[N,544,280]],[[R,424,386]]);
-  level('ふたつの やま','おんぷを ふたつ あつめてね',824,60,344,308,[[N,704,234],[N,464,234],['block',704,384],['block',464,384]],[[L,824,340],[L,584,340]]);
-  // Elastic bumpers reverse an incoming ball. Portals preserve its velocity.
-  level('グミの ちから','まるい グミで はねかえろう',260,220,260,62,[[B,260,434],[N,260,148]]);
-  level('たかい おやつ','したに グミを おいて うえの おんぷへ',700,235,700,72,[[N,700,154],['plank',700,493]],[[B,700,426]]);
-  level('おかしの トンネル','ワープの さきで はねよう',168,68,730,72,[[P,168,238],[P,730,248],[N,730,144]],[[B,730,433]]);
-  level('ビスケット ばし','みぎに とんでから グミで うえへ',172,64,764,64,[[N,292,214],[P,412,288],[P,764,240],[N,764,152]],[[R,172,320],[B,764,430]]);
-  level('あわに のって','あわに ふれると うえに すすむよ',468,244,468,64,[[U,468,348],[N,468,155]]);
-  level('さんごの まど','ワープの でぐちに あわを おこう',192,80,704,92,[[N,192,196],[P,192,354],[P,704,284],[N,704,174]],[[U,704,365]]);
-  level('うみの うた','あわで のぼって ワープの なかへ',168,258,702,82,[[P,168,130],[P,702,270],[N,702,169],[N,168,200]],[[U,168,362],[U,702,356]]);
-  level('しんかいの たび','ひだりに ふたつ とんで あわを さがそう',824,68,145,67,[[N,704,249],[N,464,249],[P,344,323],[P,145,262],[N,145,144]],[[L,824,355],[L,584,355],[U,145,340]]);
-  level('ながれぼし','みぎへ つないで ３つの おんぷを ならそう',120,60,840,334,[[N,240,260],[N,480,260],[N,720,260]],[[R,120,366],[R,360,366],[R,600,366]]);
-  level('つきの むこう','はねて ワープ。つぎは ひだりへ',160,225,490,350,[[N,160,154],[P,160,85],[P,730,130],[N,610,276]],[[B,160,435],[L,730,382]]);
-  level('ほしの はしご','あわで ワープへ。ふたつの やまを こえよう',128,246,790,338,[[P,128,110],[P,310,122],[N,430,264],[N,670,264],['block',430,380],['block',670,380]],[[U,128,358],[R,310,370],[R,550,370]]);
-  level('にじの フィナーレ','４つの おんぷを あつめて ほしへ',120,62,835,65,[[N,240,220],[N,480,220],[P,600,294],[P,710,244],[N,710,176],[P,710,92],[P,835,252],[N,835,155]],[[R,120,326],[R,360,326],[B,710,446],[U,835,352]]);
+  // Each hint supplies just one line or fan. Either direction works for drawing.
+  const slope=(x,y,sign=1)=>spring(x-80,y-sign*40,x+80,y+sign*40);
+  const flat=(x,y)=>spring(x-90,y,x+90,y);
+  level('ななめに ぴょん','ころがして どっちに とぶか みよう',160,130,620,324,
+    [slope(160,345),[N,380,240]]);
+  level('もどりみち','みぎを たかく ひこう',800,130,340,324,
+    [[N,580,240]],[slope(800,345,-1)]);
+  level('おとの はし','みぎを ひくく ひこう',174,155,634,349,
+    [[N,312,274],[N,524,304],['block',420,405]],[slope(174,370)]);
+  level('ふたつの やま','つぎは よこに ひいて もういちど',840,130,138,251,
+    [slope(840,345,-1),[N,620,240],[N,255,258]],[flat(383,345)]);
+  level('たかい おやつ','まっすぐ うえへ とぼう',260,220,260,89,
+    [flat(260,340),[N,260,155]]);
+  level('ビスケット ばし','よこに ひいて おんぷを ならそう',700,235,700,106,
+    [[N,700,170],['plank',700,474]],[flat(700,360)]);
+  level('おかしの トンネル','ワープの さきで はねよう',168,68,730,94,
+    [[P,168,238],[P,730,204],[N,730,151]],[flat(730,340)]);
+  level('キャンディ カーブ','ワープの さきに ななめの せん',176,69,292,324,
+    [[N,176,171],[P,176,287],[P,752,163],[N,532,240]],[slope(752,345,-1)]);
+  level('かぜに のって','ファンの かぜで のぼるよ',468,244,468,64,
+    [[F,468,391],[N,468,155]]);
+  level('さんごの まど','でぐちの したに ファンを おこう',192,80,704,92,
+    [[N,192,196],[P,192,354],[P,704,262],[N,704,174]],[[F,704,400]]);
+  level('うみの うた','ふたつの かぜで ワープしよう',168,258,702,82,
+    [[P,168,122],[P,702,260],[N,702,169],[N,168,200]],[[F,168,395],[F,702,390]]);
+  level('しんかいの たび','とんだ さきの かぜを さがそう',810,130,145,67,
+    [[N,590,240],[P,350,324],[P,145,262],[N,145,144]],[slope(810,345,-1),[F,145,398]]);
+  level('ながれぼし','ななめと よこで ふたつの やま',120,130,825,251,
+    [[N,336,240],[N,520,285],[N,730,257]],[slope(120,345),flat(577,345)]);
+  level('つきの むこう','はねて ワープ。つぎは ひだりへ',160,225,270,324,
+    [[N,160,154],[P,160,85],[P,730,162],[N,510,240]],[flat(160,340),slope(730,345,-1)]);
+  level('ほしの はしご','かぜで ワープ。つぎは ふたつの やま',78,246,864,256,
+    [[P,78,110],[P,160,150],[N,380,240],[N,740,265],['block',410,380]],[[F,78,395],slope(160,345),flat(617,345)]);
+  level('にじの フィナーレ','４つの おんぷを あつめて ほしへ',120,130,835,65,
+    [[N,252,254],[N,480,269],[P,580,324],[P,710,231],[N,710,166],[P,710,92],[P,835,252],[N,835,155]],
+    [slope(120,345),flat(710,340),[F,835,390]]);
   let history=[],drafts={},ghost=null,selectedPage=0;
+  // A spring is a single segment, independent of drawing direction.
+  function spring(x,y,x2,y2){return {t:'tramp',x,y,x2,y2};}
+  function springPoint(e){
+    const {x,y}=point(e);
+    return {x:Math.round(clamp(x,10,W-10)),y:Math.round(clamp(y,10,FLOOR-10))};
+  }
+  function nearSegment(p,x,y){
+    const dx=p.x2-p.x,dy=p.y2-p.y;
+    const t=clamp(((x-p.x)*dx+(y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);
+    return {dx:x-p.x-t*dx,dy:y-p.y-t*dy,t};
+  }
+  function matches(p,g,tolerance){
+    if(p.t!==g.t)return false;
+    const close=(x,y,a,b)=>Math.hypot(x-a,y-b)<=tolerance;
+    if(p.t!=='tramp')return close(p.x,p.y,g.x,g.y);
+    return (close(p.x,p.y,g.x,g.y)&&close(p.x2,p.y2,g.x2,g.y2))||
+      (close(p.x,p.y,g.x2,g.y2)&&close(p.x2,p.y2,g.x,g.y));
+  }
+  function startSpring(e){
+    const pt=springPoint(e);
+    let index=-1,anchor=pt,r=Math.min(42,21/scale);
+    // Either pin can be moved without disturbing the other end.
+    for(let i=parts.length-1;i>=0;i--){
+      const p=parts[i];
+      if(p.locked||p.t!=='tramp')continue;
+      for(const [x,y,x2,y2] of [[p.x,p.y,p.x2,p.y2],[p.x2,p.y2,p.x,p.y]]){
+        const d=Math.hypot(pt.x-x,pt.y-y);
+        if(d<r){r=d;index=i;anchor={x:x2,y:y2};}
+      }
+    }
+    drag={pid:e.pointerId,index,before:snapshot(),pt,anchor,line:spring(anchor.x,anchor.y,pt.x,pt.y)};
+    cv.setPointerCapture(e.pointerId);
+  }
+  function moveSpring(e){
+    const pt=springPoint(e),p=drag.line;
+    // The preview can snap to either orientation. Always rebuild it from
+    // the actual pin, so the next move or pointerup cannot lose the start.
+    p.x=drag.anchor.x;p.y=drag.anchor.y;p.x2=pt.x;p.y2=pt.y;
+    if(ghost&&matches(p,ghost,Math.min(64,40/scale)))Object.assign(p,ghost);
+  }
+  function finishSpring(e){
+    moveSpring(e);
+    const {index,before,line:p,pt}=drag;drag=null;
+    const end=springPoint(e);
+    if(Math.hypot(end.x-pt.x,end.y-pt.y)<5||Math.hypot(p.x-p.x2,p.y-p.y2)<24){
+      say('ゆびを すべらせて せんを ひこう');return;
+    }
+    if(index<0&&before.length>=160){say('パーツが いっぱい！ ひとつ けしてみよう');return;}
+    if(index<0)parts.push(p);else parts[index]=p;
+    commit(before,true);sfx('pop');say('はしの まるを うごかして かたむけよう');
+  }
+  const impacts=new WeakMap();
+  function bounceSpring(b,p){
+    const radius=b.r+6;
+    if(b.x<Math.min(p.x,p.x2)-radius||b.x>Math.max(p.x,p.x2)+radius||
+       b.y<Math.min(p.y,p.y2)-radius||b.y>Math.max(p.y,p.y2)+radius)return;
+    const {dx,dy,t}=nearSegment(p,b.x,b.y);
+    const d=Math.hypot(dx,dy);
+    if(d>radius)return;
+    const speed=Math.hypot(b.vx,b.vy);
+    const nx=d>1e-6?dx/d:speed?-b.vx/speed:0,ny=d>1e-6?dy/d:speed?-b.vy/speed:-1;
+    b.x+=nx*(radius-d);b.y+=ny*(radius-d);
+    const vn=b.vx*nx+b.vy*ny;
+    if(vn>=0)return;
+    // Elastic reflection with a little lift. Grazing a spring should not launch a rocket.
+    const gain=clamp(speed*1.08,Math.min(900,-vn*3.5+190),1290)/speed;
+    b.vx=(b.vx-2*vn*nx)*gain;b.vy=(b.vy-2*vn*ny)*gain;
+    b.smile=.52;
+    if(!PREF.calm)impacts.set(p,{time:performance.now(),t,nx,ny});
+    sfxThrottle('boing');
+  }
+  function drawSpring(c,p,style=''){
+    const dx=p.x2-p.x,dy=p.y2-p.y,len=Math.hypot(dx,dy);
+    const hit=impacts.get(p),age=hit?(performance.now()-hit.time)/320:1;
+    const flex=age<1&&!PREF.calm?Math.sin(age*3*Math.PI)*(1-age)**2*13:0;
+    c.save();c.lineCap='round';c.lineJoin='round';
+    c.beginPath();c.moveTo(p.x,p.y);
+    if(flex)c.quadraticCurveTo(p.x+dx*hit.t-hit.nx*flex*2,p.y+dy*hit.t-hit.ny*flex*2,p.x2,p.y2);
+    else c.lineTo(p.x2,p.y2);
+    const dotted=style==='hint';
+    if(dotted)c.setLineDash([9,12]);
+    const ink=dotted?'#633490':'#a52258';
+    for(const [width,color] of [[18,'#fff'],[14,ink],[9,dotted?'#e1baff':age<1?'#ffbc4f':'#ff5785'],[2,'#fff7d9']]){
+      c.lineWidth=width;c.strokeStyle=color;c.stroke();
+    }
+    c.setLineDash([]);
+    for(const [x,y] of [[p.x,p.y],[p.x2,p.y2]]){
+      for(const [r,color] of [[12,'white'],[10,ink],[7,p.locked?'#fcda88':'#ffbbcb'],[3,ink]]){
+        c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=color;c.fill();
+      }
+    }
+    // Show the reflected direction of a vertical drop while aiming.
+    if((style==='preview'||dotted||style==='icon')&&len>22&&Math.abs(dx)>len*.12){
+      const theta=Math.atan2(dy,dx)*2-Math.PI/2;
+      c.translate(p.x+dx/2,p.y+dy/2);c.rotate(theta);
+      const tip=style==='icon'?30:46;
+      c.beginPath();c.moveTo(12,0);c.lineTo(tip,0);c.moveTo(tip-9,-8);c.lineTo(tip,0);c.lineTo(tip-9,8);
+      c.lineWidth=9;c.strokeStyle='white';c.stroke();c.lineWidth=5;c.strokeStyle=ink;c.stroke();
+    }
+    c.restore();
+  }
+  function loadPart(p){
+    if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
+    const {t,x,y,x2,y2}=p;
+    if(t==='rail')return validStroke(p.pts)?makeRail(p.pts):null;
+    // Convert previous builds once when read. Keep the original v1 save untouched.
+    if(t==='hopR'||t==='hopL'){
+      if(t==='hopR'&&x===492&&y===424)return spring(432,418,600,458);
+      const tilt=t==='hopR'?24:-24;
+      return spring(x,y+6-tilt,x+96,y+6+tilt);
+    }
+    if(t==='bumper'||t==='pop')return spring(x,y+6,x+(t==='pop'?52:62),y+6);
+    if(t==='tramp'){
+      if(x2===undefined&&y2===undefined)return spring(x,y+6,x+132,y+6);
+      if(![x,y,x2,y2].every(Number.isFinite)||Math.min(x,x2)<0||Math.min(y,y2)<0||
+        Math.max(x,x2)>W||Math.max(y,y2)>FLOOR||Math.hypot(x-x2,y-y2)<24)return null;
+      return spring(x,y,x2,y2);
+    }
+    return TOOLS.some(a=>a.id===t)&&!['erase','ball'].includes(t)?{t,x,y}:null;
+  }
   // Rail points use the board's 960 x 540 coordinates, independent of the screen.
   // Store only the sampled stroke. Drawing, erasing and motion share the same smoothed path.
   const railCache=new WeakMap();
@@ -334,7 +475,7 @@ window.createKoro=function(){
   }
   function makeRail(pts){return {t:'rail',x:pts[0],y:pts[1],pts};}
   // Finished rails are immutable. Reversing creates a new one, so undo can share points.
-  function copyPart(p){return p.t==='rail'?p:{t:p.t,x:p.x,y:p.y};}
+  function copyPart(p){return p.t==='rail'||p.t==='tramp'?p:{t:p.t,x:p.x,y:p.y};}
   function drawRail(c,pts,active=false,preview=false){
     const shape=railShape(pts);
     c.save();c.lineJoin='round';c.lineCap='round';
@@ -362,7 +503,7 @@ window.createKoro=function(){
     }
     c.restore();
   }
-  const courseKey='asobi-koro-build-v1';
+  const courseKey='asobi-koro-build-v2';
   const themes=['#139276','#ba4c59','#147ca0','#6249af'];
   const zone=()=>mode<0?0:mode<newStart?Math.floor(mode/7):Math.floor((mode-newStart)/4);
   const hasLevel=()=>mode>=newStart;
@@ -375,10 +516,10 @@ window.createKoro=function(){
   }
   function readBuild(){
     try{
-      const v=JSON.parse(localStorage.getItem(courseKey)||'{}');
+      const v=JSON.parse(localStorage.getItem(courseKey)||localStorage.getItem('asobi-koro-build-v1')||'{}');
       if(v.drafts)for(const [key,list] of Object.entries(v.drafts)){
         if(!Number.isInteger(+key)||+key< -1||+key>=STAGES.length||!Array.isArray(list))continue;
-        drafts[+key]=list.filter(p=>p&&TOOLS.some(t=>t.id===p.t)&&!['erase','ball'].includes(p.t)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.t!=='rail'||validStroke(p.pts))).slice(0,160).map(p=>p.t==='rail'?makeRail(p.pts):copyPart(p));
+        drafts[+key]=list.map(loadPart).filter(Boolean).slice(0,160);
       }
       if(Number.isInteger(v.mode)&&v.mode>=-1&&v.mode<STAGES.length)return v.mode;
     }catch(_){}
@@ -392,7 +533,7 @@ window.createKoro=function(){
     history.push(before);if(history.length>40)history.shift();undoBtn.disabled=false;
     ghost=null;saveBuild();brief();
   }
-  function cancelDrag(){if(drag?.stroke){drag=null;return;}if(drag){const active=balls;restore(drag.before);drag=null;balls=active;}}
+  function cancelDrag(){if(drag?.stroke||drag?.line){drag=null;return;}if(drag){const active=balls;restore(drag.before);drag=null;balls=active;}}
   undoBtn.onclick=()=>{cancelDrag();if(history.length){restore(history.pop());saveBuild();brief();sfx('click');}undoBtn.disabled=!history.length;};
   function say(str){if(sys.textContent!==str)sys.textContent=str;}
   function notes(){return parts.filter(p=>p.t===N&&p.locked);}
@@ -404,12 +545,15 @@ window.createKoro=function(){
   function hint(){
     if(tool==='rail'){say('せんに ふれると やじるしへ！ なぞって のぼれるよ');return;}
     if(!hasLevel()){
+      if(tool==='tramp'){say('みぎを ひくく すると みぎに とぶよ');return;}
       say(mode<0?'パーツを えらんで おこう。ゆびで ひっぱると うごくよ':current().hint+'　べつの みちでも OK！');
       return;
     }
-    const missing=current().plan.find(t=>!parts.some(p=>p.t===t.t&&Math.hypot(p.x-t.x,p.y-t.y)<18));
+    const missing=current().plan.find(t=>!parts.some(p=>matches(p,t,5)));
     if(!missing){ghost=null;setTool('ball');say('ころがして おんぷを あつめよう！');return;}
-    ghost=missing;setTool(ghost.t);say('てんせんを タップして '+TOOLS.find(t=>t.id===ghost.t).lbl+' を おこう');
+    ghost=missing;setTool(ghost.t);
+    if(ghost.t==='tramp'){say('てんせんの まるから まるへ ひこう');return;}
+    say('てんせんを タップして '+TOOLS.find(t=>t.id===ghost.t).lbl+' を おこう');
   }
   hintBtn.onclick=hint;
   const map=document.createElement('dialog'),krMapBtn=$('#kr-map-btn');
@@ -446,13 +590,9 @@ window.createKoro=function(){
     updateChips();setTool('ball');setPage(hasLevel()?1:0);saveBuild();
   }
   function dims(t){
-    if(t===R||t===L)return {w:96,h:32};
-    if(t===B)return {w:62,h:62};
     if(t===N)return {w:44,h:44};
-    if(t===U)return {w:52,h:52};
     if(t==='block')return{w:64,h:64};
     if(t==='plank')return{w:176,h:22};
-    if(t==='tramp')return{w:132,h:26};
     if(t==='beltR'||t==='beltL')return{w:150,h:20};
     if(t==='fan')  return{w:84,h:26};
     if(t==='warp') return{w:46,h:46};
@@ -477,13 +617,13 @@ window.createKoro=function(){
   function screenPoint(x,y){const r=cv.getBoundingClientRect();return [r.left+ox+x*scale,r.top+oy+y*scale];}
   function starter(){
     parts=[{t:'rampL',x:24,y:96},{t:'plank',x:140,y:212},{t:'rampL',x:314,y:212},
-      marker([N,225,185]),marker([R,540,440]),marker([N,660,334]),{t:'goal',x:792,y:FLOOR-58}];
+      marker([N,225,185]),spring(432,418,600,458),marker([N,660,334]),{t:'goal',x:792,y:FLOOR-58}];
   }
-  const tl=$('#kr-tools'),toolBtns={},sets=[['block','plank','rampL','rampR','tramp','beltR','beltL','fan'],[R,L,U,B,N,'warp','goal']];
+  const tl=$('#kr-tools'),toolBtns={},sets=[['block','plank','rampL','rampR'],['beltR','beltL',N,'warp','goal']];
   function setPage(n){
     selectedPage=n;
     for(const t of TOOLS){
-      toolBtns[t.id].hidden=!['ball','rail','erase'].includes(t.id)&&(!sets[n].includes(t.id)||(mode>=0&&t.id==='goal'));
+      toolBtns[t.id].hidden=!['ball','rail','tramp','fan','erase'].includes(t.id)&&(!sets[n].includes(t.id)||(mode>=0&&t.id==='goal'));
     }
     document.querySelectorAll('#kr-pages button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
     tl.scrollLeft=0;
@@ -521,11 +661,18 @@ window.createKoro=function(){
   launch.onclick=()=>{cancelDrag();setTool('ball');spawnBall(spawnPt.x,spawnPt.y);};
   function spawnBall(x,y){
     if(mode>=0)balls=[];
-    balls.push({x:clamp(x,14,W-14),y:clamp(y,16,FLOOR-16),vx:0,vy:0,r:14,spin:0,warpCd:0,notes:new Set(),trail:[],delay:0,smile:0});
+    balls.push({x:clamp(x,14,W-14),y:clamp(y,16,FLOOR-16),vx:0,vy:0,r:14,spin:0,warpCd:0,notes:new Set(),trail:[],smile:0});
     if(balls.length>8)balls.shift();brief();sfx('pop');
   }
   function hitPart(x,y){
     for(let i=parts.length-1;i>=0;i--){
+      if(parts[i].t==='tramp'){
+        if(tool==='erase'&&!parts[i].locked){
+          const {dx,dy}=nearSegment(parts[i],x,y);
+          if(Math.hypot(dx,dy)<=Math.max(16,17/scale))return i;
+        }
+        continue;
+      }
       if(parts[i].t==='rail'){
         if(tool==='erase'&&railContact(parts[i],x,y,Math.max(15,16/scale)))return i;
         continue;
@@ -539,9 +686,9 @@ window.createKoro=function(){
   function place(p,x,y){
     const d=dims(p.t);
     p.x=snap(x);p.y=snap(y);
-    if(['block','plank','beltL','beltR','tramp','rampL','rampR'].includes(p.t)){
+    if(['block','plank','beltL','beltR','rampL','rampR'].includes(p.t)){
       for(const o of parts){
-        if(o===p||!['block','plank','beltL','beltR','tramp','rampL','rampR'].includes(o.t))continue;
+        if(o===p||!['block','plank','beltL','beltR','rampL','rampR'].includes(o.t))continue;
         const od=dims(o.t);
         const left=Math.abs(p.x+d.w-o.x)<18,right=Math.abs(p.x-o.x-od.w)<18;
         if(!left&&!right)continue;
@@ -557,6 +704,7 @@ window.createKoro=function(){
     if(drag||e.button!==0||!started)return;
     const {x,y}=point(e);
     if(x<0||x>W||y<0||y>H)return;
+    if(tool==='tramp'){startSpring(e);return;}
     if(tool==='rail'){
       drag={pid:e.pointerId,stroke:[],before:snapshot()};
       extendStroke(e);cv.setPointerCapture(e.pointerId);return;
@@ -575,6 +723,7 @@ window.createKoro=function(){
   });
   cv.addEventListener('pointermove',e=>{
     if(!drag||drag.pid!==e.pointerId)return;
+    if(drag.line){moveSpring(e);return;}
     if(drag.stroke){
       for(const sample of e.getCoalescedEvents?.()||[])extendStroke(sample);
       extendStroke(e);return;
@@ -583,6 +732,7 @@ window.createKoro=function(){
   });
   cv.addEventListener('pointerup',e=>{
     if(!drag||drag.pid!==e.pointerId)return;
+    if(drag.line){finishSpring(e);return;}
     if(drag.stroke){finishStroke(e);return;}
     const prev=drag.before;drag=null;commit(prev);
   });
@@ -591,25 +741,14 @@ window.createKoro=function(){
   function leave(){cancelDrag();map.close();win.classList.add('hidden');}
   function actionPart(b,p,d){
     const dx=b.x-p.x-d.w/2,dy=b.y-p.y-d.h/2,dist=Math.hypot(dx,dy);
-    if(p.t===R||p.t===L){
-      if(Math.abs(dx)<=48&&dy>=-30&&dy<=0&&b.vy>0){
-        b.x=p.x+d.w/2;b.y=p.y-b.r;b.vx=p.t===R?400:-400;b.vy=-510;
-        b.smile=.5;sfxThrottle('boing');
-      }
-    }else if(p.t===U&&dist<=39&&b.vy>=0&&b.delay<=0){
-      b.x=p.x+d.w/2;b.vx=0;b.vy=-950;b.delay=.7;b.smile=.6;sfxThrottle('boing');
-    }else if(p.t===B&&dist<=b.r+31&&dist>.001){
-      const nx=dx/dist,ny=dy/dist,v=b.vx*nx+b.vy*ny;
-      b.x+=nx*(b.r+31-dist);b.y+=ny*(b.r+31-dist);
-      if(v<0){const boost=Math.max(1100,-v*1.05)-v;b.vx+=nx*boost;b.vy+=ny*boost;b.smile=.42;sfxThrottle('boing');}
-    }else if(p.t===N&&dist<=39&&!b.notes.has(p)){
+    if(p.t===N&&dist<=39&&!b.notes.has(p)){
       b.notes.add(p);b.smile=.5;
       if(PREF.sound)try{const f=523.25*2**([0,4,7,12][(b.notes.size-1)%4]/12);tone(f,0,.32,'sine',.13,ac().currentTime);}catch(_){}
       brief();
     }
   }
   /* --- physics --- */
-  function colBox(b,x,y,w,h,rest,fric,tr,belt){
+  function colBox(b,x,y,w,h,rest,fric,belt){
     var cx=clamp(b.x,x,x+w),cy=clamp(b.y,y,y+h);
     var dx=b.x-cx,dy=b.y-cy,d2=dx*dx+dy*dy;
     if(d2>b.r*b.r)return;
@@ -627,12 +766,6 @@ window.createKoro=function(){
     if(belt&&ny<-0.5){b.vx=b.vx*0.9+belt*300*0.1;} // ベルトが よこに はこぶ
     var vn=b.vx*nx+b.vy*ny;
     if(vn<0){
-      if(tr&&ny<-0.6){
-        b.vy=-Math.min(1290,Math.max(Math.abs(b.vy)*1.12,540));
-        b.smile=.45;
-        sfxThrottle('boing');
-        return;
-      }
       var tx=-ny,ty=nx;
       var vt=(b.vx*tx+b.vy*ty)*fric;
       var vn2=-vn*rest;
@@ -661,17 +794,17 @@ window.createKoro=function(){
   function collidePart(b,p){
     if(p.t==='rail')return;
     var d=dims(p.t);
-    if([R,L,B,N,U].includes(p.t)){actionPart(b,p,d);return;}
-    if(p.t==='block'){colBox(b,p.x,p.y,d.w,d.h,0.3,0.997,false);}
-    else if(p.t==='plank'){colBox(b,p.x,p.y,d.w,d.h,0.25,0.997,false);}
-    else if(p.t==='tramp'){colBox(b,p.x,p.y,d.w,d.h,0.3,0.997,true);}
-    else if(p.t==='beltR'){colBox(b,p.x,p.y,d.w,d.h,0.2,0.997,false,1);}
-    else if(p.t==='beltL'){colBox(b,p.x,p.y,d.w,d.h,0.2,0.997,false,-1);}
-    else if(p.t==='fan'){colBox(b,p.x,p.y,d.w,d.h,0.3,0.99,false);}
+    if(p.t==='tramp'){bounceSpring(b,p);return;}
+    if(p.t===N){actionPart(b,p,d);return;}
+    if(p.t==='block'){colBox(b,p.x,p.y,d.w,d.h,0.3,0.997);}
+    else if(p.t==='plank'){colBox(b,p.x,p.y,d.w,d.h,0.25,0.997);}
+    else if(p.t==='beltR'){colBox(b,p.x,p.y,d.w,d.h,0.2,0.997,1);}
+    else if(p.t==='beltL'){colBox(b,p.x,p.y,d.w,d.h,0.2,0.997,-1);}
+    else if(p.t==='fan'){colBox(b,p.x,p.y,d.w,d.h,0.3,0.99);}
     else if(p.t==='goal'){
-      colBox(b,p.x,p.y,9,d.h,0.2,0.99,false);
-      colBox(b,p.x+d.w-9,p.y,9,d.h,0.2,0.99,false);
-      colBox(b,p.x,p.y+d.h-8,d.w,8,0.1,0.9,false);
+      colBox(b,p.x,p.y,9,d.h,0.2,0.99);
+      colBox(b,p.x+d.w-9,p.y,9,d.h,0.2,0.99);
+      colBox(b,p.x,p.y+d.h-8,d.w,8,0.1,0.9);
     }
     else if(p.t==='rampL'){
       colSeg(b,p.x,p.y,p.x+d.w,p.y+d.h,0.15,0.998);
@@ -688,7 +821,7 @@ window.createKoro=function(){
     var i,j;
     for(i=0;i<balls.length;i++){
       var b=balls[i];
-      b.delay-=dt;b.smile-=dt;
+      b.smile-=dt;
       if(!PREF.calm&&(!b.trail.length||Math.hypot(b.x-b.trail[b.trail.length-1].x,b.y-b.trail[b.trail.length-1].y)>10)){
         b.trail.push({x:b.x,y:b.y});if(b.trail.length>9)b.trail.shift();
       }
@@ -736,7 +869,7 @@ window.createKoro=function(){
           if(da<28*28||db<28*28){
             b.x=da<28*28?bx2:ax;b.y=da<28*28?by2:ay;
             // In the new puzzles a tunnel drops the ball straight out. Older courses keep momentum.
-            if(hasLevel()){b.vx=0;b.vy=65;b.delay=0;}
+            if(hasLevel()){b.vx=0;b.vy=65;}
             b.lastWarp=wa;b.warpCd=hasLevel() ? .9 : .7;b.trail=[];sfxThrottle('boing');break;
           }
         }
@@ -806,7 +939,7 @@ window.createKoro=function(){
   }
   function drawPart(p){
     var d=dims(p.t);
-    if([R,L,B,N,U].includes(p.t)){badge(ctx,p.t,p.x+d.w/2,p.y+d.h/2,balls.some(b=>b.notes.has(p)));return;}
+    if(p.t===N){badge(ctx,p.x+d.w/2,p.y+d.h/2,balls.some(b=>b.notes.has(p)));return;}
     if(p.t==='block'){
       ctx.fillStyle='#ffb74d'; rr(ctx,p.x,p.y,d.w,d.h,8); ctx.fill();
       ctx.strokeStyle='#ef8f00'; ctx.lineWidth=3; rr(ctx,p.x,p.y,d.w,d.h,8); ctx.stroke();
@@ -817,12 +950,6 @@ window.createKoro=function(){
       ctx.fillStyle=wood;rr(ctx,p.x,p.y,d.w,d.h,6);ctx.fill();
       for(const i of [10,d.w-10]){ctx.fillStyle='#9c6733';ctx.beginPath();ctx.arc(p.x+i,p.y+11,3,0,7);ctx.fill();}
       ctx.strokeStyle='#6d4c41'; ctx.lineWidth=2; rr(ctx,p.x,p.y,d.w,d.h,6); ctx.stroke();
-    }else if(p.t==='tramp'){
-      ctx.fillStyle='#f48fb1'; rr(ctx,p.x,p.y,d.w,d.h,10); ctx.fill();
-      ctx.strokeStyle='#c2185b'; ctx.lineWidth=2;
-      for(var i=1;i<5;i++){
-        ctx.beginPath(); ctx.moveTo(p.x+i*d.w/5,p.y+4); ctx.lineTo(p.x+i*d.w/5,p.y+d.h-4); ctx.stroke();
-      }
     }else if(p.t==='beltR'||p.t==='beltL'){
       var dir=(p.t==='beltR')?1:-1;
       ctx.fillStyle='#546e7a'; rr(ctx,p.x,p.y,d.w,d.h,10); ctx.fill();
@@ -909,31 +1036,20 @@ window.createKoro=function(){
     else{c.moveTo(-3.4,3.2);c.quadraticCurveTo(0,8,3.4,3.2);c.stroke();}
     c.restore();
   }
-  function badge(c,t,x,y,lit){
+  function badge(c,x,y,lit){
     c.save();c.translate(x,y);
-    const color=t===B?'#dd468b':t===U?'#049fc2':t===N?(lit?'#129068':'#754cd0'):t===R?'#008c78':'#2863c3';
-    const pad=t===R||t===L;
-    c.fillStyle=color;c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();
-    if(pad)rr(c,-48,-16,96,32,14);else c.arc(0,0,t===B?31:t===U?26:22,0,7);
-    c.fill();c.stroke();
-    if(pad){
-      if(t===L)c.scale(-1,1);
-      c.lineCap='round';c.lineJoin='round';c.lineWidth=4;
-      for(const n of [-18,0,18]){
-        c.beginPath();c.moveTo(n-6,-6);c.lineTo(n+5,-6);c.lineTo(n+5,5);c.moveTo(n+5,-6);c.lineTo(n-6,5);c.stroke();
-      }
-    }else{
-      c.strokeStyle='#ffffff86';c.lineWidth=3;c.beginPath();c.arc(0,0,t===B?24:t===U?20:17,3.4,4.8);c.stroke();
-      c.fillStyle='white';c.textAlign='center';c.textBaseline='middle';c.font='900 32px sans-serif';
-      c.fillText(t===B?'✦':t===U?'↑':lit?'✓':'♪',0,1);
-    }
-    c.restore();
+    c.fillStyle=lit?'#129068':'#754cd0';c.strokeStyle='#fff';c.lineWidth=3;
+    c.beginPath();c.arc(0,0,22,0,7);c.fill();c.stroke();
+    c.strokeStyle='#ffffff86';c.lineWidth=3;c.beginPath();c.arc(0,0,17,3.4,4.8);c.stroke();
+    c.fillStyle='white';c.textAlign='center';c.textBaseline='middle';c.font='900 32px sans-serif';
+    c.fillText(lit?'✓':'♪',0,1);c.restore();
   }
   function ToolIcon(canvas,t){
     const c=canvas.getContext('2d');c.translate(56,35);
     if(t==='ball'){face(c,0,0,33);return;}
     if(t==='rail'){drawRail(c,[-42,13,-21,-17,7,-5,21,13,40,-15]);return;}
-    if([N,B,U,R,L].includes(t)){if(t===N)c.scale(1.3,1.3);badge(c,t,0,0,false);return;}
+    if(t==='tramp'){drawSpring(c,spring(-40,-5,40,21),'icon');return;}
+    if(t===N){c.scale(1.3,1.3);badge(c,0,0,false);return;}
     if(t==='erase'){c.rotate(-.55);c.fillStyle='#ff879e';rr(c,-33,-18,66,36,8);c.fill();c.fillStyle='#387bba';c.fillRect(-15,-18,30,36);return;}
     const old=ctx,d=dims(t),k=Math.min(100/d.w,55/d.h);
     ctx=c;c.scale(k,k);drawPart({t,x:-d.w/2,y:-d.h/2});ctx=old;
@@ -974,12 +1090,15 @@ window.createKoro=function(){
       if(drag?.p===p){ctx.lineWidth=3;ctx.strokeStyle='#eb9829';rr(ctx,p.x-4,p.y-4,d.w+8,d.h+8,9);ctx.stroke();}
       ctx.restore();
     }
-    for(const p of parts)if(p.t!=='rail'&&p.t!==N&&p.t!=='star'&&p.t!=='goal')drawPiece(p);
+    for(const p of parts)if(p.t!=='rail'&&p.t!=='tramp'&&p.t!==N&&p.t!=='star'&&p.t!=='goal')drawPiece(p);
     for(const p of parts)if(p.t==='rail')drawRail(ctx,p.pts,balls.some(b=>b.rail===p));
+    for(const p of parts)if(p.t==='tramp'&&parts[drag?.index]!==p)drawSpring(ctx,p);
+    if(ghost?.t==='tramp')drawSpring(ctx,ghost,'hint');
+    if(drag?.line)drawSpring(ctx,drag.line,'preview');
     if(drag?.stroke)drawRail(ctx,drag.stroke,false,true);
     for(const p of parts)if(p.t===N||p.t==='star'||p.t==='goal')drawPiece(p);
     if(!balls.length)face(ctx,spawnPt.x,Math.max(22,spawnPt.y),22);
-    if(ghost){
+    if(ghost&&ghost.t!=='tramp'){
       const d=dims(ghost.t);
       ctx.save();ctx.globalAlpha=.48;drawPart(ghost);ctx.globalAlpha=1;
       ctx.setLineDash([8,6]);ctx.lineWidth=4;ctx.strokeStyle='#302753';rr(ctx,ghost.x-7,ghost.y-7,d.w+14,d.h+14,13);ctx.stroke();ctx.restore();
