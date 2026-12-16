@@ -693,6 +693,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <link rel="stylesheet" href="redesign.css">
 <link rel="stylesheet" href="atelier.css">
 <link rel="stylesheet" href="journey.css">
+<link rel="stylesheet" href="koro.css">
 <link rel="stylesheet" href="spark.css">
 <link rel="stylesheet" href="quest.css">
 <link rel="stylesheet" href="museum.css">
@@ -714,7 +715,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <button class="home-card" data-go="kazu"><span class="big">🔢</span><span class="card-name">かずブロック</span><span class="card-sub">かべに ぺたぺた</span></button>
     <button class="home-card" data-go="keisan"><span class="big">💯</span><span class="card-name">けいさん</span><span class="card-sub">もんだいに ちょうせん</span></button>
     <button class="home-card" data-go="calc"><span class="big">🧮</span><span class="card-name">でんたく</span><span class="card-sub">ド派手に けいさん</span></button>
-    <button class="home-card" data-go="koro"><span class="big">⚽</span><span class="card-name">コロコロ</span><span class="card-sub">26ステージ + フリー</span></button>
+    <button class="home-card" data-go="koro"><span class="big">⚽</span><span class="card-name">コロコロ</span><span class="card-sub">42ステージ + フリー</span></button>
     <button class="home-card" data-go="abc"><span class="big">🔤</span><span class="card-name">ABC</span><span class="card-sub">なぞって おぼえる</span></button>
     <button class="home-card" data-go="hiragana"><span class="big">あ</span><span class="card-name">ひらがな</span><span class="card-sub">46もじ + ことば</span></button>
     <button class="home-card" data-go="katakana"><span class="big">ア</span><span class="card-name">カタカナ</span><span class="card-sub">46もじ + ことば</span></button>
@@ -758,20 +759,22 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <div id="scr-koro" class="screen">
   <div class="topbar" style="background:#e1f5fe">
     <button class="homebtn" data-go="home">🏠</button>
-    <span class="ttl">⚽ コロコロコース</span>
+    <span class="ttl">コロコロ</span>
     <span id="kr-stars" class="stars">⭐ 0</span>
     <button id="kr-map-btn" class="actbtn">🗺 コースマップ</button>
     <span class="spacer"></span>
-    <button id="kr-reset" class="actbtn">🔄 ボールをけす</button>
-    <button id="kr-clear" class="actbtn">💥 ぜんぶけす</button>
+    <button id="kr-reset" class="actbtn">ボールをけす</button>
+    <button id="kr-fresh" class="actbtn">はじめの かたちに もどす</button>
+    <button id="kr-clear" class="actbtn">ぜんぶけす</button>
   </div>
-  <div class="stage" id="koro-stage"><canvas id="koro-cv" class="fill"></canvas></div>
-  <div class="toolrow" id="kr-tools"></div>
+  <div class="kr-strip"><b id="kr-label"></b><span id="kr-brief" role="status"></span><button id="kr-hint">ヒント</button><button id="kr-undo">↶ もどす</button><button id="kr-start">▶ ころがす</button></div>
+  <div class="stage" id="koro-stage"><canvas id="koro-cv" class="fill" aria-label="コロコロの コース"></canvas></div>
+  <div class="kr-rack"><div id="kr-pages"><button>きほん</button><button>しかけ</button></div><div id="kr-tools"></div></div>
 </div>
 
 <div id="kr-ovl" class="ovl hidden">
   <div class="ovl-box">
-    <div id="kr-ovl-txt" style="font-size:30px;font-weight:bold;color:#ef6c00">クリア! 🎉</div>
+    <img src="koro-smile.webp" alt=""><div id="kr-ovl-txt" role="status">クリア！</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
       <button id="kr-next" class="quizbtn">つぎの ステージ ▶</button>
       <button id="kr-stay" class="actbtn">とじる</button>
@@ -1101,7 +1104,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
       <div id="set-data-status" class="settings-data-status">このボタンは学習記録のみ。作品・録音は下の「作品もまとめて書き出す」で保存してください。</div>
     </div>
     <div class="settings-actions"><button id="set-update" class="actbtn">🔄 更新を確認</button><button id="settings-close" class="quizbtn">できた</button></div>
-    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.16-names</div>
+    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.16-koro</div>
   </div>
 </div>
 <div id="app-update" class="app-update" role="status"><strong>✨ あたらしい「あそびのくに」が じゅんびできたよ</strong><button id="app-update-now">いま きりかえる</button></div>
@@ -1132,6 +1135,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <script src="museum.js"></script>
 <script src="quest.js"></script>
 <script src="backup.js"></script>
+<script src="koro.js"></script>
 <script src="studio.js"></script>
 <script src="redesign.js"></script>
 <script src="wet-paint.js"></script>
@@ -1158,7 +1162,7 @@ function rr(ctx,x,y,w,h,r){ // rounded rect path (Safari15 has no ctx.roundRect)
 }
 
 /* ================= global comfort settings ================= */
-var APP_VERSION='2026.12.16-names';
+var APP_VERSION='2026.12.16-koro';
 var PREF={sound:true,speech:true,calm:false};
 try{
   var savedPref=JSON.parse(localStorage.getItem('asobi-settings-v1')||'null');
@@ -1363,7 +1367,7 @@ var HOME=(function(){
     var v,n;
     if(name==='kazu'){n=parseInt(localStorage.getItem('asobi-kazu-clears-v1')||'0',10)||0;return n?'🧩 '+n:'';}
     if(name==='keisan'){n=parseInt(localStorage.getItem('asobi-keisan')||'0',10)||0;return n?'⭐ '+n:'';}
-    if(name==='koro'){n=count(read('asobi-clear',[]));return n?'⭐ '+n+'/26':'';}
+    if(name==='koro'){n=count(read('asobi-clear',[]));return n?'⭐ '+n+'/42':'';}
     if(name==='abc'){n=count(read('asobi-abc-cleared-v1',{}));return n?'⭐ '+n+'/27':'';}
     if(name==='hiragana'){n=count(read('asobi-hiragana-cleared-v1',{}));return n?'⭐ '+n+'/47':'';}
     if(name==='katakana'){n=count(read('asobi-katakana-cleared-v1',{}));return n?'⭐ '+n+'/47':'';}
@@ -1940,709 +1944,7 @@ var KZ=(function(){
 })();
 
 /* ================= コロコロコース ================= */
-var KR=(function(){
-  var stage=$('#koro-stage'),cv=$('#koro-cv'),ctx=ctxOf();
-  function ctxOf(){return $('#koro-cv').getContext('2d');}
-  var TOOLS=[
-    {id:'ball', ico:'⚽', lbl:'ボール'},
-    {id:'block',ico:'🟧', lbl:'ブロック'},
-    {id:'plank',ico:'➖', lbl:'いた'},
-    {id:'rampL',ico:'◣',  lbl:'さか↘'},
-    {id:'rampR',ico:'◢',  lbl:'さか↙'},
-    {id:'tramp',ico:'💗', lbl:'ジャンプ'},
-    {id:'beltR',ico:'▶▶', lbl:'ベルト→'},
-    {id:'beltL',ico:'◀◀', lbl:'←ベルト'},
-    {id:'fan',  ico:'💨', lbl:'ファン'},
-    {id:'warp', ico:'🌀', lbl:'ワープ'},
-    {id:'goal', ico:'🏆', lbl:'ゴール'},
-    {id:'erase',ico:'❌', lbl:'けす'}
-  ];
-  var W=0,H=0,FLOOR=0,tool='ball',parts=[],balls=[],drag=null,stars=0,started=false,confirmT=0;
-  var HUES=[0,32,52,120,200,262,320];
-  var mode=-1; // -1=フリー, 0〜=ステージ
-  var cleared=[];
-  try{cleared=JSON.parse(localStorage.getItem('asobi-clear')||'[]');}catch(e){}
-  function saveCleared(){try{localStorage.setItem('asobi-clear',JSON.stringify(cleared));}catch(e){}}
-  var spawnPt=null;
-  var STAGES=[
-    {name:'①',hint:'さかに ボールを おとして ⭐に タッチ!',
-     sp:function(){return{x:70,y:30};},build:function(){return[
-      {t:'rampL',x:40,y:80,locked:true},
-      {t:'star',x:Math.min(560,W-120),y:FLOOR-52,locked:true}];}},
-    {name:'②',hint:'いたで はしを かけて ⭐まで!',
-     sp:function(){return{x:60,y:Math.max(20,Math.round(H*0.42)-180)};},build:function(){return[
-      {t:'rampL',x:16,y:Math.round(H*0.42)-116,locked:true},
-      {t:'plank',x:132,y:Math.round(H*0.42),locked:true},
-      {t:'plank',x:Math.round(W*0.66),y:Math.round(H*0.42),locked:true},
-      {t:'star',x:Math.round(W*0.66)+80,y:Math.round(H*0.42)-52,locked:true}];}},
-    {name:'③',hint:'トランポリンで たかく ジャンプして ⭐に タッチ!',
-     sp:function(){return{x:Math.round(W*0.44)+26,y:30};},build:function(){return[
-      {t:'tramp',x:Math.round(W*0.38),y:FLOOR-26,locked:true},
-      {t:'star',x:Math.round(W*0.44),y:Math.max(80,FLOOR-330),locked:true}];}},
-    {name:'④',hint:'さかと いたを つないで したの ⭐まで!',
-     sp:function(){return{x:60,y:20};},build:function(){return[
-      {t:'rampL',x:16,y:40,locked:true},
-      {t:'rampR',x:Math.round(W*0.62),y:Math.round(H*0.34),locked:true},
-      {t:'star',x:Math.round(W*0.12),y:FLOOR-52,locked:true}];}},
-    {name:'⑤',hint:'ジグザグ コースを かんせいさせて ⭐まで!',
-     sp:function(){return{x:40,y:Math.max(16,Math.round(H*0.22)-170)};},build:function(){return[
-      {t:'rampL',x:0,y:Math.round(H*0.22)-116,locked:true},
-      {t:'plank',x:116,y:Math.round(H*0.22),locked:true},
-      {t:'plank',x:Math.round(W*0.35),y:Math.round(H*0.44),locked:true},
-      {t:'plank',x:0,y:Math.round(H*0.66),locked:true},
-      {t:'star',x:Math.round(W*0.8),y:FLOOR-52,locked:true}];}},
-    {name:'⑥',hint:'たかいところから おとすほど おおきく はねるよ!',
-     sp:function(){return{x:Math.max(30,Math.round(W*0.15))+26,y:24};},build:function(){return[
-      {t:'tramp',x:Math.max(10,Math.round(W*0.15)-40),y:FLOOR-26,locked:true},
-      {t:'star',x:Math.max(30,Math.round(W*0.15)),y:Math.max(50,FLOOR-430),locked:true}];}},
-    {name:'⑦',hint:'かべを とびこえて むこうの ⭐へ!',
-     sp:function(){return{x:60,y:30};},build:function(){return[
-      {t:'block',x:Math.round(W*0.45),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.45),y:FLOOR-128,locked:true},
-      {t:'block',x:Math.round(W*0.45),y:FLOOR-192,locked:true},
-      {t:'star',x:Math.round(W*0.7),y:FLOOR-52,locked:true}];}},
-    {name:'⑧',hint:'こんどは みぎから ひだりへ!',
-     sp:function(){return{x:W-70,y:20};},build:function(){return[
-      {t:'rampR',x:W-132,y:40,locked:true},
-      {t:'plank',x:Math.round(W*0.55),y:Math.round(H*0.4),locked:true},
-      {t:'star',x:Math.round(W*0.12),y:FLOOR-52,locked:true}];}},
-    {name:'⑨',hint:'トンネルを くぐって ⭐まで!',
-     sp:function(){return{x:60,y:20};},build:function(){return[
-      {t:'rampL',x:16,y:FLOOR-128,locked:true},
-      {t:'plank',x:Math.round(W*0.4),y:FLOOR-56,locked:true},
-      {t:'plank',x:Math.round(W*0.4)+176,y:FLOOR-56,locked:true},
-      {t:'star',x:Math.round(W*0.75),y:FLOOR-52,locked:true}];}},
-    {name:'⑩',hint:'とおくの ⭐まで じぶんの コースを つくろう!',
-     sp:function(){return{x:30,y:20};},build:function(){return[
-      {t:'rampL',x:0,y:60,locked:true},
-      {t:'block',x:Math.round(W*0.5),y:FLOOR-64,locked:true},
-      {t:'star',x:W-90,y:FLOOR-52,locked:true}];}},
-    {name:'⑪',hint:'🌀ワープに はいると どうなる?',
-     sp:function(){return{x:60,y:Math.max(16,FLOOR-260)};},build:function(){return[
-      {t:'rampL',x:16,y:FLOOR-128,locked:true},
-      {t:'warp',x:Math.round(W*0.3),y:FLOOR-46,locked:true},
-      {t:'warp',x:Math.round(W*0.72),y:70,locked:true},
-      {t:'star',x:Math.round(W*0.72)-3,y:FLOOR-52,locked:true}];}},
-    {name:'⑫',hint:'💨ファンの かぜに のって ⭐まで!',
-     sp:function(){return{x:Math.round(W*0.45)+42,y:30};},build:function(){return[
-      {t:'fan',x:Math.round(W*0.45),y:FLOOR-26,locked:true},
-      {t:'star',x:Math.round(W*0.45)+16,y:Math.max(80,FLOOR-300),locked:true}];}},
-    {name:'⑬',hint:'ベルトの みちを つないで ⭐まで!',
-     sp:function(){return{x:60,y:Math.max(16,Math.round(H*0.5)-180)};},build:function(){return[
-      {t:'rampL',x:16,y:Math.round(H*0.5)-116,locked:true},
-      {t:'beltR',x:132,y:Math.round(H*0.5),locked:true},
-      {t:'beltR',x:282,y:Math.round(H*0.5),locked:true},
-      {t:'plank',x:Math.round(W*0.75),y:Math.round(H*0.5),locked:true},
-      {t:'star',x:Math.round(W*0.75)+80,y:Math.round(H*0.5)-52,locked:true}];}},
-    {name:'⑭',hint:'ぎゃくむきベルトに まけるな! (むずかしい)',
-     sp:function(){return{x:40,y:20};},build:function(){return[
-      {t:'beltL',x:Math.round(W*0.35),y:FLOOR-20,locked:true},
-      {t:'beltL',x:Math.round(W*0.35)+150,y:FLOOR-20,locked:true},
-      {t:'star',x:Math.round(W*0.85),y:FLOOR-52,locked:true}];}},
-    {name:'⑮',hint:'ベルトで ボールを ファンまで はこべ! (むずかしい)',
-     sp:function(){return{x:60,y:30};},build:function(){return[
-      {t:'block',x:Math.round(W*0.8),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.8),y:FLOOR-128,locked:true},
-      {t:'block',x:Math.round(W*0.8),y:FLOOR-192,locked:true},
-      {t:'block',x:Math.round(W*0.8),y:FLOOR-256,locked:true},
-      {t:'fan',x:Math.round(W*0.8)-96,y:FLOOR-26,locked:true},
-      {t:'star',x:Math.round(W*0.8)-50,y:FLOOR-256-56,locked:true}];}},
-    {name:'⑯',hint:'ぜんぶの わざを つかえ! グランドフィナーレ!',
-     sp:function(){return{x:Math.round(W*0.08)+23,y:Math.max(16,FLOOR-220)};},build:function(){return[
-      {t:'block',x:Math.round(W*0.55),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.55),y:FLOOR-128,locked:true},
-      {t:'block',x:Math.round(W*0.55),y:FLOOR-192,locked:true},
-      {t:'warp',x:Math.round(W*0.08),y:Math.max(40,FLOOR-320),locked:true},
-      {t:'warp',x:Math.round(W*0.72),y:50,locked:true},
-      {t:'star',x:Math.round(W*0.72),y:FLOOR-52,locked:true}];}},
-    {name:'⑰',hint:'そらの こうさてん! うえからも したからも いけるよ',
-     sp:function(){return{x:55,y:Math.max(24,FLOOR-340)};},build:function(){return[
-      {t:'rampL',x:12,y:Math.max(56,FLOOR-285),locked:true},
-      {t:'block',x:Math.round(W*0.48),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.48),y:FLOOR-128,locked:true},
-      {t:'block',x:Math.round(W*0.48),y:FLOOR-192,locked:true},
-      {t:'plank',x:Math.round(W*0.62),y:Math.max(80,FLOOR-245),locked:true},
-      {t:'star',x:Math.round(W*0.84),y:Math.max(45,FLOOR-315),locked:true}];}},
-    {name:'⑱',hint:'ふたつの とうを こえよう! とぶ? のぼる? ワープする?',
-     sp:function(){return{x:48,y:30};},build:function(){return[
-      {t:'block',x:Math.round(W*0.31),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.31),y:FLOOR-128,locked:true},
-      {t:'block',x:Math.round(W*0.31),y:FLOOR-192,locked:true},
-      {t:'block',x:Math.round(W*0.66),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.66),y:FLOOR-128,locked:true},
-      {t:'block',x:Math.round(W*0.66),y:FLOOR-192,locked:true},
-      {t:'star',x:Math.round(W*0.49),y:Math.max(52,FLOOR-300),locked:true}];}},
-    {name:'⑲',hint:'ぎゃくかぜの たに! ベルトの うえ・そら・ワープ どれでいく?',
-     sp:function(){return{x:W-58,y:Math.max(25,FLOOR-210)};},build:function(){return[
-      {t:'rampR',x:W-132,y:Math.max(45,FLOOR-155),locked:true},
-      {t:'beltR',x:Math.round(W*0.53),y:FLOOR-20,locked:true},
-      {t:'beltR',x:Math.round(W*0.53)-150,y:FLOOR-20,locked:true},
-      {t:'beltR',x:Math.round(W*0.53)-300,y:FLOOR-20,locked:true},
-      {t:'star',x:Math.round(W*0.08),y:FLOOR-52,locked:true}];}},
-    {name:'⑳',hint:'ワープの へや! いりぐちを つかっても じぶんで みちを つくってもOK',
-     sp:function(){return{x:55,y:Math.max(30,FLOOR-170)};},build:function(){return[
-      {t:'warp',x:Math.round(W*0.12),y:FLOOR-46,locked:true},
-      {t:'warp',x:Math.round(W*0.48),y:Math.max(55,FLOOR-330),locked:true},
-      {t:'block',x:Math.round(W*0.57),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.57),y:FLOOR-128,locked:true},
-      {t:'block',x:Math.round(W*0.57),y:FLOOR-192,locked:true},
-      {t:'star',x:Math.round(W*0.84),y:Math.max(65,FLOOR-280),locked:true}];}},
-    {name:'㉑',hint:'くもの かいだん! はしでも ジャンプでも かぜでも のぼれるよ',
-     sp:function(){return{x:45,y:30};},build:function(){return[
-      {t:'plank',x:Math.round(W*0.08),y:FLOOR-82,locked:true},
-      {t:'plank',x:Math.round(W*0.37),y:Math.max(90,FLOOR-205),locked:true},
-      {t:'plank',x:Math.round(W*0.67),y:Math.max(48,FLOOR-325),locked:true},
-      {t:'star',x:Math.round(W*0.82),y:Math.max(28,FLOOR-385),locked:true}];}},
-    {name:'㉒',hint:'とうだいの てっぺんへ! ぐるぐるみちも いっきのぼりも できる',
-     sp:function(){return{x:55,y:30};},build:function(){return[
-      {t:'block',x:Math.round(W*0.7),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.7),y:FLOOR-128,locked:true},
-      {t:'block',x:Math.round(W*0.7),y:FLOOR-192,locked:true},
-      {t:'block',x:Math.round(W*0.7),y:FLOOR-256,locked:true},
-      {t:'block',x:Math.round(W*0.7),y:FLOOR-320,locked:true},
-      {t:'star',x:Math.round(W*0.7)+6,y:Math.max(20,FLOOR-382),locked:true}];}},
-    {name:'㉓',hint:'そらとぶ しまを わたれ! どの しまを とおるかは じゆう',
-     sp:function(){return{x:48,y:Math.max(22,FLOOR-340)};},build:function(){return[
-      {t:'rampL',x:10,y:Math.max(58,FLOOR-285),locked:true},
-      {t:'plank',x:Math.round(W*0.24),y:Math.max(100,FLOOR-245),locked:true},
-      {t:'plank',x:Math.round(W*0.51),y:Math.max(65,FLOOR-320),locked:true},
-      {t:'plank',x:Math.round(W*0.73),y:Math.max(125,FLOOR-185),locked:true},
-      {t:'star',x:Math.round(W*0.86),y:FLOOR-52,locked:true}];}},
-    {name:'㉔',hint:'ベルトこうじょう! ながれに のるか べつの みちを つくるか えらぼう',
-     sp:function(){return{x:W-55,y:26};},build:function(){return[
-      {t:'beltL',x:Math.round(W*0.66),y:Math.max(65,FLOOR-290),locked:true},
-      {t:'beltR',x:Math.round(W*0.42),y:Math.max(105,FLOOR-190),locked:true},
-      {t:'beltL',x:Math.round(W*0.18),y:FLOOR-20,locked:true},
-      {t:'block',x:Math.round(W*0.54),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.54),y:FLOOR-128,locked:true},
-      {t:'star',x:Math.round(W*0.08),y:Math.max(44,FLOOR-330),locked:true}];}},
-    {name:'㉕',hint:'みっつの しま! はし・ジャンプ・ワープを すきに くみあわせよう',
-     sp:function(){return{x:42,y:30};},build:function(){return[
-      {t:'plank',x:Math.round(W*0.06),y:FLOOR-88,locked:true},
-      {t:'plank',x:Math.round(W*0.39),y:Math.max(95,FLOOR-220),locked:true},
-      {t:'plank',x:Math.round(W*0.72),y:Math.max(46,FLOOR-350),locked:true},
-      {t:'star',x:Math.round(W*0.82),y:Math.max(25,FLOOR-410),locked:true}];}},
-    {name:'㉖',hint:'さいごの だいめいろ! みちは ひとつじゃない。じぶんの ひっさつコースで!',
-     sp:function(){return{x:50,y:Math.max(24,FLOOR-250)};},build:function(){return[
-      {t:'rampL',x:8,y:Math.max(70,FLOOR-195),locked:true},
-      {t:'beltL',x:Math.round(W*0.25),y:FLOOR-20,locked:true},
-      {t:'block',x:Math.round(W*0.48),y:FLOOR-64,locked:true},
-      {t:'block',x:Math.round(W*0.48),y:FLOOR-128,locked:true},
-      {t:'block',x:Math.round(W*0.48),y:FLOOR-192,locked:true},
-      {t:'fan',x:Math.round(W*0.6),y:FLOOR-26,locked:true},
-      {t:'warp',x:Math.round(W*0.7),y:Math.max(55,FLOOR-315),locked:true},
-      {t:'warp',x:Math.round(W*0.84),y:62,locked:true},
-      {t:'star',x:Math.round(W*0.86),y:Math.max(28,FLOOR-395),locked:true}];}}
-  ];
-  var STAGE_TITLES=['はじめの坂','橋をかけよう','大ジャンプ','坂つなぎ','ジグザグ','空までジャンプ','壁こえ','右から左へ','トンネル','自由コース','ワープ入門','風にのろう','ベルトの道','逆ベルト','風の塔','グランド技','空の交差点','二つの塔','逆風の谷','ワープの部屋','雲の階段','灯台のぼり','空飛ぶ島','ベルト工場','三つの島','大迷路'];
-  var krMapBtn=$('#kr-map-btn'),krMapOverlay=document.createElement('div'),krMapGrid=null;
-  krMapOverlay.className='kj-map-overlay kr-map-overlay hidden';
-  krMapOverlay.innerHTML='<div class="kj-map-panel kr-map-panel"><div class="kj-map-head"><strong>🗺 コロコロステージ</strong><span class="kj-map-count kr-map-count"></span><button class="kj-map-close kr-map-close" aria-label="とじる">×</button></div><div class="kr-map-grid"></div></div>';
-  stage.appendChild(krMapOverlay);krMapGrid=krMapOverlay.querySelector('.kr-map-grid');
-  krMapOverlay.querySelector('.kr-map-close').addEventListener('click',function(){closeCourseMap();});
-  krMapOverlay.addEventListener('click',function(e){if(e.target===krMapOverlay)closeCourseMap();});
-  krMapGrid.addEventListener('click',function(e){var b=e.target;while(b&&b!==krMapGrid&&!b.hasAttribute('data-kr-mode'))b=b.parentNode;if(b&&b!==krMapGrid){var m=parseInt(b.getAttribute('data-kr-mode'),10);closeCourseMap();sfx('click');loadStage(m);}});
-  krMapBtn.addEventListener('click',function(){openCourseMap();});
-  function clearedStageCount(){var n=0;for(var i=0;i<STAGES.length;i++)if(cleared[i])n++;return n;}
-  function makeCourseTile(m,title){
-    var b=document.createElement('button'),done=m>=0&&!!cleared[m];b.className='kr-map-tile'+(m<0?' free':'')+(m>=16?' hard':'')+(done?' done':'')+(mode===m?' now':'');b.setAttribute('data-kr-mode',String(m));
-    var num=document.createElement('strong');num.textContent=m<0?'🛠':String(m+1);var sub=document.createElement('small');sub.textContent=title;var star=document.createElement('i');star.textContent=done?'⭐':'';b.appendChild(num);b.appendChild(sub);b.appendChild(star);krMapGrid.appendChild(b);
-  }
-  function buildCourseMap(){
-    krMapGrid.innerHTML='';makeCourseTile(-1,'フリー');for(var i=0;i<STAGES.length;i++)makeCourseTile(i,STAGE_TITLES[i]||('ステージ '+(i+1)));
-    krMapOverlay.querySelector('.kr-map-count').textContent='⭐ '+clearedStageCount()+' / '+STAGES.length;
-  }
-  function openCourseMap(){buildCourseMap();krMapOverlay.classList.remove('hidden');sfx('star');}
-  function closeCourseMap(){if(!krMapOverlay.classList.contains('hidden'))krMapOverlay.classList.add('hidden');}
-  function rebuildLocked(){
-    if(mode<0)return;
-    var user=parts.filter(function(p){return !p.locked;});
-    parts=STAGES[mode].build().concat(user);
-    spawnPt=STAGES[mode].sp();
-  }
-  function loadStage(m){
-    mode=m; balls=[]; drag=null;
-    if(m<0){parts=[]; starter(); spawnPt=null;}
-    else{parts=STAGES[m].build(); spawnPt=STAGES[m].sp();}
-    updateChips(); updateGoalTool();
-  }
-  function updateChips(){
-    krMapBtn.textContent='🗺 コース '+(mode<0?'フリー':String(mode+1))+'  ⭐'+clearedStageCount()+'/'+STAGES.length;
-    if(!krMapOverlay.classList.contains('hidden'))buildCourseMap();
-  }
-
-  function dims(t){
-    if(t==='block')return{w:64,h:64};
-    if(t==='plank')return{w:176,h:22};
-    if(t==='tramp')return{w:132,h:26};
-    if(t==='beltR'||t==='beltL')return{w:150,h:20};
-    if(t==='fan')  return{w:84,h:26};
-    if(t==='warp') return{w:46,h:46};
-    if(t==='goal') return{w:82,h:58};
-    if(t==='star') return{w:52,h:52};
-    return{w:116,h:116}; // ramps
-  }
-  function resize(){
-    W=stage.clientWidth; H=stage.clientHeight;
-    if(!W||!H)return;
-    var d=Math.min(window.devicePixelRatio||1,2);
-    cv.width=W*d; cv.height=H*d;
-    ctx.setTransform(d,0,0,d,0,0);
-    FLOOR=H-12;
-    if(!started){
-      started=true;
-      loadStage(-1);
-      resize(); // ステージ選択ボタンが入って高さが変わるので測りなおす
-      return;
-    }
-    if(mode>=0){rebuildLocked();}
-  }
-  function starter(){
-    parts=[
-      {t:'rampL',x:20,y:50},
-      {t:'plank',x:130,y:172},
-      {t:'rampL',x:296,y:196},
-      {t:'tramp',x:Math.min(W-320,430),y:FLOOR-26},
-      {t:'goal', x:Math.min(W-120,620),y:FLOOR-58}
-    ];
-  }
-  // toolbar
-  var tl=$('#kr-tools'),toolBtns={};
-  function setTool(id){
-    tool=id;
-    TOOLS.forEach(function(t){toolBtns[t.id].classList.toggle('sel',t.id===id);});
-  }
-  TOOLS.forEach(function(t){
-    var b=document.createElement('button');
-    b.className='tbtn'+(t.id==='ball'?' sel':'');
-    b.innerHTML='<span class="ico">'+t.ico+'</span>'+t.lbl;
-    b.addEventListener('click',function(){sfx('click'); setTool(t.id);});
-    toolBtns[t.id]=b;
-    tl.appendChild(b);
-  });
-  function updateGoalTool(){
-    toolBtns.goal.style.display=(mode<0)?'':'none';
-    if(mode>=0&&tool==='goal')setTool('ball');
-  }
-  $('#kr-next').addEventListener('click',function(){
-    sfx('click');
-    $('#kr-ovl').classList.add('hidden');
-    if(mode>=0&&mode<STAGES.length-1)loadStage(mode+1);
-    else loadStage(-1);
-  });
-  $('#kr-stay').addEventListener('click',function(){
-    sfx('click');
-    $('#kr-ovl').classList.add('hidden');
-  });
-  $('#kr-reset').addEventListener('click',function(){sfx('pop'); balls=[];});
-  var clearBtn=$('#kr-clear');
-  clearBtn.addEventListener('click',function(){
-    var now=Date.now();
-    if(now-confirmT<2500){
-      if(mode>=0){parts=parts.filter(function(p){return p.locked;});}
-      else{parts=[];}
-      balls=[]; confirmT=0;
-      clearBtn.textContent='💥 ぜんぶけす';
-      sfx('pop');
-    }else{
-      confirmT=now;
-      clearBtn.textContent='ほんとに?';
-      setTimeout(function(){clearBtn.textContent='💥 ぜんぶけす';},2500);
-    }
-  });
-
-  function spawnBall(x,y){
-    balls.push({x:x,y:Math.max(y,20),vx:0,vy:0,r:14,hue:HUES[(Math.random()*HUES.length)|0],spin:0,warpCd:0});
-    if(balls.length>8)balls.shift();
-    sfx('pop');
-  }
-  function hitPart(x,y){
-    for(var i=parts.length-1;i>=0;i--){
-      var p=parts[i],d=dims(p.t);
-      if(x>=p.x-4&&x<=p.x+d.w+4&&y>=p.y-4&&y<=p.y+d.h+4)return i;
-    }
-    return -1;
-  }
-  var snap=function(v){return Math.round(v/8)*8;};
-  // 近いパーツに ぴったり吸着 (高さの段差や すきまで ボールが止まらないように)
-  function magnetY(np){
-    var d=dims(np.t);
-    for(var i=0;i<parts.length;i++){
-      var o=parts[i];
-      if(o===np||o.t==='star'||o.t==='warp')continue;
-      if(Math.abs(np.y-o.y)<=14){
-        np.y=o.y;
-        var od=dims(o.t);
-        if(Math.abs((np.x+d.w)-o.x)<=16)np.x=o.x-d.w;       // 右はしを 相手の左はしへ
-        else if(Math.abs((o.x+od.w)-np.x)<=16)np.x=o.x+od.w; // 左はしを 相手の右はしへ
-        return;
-      }
-    }
-  }
-
-  cv.addEventListener('pointerdown',function(e){
-    if(drag&&Date.now()-(drag.tm||0)>1500){restore(drag.before);drag=null;} // 取り残された移動も元の配置へ戻す
-    if(drag)return;
-    var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-    var i=hitPart(x,y);
-    if(i>=0&&parts[i].locked){
-      if(tool==='erase'){sfx('no'); return;} // 固定パーツは消せない
-      i=-1; // 固定パーツの上は「なにもない」あつかい
-    }
-    if(tool==='erase'){
-      if(i>=0){parts.splice(i,1); sfx('pop');}
-      return;
-    }
-    if(i>=0){
-      var p=parts[i];
-      drag={p:p,dx:x-p.x,dy:y-p.y,pid:e.pointerId,tm:Date.now()};
-      return;
-    }
-    if(tool==='ball'){
-      // ステージでは きまったスタートちてんから
-      if(mode>=0&&spawnPt)spawnBall(spawnPt.x+(Math.random()*10-5),spawnPt.y);
-      else spawnBall(x,Math.min(y,H-40));
-      return;
-    }
-    var d=dims(tool);
-    var np={t:tool,x:snap(clamp(x-d.w/2,0,W-d.w)),y:snap(clamp(y-d.h/2,0,FLOOR-d.h))};
-    magnetY(np);
-    parts.push(np);
-    drag={p:np,dx:x-np.x,dy:y-np.y,pid:e.pointerId,tm:Date.now()};
-    sfx('click');
-  });
-  window.addEventListener('pointermove',function(e){
-    if(cur!=='koro'||!drag||e.pointerId!==drag.pid)return;
-    var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-    var d=dims(drag.p.t);
-    drag.tm=Date.now();
-    drag.p.x=snap(clamp(x-drag.dx,-d.w/2,W-d.w/2));
-    drag.p.y=snap(clamp(y-drag.dy,0,FLOOR-d.h+6));
-    magnetY(drag.p);
-  });
-  function endDrag(e){
-    if(cur!=='koro'||!drag||e.pointerId!==drag.pid)return;
-    drag=null;
-  }
-  window.addEventListener('pointerup',endDrag);
-  window.addEventListener('pointercancel',endDrag);
-
-  /* --- physics --- */
-  function colBox(b,x,y,w,h,rest,fric,tr,belt){
-    var cx=clamp(b.x,x,x+w),cy=clamp(b.y,y,y+h);
-    var dx=b.x-cx,dy=b.y-cy,d2=dx*dx+dy*dy;
-    if(d2>b.r*b.r)return;
-    var nx,ny,depth;
-    if(d2>0.0001){
-      var d=Math.sqrt(d2); nx=dx/d; ny=dy/d; depth=b.r-d;
-    }else{
-      var l=b.x-x,rt=x+w-b.x,tp=b.y-y,bt=y+h-b.y,m=Math.min(l,rt,tp,bt);
-      if(m===tp){nx=0;ny=-1;depth=tp+b.r;}
-      else if(m===bt){nx=0;ny=1;depth=bt+b.r;}
-      else if(m===l){nx=-1;ny=0;depth=l+b.r;}
-      else{nx=1;ny=0;depth=rt+b.r;}
-    }
-    b.x+=nx*depth; b.y+=ny*depth;
-    if(belt&&ny<-0.5){b.vx=b.vx*0.9+belt*300*0.1;} // ベルトが よこに はこぶ
-    var vn=b.vx*nx+b.vy*ny;
-    if(vn<0){
-      if(tr&&ny<-0.6){
-        b.vy=-Math.max(Math.abs(b.vy)*1.12,540);
-        b.vx+=(Math.random()-0.5)*40;
-        sfxThrottle('boing');
-        return;
-      }
-      var tx=-ny,ty=nx;
-      var vt=(b.vx*tx+b.vy*ty)*fric;
-      var vn2=-vn*rest;
-      b.vx=vn2*nx+vt*tx; b.vy=vn2*ny+vt*ty;
-      if(vn<-280)sfxThrottle('tak');
-    }
-  }
-  function colSeg(b,x1,y1,x2,y2,rest,fric){
-    var ex=x2-x1,ey=y2-y1,L2=ex*ex+ey*ey;
-    if(!L2)return;
-    var t=clamp(((b.x-x1)*ex+(b.y-y1)*ey)/L2,0,1);
-    var cx=x1+ex*t,cy=y1+ey*t;
-    var dx=b.x-cx,dy=b.y-cy,d2=dx*dx+dy*dy;
-    if(d2>b.r*b.r||d2<0.0001)return;
-    var d=Math.sqrt(d2),nx=dx/d,ny=dy/d,depth=b.r-d;
-    b.x+=nx*depth; b.y+=ny*depth;
-    var vn=b.vx*nx+b.vy*ny;
-    if(vn<0){
-      var tx=-ny,ty=nx;
-      var vt=(b.vx*tx+b.vy*ty)*fric;
-      var vn2=-vn*rest;
-      b.vx=vn2*nx+vt*tx; b.vy=vn2*ny+vt*ty;
-      if(vn<-280)sfxThrottle('tak');
-    }
-  }
-  function collidePart(b,p){
-    var d=dims(p.t);
-    if(p.t==='block'){colBox(b,p.x,p.y,d.w,d.h,0.3,0.997,false);}
-    else if(p.t==='plank'){colBox(b,p.x,p.y,d.w,d.h,0.25,0.997,false);}
-    else if(p.t==='tramp'){colBox(b,p.x,p.y,d.w,d.h,0.3,0.997,true);}
-    else if(p.t==='beltR'){colBox(b,p.x,p.y,d.w,d.h,0.2,0.997,false,1);}
-    else if(p.t==='beltL'){colBox(b,p.x,p.y,d.w,d.h,0.2,0.997,false,-1);}
-    else if(p.t==='fan'){colBox(b,p.x,p.y,d.w,d.h,0.3,0.99,false);}
-    else if(p.t==='goal'){
-      colBox(b,p.x,p.y,9,d.h,0.2,0.99,false);
-      colBox(b,p.x+d.w-9,p.y,9,d.h,0.2,0.99,false);
-      colBox(b,p.x,p.y+d.h-8,d.w,8,0.1,0.9,false);
-    }
-    else if(p.t==='rampL'){
-      colSeg(b,p.x,p.y,p.x+d.w,p.y+d.h,0.15,0.998);
-      colSeg(b,p.x,p.y,p.x,p.y+d.h,0.2,0.99);
-      colSeg(b,p.x,p.y+d.h,p.x+d.w,p.y+d.h,0.2,0.99);
-    }
-    else if(p.t==='rampR'){
-      colSeg(b,p.x,p.y+d.h,p.x+d.w,p.y,0.15,0.998);
-      colSeg(b,p.x+d.w,p.y,p.x+d.w,p.y+d.h,0.2,0.99);
-      colSeg(b,p.x,p.y+d.h,p.x+d.w,p.y+d.h,0.2,0.99);
-    }
-  }
-  function step(dt){
-    var i,j;
-    for(i=0;i<balls.length;i++){
-      var b=balls[i];
-      b.vy+=1700*dt;
-      b.x+=b.vx*dt; b.y+=b.vy*dt;
-      b.spin+=(b.vx/b.r)*dt;
-      if(b.x<b.r){b.x=b.r; b.vx=Math.abs(b.vx)*0.5;}
-      if(b.x>W-b.r){b.x=W-b.r; b.vx=-Math.abs(b.vx)*0.5;}
-      if(b.y>FLOOR-b.r){
-        b.y=FLOOR-b.r;
-        if(b.vy>0)b.vy=-b.vy*0.42;
-        b.vx*=0.994;
-        if(Math.abs(b.vy)<45)b.vy=0;
-      }
-      for(j=0;j<parts.length;j++)collidePart(b,parts[j]);
-      // ファンの かぜ (上むきエレベーター)
-      for(j=0;j<parts.length;j++){
-        var fp=parts[j];
-        if(fp.t!=='fan')continue;
-        var fd=dims('fan');
-        if(b.x>fp.x-6&&b.x<fp.x+fd.w+6){
-          var dyF=fp.y-b.y;
-          if(dyF>0&&dyF<320){
-            b.vy-=2600*dt;
-            if(b.vy<-760)b.vy=-760;
-          }
-        }
-      }
-      // ワープ (2こで1くみ、おいたじゅん)
-      if(b.warpCd>0)b.warpCd-=dt;
-      if(b.warpCd<=0){
-        var warps=[];
-        for(j=0;j<parts.length;j++)if(parts[j].t==='warp')warps.push(parts[j]);
-        for(j=0;j+1<warps.length;j+=2){
-          var wa=warps[j],wb=warps[j+1];
-          var ax=wa.x+23,ay=wa.y+23,bx2=wb.x+23,by2=wb.y+23;
-          var da=(b.x-ax)*(b.x-ax)+(b.y-ay)*(b.y-ay);
-          var db=(b.x-bx2)*(b.x-bx2)+(b.y-by2)*(b.y-by2);
-          if(da<28*28){b.x=bx2;b.y=by2;b.warpCd=0.7;sfxThrottle('boing');break;}
-          if(db<28*28){b.x=ax;b.y=ay;b.warpCd=0.7;sfxThrottle('boing');break;}
-        }
-      }
-    }
-    for(i=0;i<balls.length;i++)for(j=i+1;j<balls.length;j++){
-      var a=balls[i],c=balls[j];
-      var dx=c.x-a.x,dy=c.y-a.y,d2=dx*dx+dy*dy,min=a.r+c.r;
-      if(d2<min*min&&d2>0.0001){
-        var d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=(min-d)/2;
-        a.x-=nx*ov; a.y-=ny*ov; c.x+=nx*ov; c.y+=ny*ov;
-        var rel=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;
-        if(rel>0){
-          var im=rel*0.9;
-          a.vx-=im*nx; a.vy-=im*ny; c.vx+=im*nx; c.vy+=im*ny;
-        }
-      }
-    }
-    // goals & stars
-    var got=false;
-    for(j=0;j<parts.length;j++){
-      var p=parts[j];
-      if(p.t==='goal'){
-        var g=dims('goal');
-        for(i=0;i<balls.length;i++){
-          var bb=balls[i];
-          if(bb.x>p.x+13&&bb.x<p.x+g.w-13&&bb.y>p.y+16&&bb.y<p.y+g.h){
-            bb.dead=true; got=true; stars++;
-            $('#kr-stars').textContent='⭐ '+stars;
-            var r=cv.getBoundingClientRect();
-            CONF.burst(r.left+bb.x,r.top+p.y,55);
-          }
-        }
-      }else if(p.t==='star'){
-        var sx=p.x+26,sy=p.y+26;
-        for(i=0;i<balls.length;i++){
-          var b3=balls[i];
-          var ddx=b3.x-sx,ddy=b3.y-sy;
-          if(ddx*ddx+ddy*ddy<42*42){
-            b3.dead=true; got=true; stars++;
-            $('#kr-stars').textContent='⭐ '+stars;
-            var r2=cv.getBoundingClientRect();
-            CONF.burst(r2.left+sx,r2.top+sy,55);
-          }
-        }
-      }
-    }
-    if(got){
-      sfx('yay');
-      if(mode>=0){
-        if(!cleared[mode]){PLAY_STARS.earn('koro','stage:'+mode,1);cleared[mode]=true;saveCleared();}
-        updateChips();
-        $('#kr-ovl-txt').textContent='ステージ'+STAGES[mode].name+' クリア! 🎉';
-        $('#kr-next').textContent=(mode<STAGES.length-1)?'つぎの ステージ ▶':'🛠 フリーで あそぶ';
-        $('#kr-ovl').classList.remove('hidden');
-      }
-    }
-    balls=balls.filter(function(b2){return !b2.dead;});
-  }
-  var acc=0;
-  function tick(dt){
-    if(PlayLevel.paused())return;
-    acc+=dt*[.62,1,1.28][PlayLevel.value('koro')+1];
-    var st=1/120,n=0;
-    while(acc>st&&n<6){step(st); acc-=st; n++;}
-    draw();
-  }
-  function drawPart(p){
-    var d=dims(p.t);
-    if(p.t==='block'){
-      ctx.fillStyle='#ffb74d'; rr(ctx,p.x,p.y,d.w,d.h,8); ctx.fill();
-      ctx.strokeStyle='#ef8f00'; ctx.lineWidth=3; rr(ctx,p.x,p.y,d.w,d.h,8); ctx.stroke();
-      ctx.strokeStyle='rgba(239,143,0,.5)'; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.moveTo(p.x+6,p.y+d.h/2); ctx.lineTo(p.x+d.w-6,p.y+d.h/2); ctx.stroke();
-    }else if(p.t==='plank'){
-      ctx.fillStyle='#a1887f'; rr(ctx,p.x,p.y,d.w,d.h,6); ctx.fill();
-      ctx.strokeStyle='#6d4c41'; ctx.lineWidth=2; rr(ctx,p.x,p.y,d.w,d.h,6); ctx.stroke();
-    }else if(p.t==='tramp'){
-      ctx.fillStyle='#f48fb1'; rr(ctx,p.x,p.y,d.w,d.h,10); ctx.fill();
-      ctx.strokeStyle='#c2185b'; ctx.lineWidth=2;
-      for(var i=1;i<5;i++){
-        ctx.beginPath(); ctx.moveTo(p.x+i*d.w/5,p.y+4); ctx.lineTo(p.x+i*d.w/5,p.y+d.h-4); ctx.stroke();
-      }
-    }else if(p.t==='beltR'||p.t==='beltL'){
-      var dir=(p.t==='beltR')?1:-1;
-      ctx.fillStyle='#546e7a'; rr(ctx,p.x,p.y,d.w,d.h,10); ctx.fill();
-      ctx.strokeStyle='#cfd8dc'; ctx.lineWidth=2.5;
-      var off=((Date.now()/40)%22)*dir;
-      for(var bx3=14;bx3<d.w-8;bx3+=22){
-        var ax2=p.x+((bx3+off)%(d.w-16)+(d.w-16))%(d.w-16)+8;
-        ctx.beginPath();
-        ctx.moveTo(ax2-4*dir,p.y+4); ctx.lineTo(ax2+4*dir,p.y+d.h/2); ctx.lineTo(ax2-4*dir,p.y+d.h-4);
-        ctx.stroke();
-      }
-    }else if(p.t==='fan'){
-      ctx.fillStyle='#4dd0e1'; rr(ctx,p.x,p.y,d.w,d.h,8); ctx.fill();
-      ctx.strokeStyle='#00838f'; ctx.lineWidth=2; rr(ctx,p.x,p.y,d.w,d.h,8); ctx.stroke();
-      var ph=(Date.now()/300)%1;
-      ctx.strokeStyle='rgba(77,208,225,'+(0.6-ph*0.4)+')'; ctx.lineWidth=3;
-      for(var wl=0;wl<3;wl++){
-        var wx=p.x+16+wl*26;
-        var wy=p.y-8-ph*40;
-        ctx.beginPath();
-        ctx.moveTo(wx,wy); ctx.quadraticCurveTo(wx+7,wy-16,wx,wy-32); ctx.quadraticCurveTo(wx-7,wy-48,wx,wy-64);
-        ctx.stroke();
-      }
-    }else if(p.t==='warp'){
-      var wi=0,cnt2=0;
-      for(var pi=0;pi<parts.length;pi++){
-        if(parts[pi].t==='warp'){if(parts[pi]===p)wi=cnt2; cnt2++;}
-      }
-      var hues=[280,190,30,120];
-      var hu=hues[Math.floor(wi/2)%4];
-      ctx.strokeStyle='hsl('+hu+',70%,55%)'; ctx.lineWidth=4;
-      ctx.beginPath(); ctx.arc(p.x+23,p.y+23,20,0,6.29); ctx.stroke();
-      ctx.save();
-      ctx.translate(p.x+23,p.y+23);
-      ctx.rotate((Date.now()/400)%6.29);
-      ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText('🌀',0,1);
-      ctx.restore();
-    }else if(p.t==='goal'){
-      ctx.fillStyle='#ffd54f';
-      ctx.fillRect(p.x,p.y,9,d.h);
-      ctx.fillRect(p.x+d.w-9,p.y,9,d.h);
-      ctx.fillRect(p.x,p.y+d.h-8,d.w,8);
-      ctx.strokeStyle='#f9a825'; ctx.lineWidth=2;
-      ctx.strokeRect(p.x,p.y,d.w,d.h);
-      ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText('⭐',p.x+d.w/2,p.y-14);
-    }else if(p.t==='star'){
-      ctx.font='46px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText('⭐',p.x+26,p.y+28);
-    }else{
-      ctx.fillStyle='#81c784'; ctx.strokeStyle='#388e3c'; ctx.lineWidth=3;
-      ctx.beginPath();
-      if(p.t==='rampL'){
-        ctx.moveTo(p.x,p.y); ctx.lineTo(p.x+d.w,p.y+d.h); ctx.lineTo(p.x,p.y+d.h);
-      }else{
-        ctx.moveTo(p.x+d.w,p.y); ctx.lineTo(p.x+d.w,p.y+d.h); ctx.lineTo(p.x,p.y+d.h);
-      }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-  }
-  function draw(){
-    if(!W)return;
-    ctx.clearRect(0,0,W,H);
-    var sky=ctx.createLinearGradient(0,0,0,H);
-    sky.addColorStop(0,'#dff7ff');sky.addColorStop(.62,'#f2fbff');sky.addColorStop(1,'#fff8df');
-    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.globalAlpha=.42;ctx.fillStyle='#fff';
-    [[.12,.19,72],[.44,.12,55],[.78,.23,82]].forEach(function(c){
-      var cx=W*c[0],cy=H*c[1],r=c[2];
-      ctx.beginPath();ctx.arc(cx-r*.35,cy,r*.34,0,6.29);ctx.arc(cx,cy-r*.12,r*.46,0,6.29);ctx.arc(cx+r*.42,cy,r*.3,0,6.29);ctx.fill();
-    });ctx.restore();
-    var ground=ctx.createLinearGradient(0,FLOOR,0,H);
-    ground.addColorStop(0,'#9bdd9a');ground.addColorStop(1,'#69bd88');
-    ctx.fillStyle=ground;ctx.fillRect(0,FLOOR,W,H-FLOOR);
-    ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(0,FLOOR,W,3);
-    for(var j=0;j<parts.length;j++){
-      drawPart(parts[j]);
-      if(parts[j].locked&&parts[j].t!=='star'){
-        ctx.font='11px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='top';
-        ctx.fillText('🔒',parts[j].x+2,parts[j].y+2);
-      }
-    }
-    for(var i=0;i<balls.length;i++){
-      var b=balls[i];
-      ctx.save();
-      ctx.translate(b.x,b.y); ctx.rotate(b.spin);
-      ctx.fillStyle='hsl('+b.hue+',80%,62%)';ctx.beginPath();ctx.arc(0,0,b.r,0,6.29);ctx.fill();
-      ctx.strokeStyle='rgba(72,76,120,.38)';ctx.lineWidth=Math.max(2,b.r*.13);
-      ctx.beginPath();ctx.arc(0,0,b.r*.82,-1.1,1.1);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(-b.r*.86,-b.r*.2);ctx.quadraticCurveTo(0,b.r*.25,b.r*.86,-b.r*.2);ctx.stroke();
-      ctx.fillStyle='rgba(255,255,255,.72)';ctx.beginPath();ctx.arc(-b.r*.28,-b.r*.34,Math.max(3,b.r*.18),0,6.29);ctx.fill();
-      ctx.restore();
-    }
-    // ステージのスタートちてん
-    if(mode>=0&&spawnPt){
-      ctx.setLineDash([5,5]);
-      ctx.strokeStyle='#78909c'; ctx.lineWidth=2.5;
-      ctx.beginPath(); ctx.arc(spawnPt.x,spawnPt.y,17,0,6.29); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle='#78909c';
-      ctx.font='bold 12px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='top';
-      ctx.fillText('スタート',spawnPt.x,spawnPt.y+22);
-    }
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    if(mode>=0){
-      var hw=Math.min(W-28,760),hh=balls.length?43:64,hx=(W-hw)/2;
-      ctx.save();ctx.shadowColor='rgba(72,82,118,.18)';ctx.shadowBlur=12;ctx.shadowOffsetY=5;
-      ctx.fillStyle='rgba(255,255,255,.9)';rr(ctx,hx,9,hw,hh,20);ctx.fill();ctx.restore();
-      ctx.fillStyle='#62557c';ctx.font='900 16px sans-serif';
-      ctx.fillText('ステージ'+STAGES[mode].name+'　'+STAGES[mode].hint,W/2,26);
-      if(!balls.length){ctx.fillStyle='#2e91a7';ctx.font='900 13px sans-serif';ctx.fillText('✨ すきなところを タップ → スタートから ボールがでるよ!',W/2,48);}
-    }else if(!balls.length){
-      ctx.save();ctx.fillStyle='rgba(255,255,255,.9)';rr(ctx,W/2-220,10,440,38,19);ctx.fill();ctx.restore();
-      ctx.fillStyle='#62557c';ctx.font='900 15px sans-serif';ctx.fillText('✨ うえのほうを タップすると ボールがでるよ!',W/2,29);
-    }
-  }
-  return {resize:resize,tick:tick,
-    dbg:function(){return {balls:balls,parts:parts,mode:mode,W:W,H:H,FLOOR:FLOOR};}};
-})();
+var KR=createKoro();
 
 /* ================= さくひん保存 (IndexedDB / 端末内) ================= */
 var ARTSAVE=(function(){
@@ -6028,7 +5330,7 @@ var GP=(function(){
 
 /* ================= boot ================= */
 hooks.kazu={enter:KZ.enter,leave:KZ.leave};
-hooks.koro={enter:KR.resize};
+hooks.koro={enter:KR.resize,leave:KR.leave};
 hooks.oekaki={enter:OE.resize,leave:OE.leave};
 hooks.coloring={enter:COLORING.enter};
 hooks.draw3d={enter:DRAW3D.enter,leave:DRAW3D.leave};

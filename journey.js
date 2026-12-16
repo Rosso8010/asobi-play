@@ -828,7 +828,7 @@ if(typeof window!=="undefined")window.PlayLevel=(()=>{
     const letters=['hiragana','katakana','kanji','abc'].includes(id);
     if(!letters&&id!=='kazu'&&id!=='koro')return;
     const selector=letters?'[id$="-tab-game"],[id$="-tab-trace"],[id$="-prev"],.mode-help':
-      id==='koro'?'#kr-clear,.mode-help':'#kz-clear,#kz-pack,.mode-help';
+      id==='koro'?'#kr-reset,#kr-fresh,#kr-clear,.mode-help':'#kz-clear,#kz-pack,.mode-help';
     const items=Array.from(bar.querySelectorAll(selector));
     items.forEach(b=>b.classList.add('more-action'));
     bar.classList.add('tidy-tools');
