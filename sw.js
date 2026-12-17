@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v139-garden-20261217' + self.registration.scope;
+var CACHE = 'asobi-v140-crank-20261217' + self.registration.scope;
 var ASSETS = [
   './garden-toys.webp','./garden.js','./garden.css','./trail-lands.webp','./kana-son.mp4',
   './playroom.css','./playroom.js','./play-toys.webp','./music-toys.webp','./kana-pair.mp4','./words-one.webp','./words-two.webp',
@@ -30,7 +30,7 @@ var ASSETS = [
   './museum.css',
   './museum-room.webp',
   './museum-skeleton.webp',
-  './museum-machines.webp','./museum-machines-kanji-zodiac.webp',
+  './capsule.js',
   './museum-planets.webp',
   './museum-fossils.webp',
   './quest.css',

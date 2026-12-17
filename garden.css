@@ -60,8 +60,6 @@ button.garden-help,.song-fold,.trace-extra,.sketch-guide{border:2px solid white;
  #scr-piano .song-fold:not([hidden]){display:block;z-index:3}
  #scr-piano .song-opening:not(:empty){display:block;z-index:2;font-weight:bold;font-size:clamp(18px,3.1vw,27px);padding:6px 14px;color:#fff8bb;text-shadow:0 2px 1px #432345;background:#231539cf;border-radius:18px}
 }
-#shop-body .gacha-stage{position:relative}
-#shop-body .free-preview{position:absolute;bottom:32%;left:calc(100% + 10px);white-space:nowrap;z-index:5;border:4px solid #fff9db;border-radius:24px;background:linear-gradient(#fff29a,#ffbe3e);color:#593016;box-shadow:0 4px 0 #94632e,0 6px 9px #201f2985;padding:12px 18px;font-size:20px;font-weight:900}
 #collection-body .next-sample{display:flex;align-items:center;gap:8px}
 #collection-body .next-sample .exhibit-art{width:34px;height:34px}
 #collection-body .collection-map path[fill="#ffd271"]{cursor:pointer}
@@ -72,12 +70,8 @@ body.calm .sample-pad.show-hold:first-child:after,body.calm .join-blocks{animati
 .play-dialog .picture-sum{gap:1px}
 .play-dialog:has(.picture-sum){max-height:95vh;overflow:auto}
 .play-dialog:has(.picture-sum) p{position:sticky;bottom:0;background:#fffaf0;font-size:20px}
-@media(max-width:780px){
- #shop-body .gacha-stage .free-preview{left:auto;right:-45%;font-size:16px;padding:10px}
-}
-@media(max-width:680px){
- #shop-body .gacha-stage .free-preview{left:auto;right:-5px;bottom:1%;font-size:15px;padding:8px}
-}
+
+
 #scr-piano .pn-console:before{display:none}
 #scr-katakana .kj-map-head{flex-wrap:wrap}
 #scr-katakana .kj-map-close{order:5}
@@ -90,7 +84,6 @@ body.calm .sample-pad.show-hold:first-child:after,body.calm .join-blocks{animati
 #scr-sampler .sample-pad.loaded span:before{display:none}
 #scr-sampler button.sample-pad .sample-wave{display:block;position:static;flex:none;height:24%;margin-top:5%}
 #scr-sampler .sample-pad.show-hold:first-child:after{left:50%;margin-left:-43px;width:86px;bottom:8%}
-#shop-body .gacha-stage.spinning .free-preview{display:none}
 .garden-scene .garden-word{display:inline-block}
 #scr-journey .journey-studio .garden-land{background-size:400% 500%}
 #scr-journey .garden-scene:before{background-size:400% 500%}

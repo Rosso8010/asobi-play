@@ -14,15 +14,15 @@
    if(item.icon)p.appendChild(el('span','zodiac-icon',item.icon));
    p.appendChild(el('strong','',item.name));
  }else{var cols=series==='planet'?4:3,rows=2;p.style.backgroundImage='url(museum-'+(series==='planet'?'planets':'fossils')+'.webp)';p.style.backgroundSize=cols*100+'% '+rows*100+'%';p.style.backgroundPosition=(item.index%cols)/(cols-1)*100+'% '+Math.floor(item.index/cols)*100+'%';}p.setAttribute('role','img');p.setAttribute('aria-label',item.name);return p;}
- function tabs(container,fn){var nav=el('nav','museum-tabs');nav.setAttribute('aria-label','展示の種類');Object.keys(themes).forEach(function(key){var b=button(themes[key].icon+' '+themes[key].name.replace('ガチャ',container.id==='collection-body'?'展示':'ガチャ'),function(){selected=key;fn();});b.dataset.series=key;b.setAttribute('aria-pressed',selected===key?'true':'false');nav.appendChild(b);});var next=el('span','gacha-coming-soon','＋ 新しい台は準備中');nav.appendChild(next);container.appendChild(nav);}
+ function tabs(container,fn){var nav=el('nav','museum-tabs');nav.setAttribute('aria-label','展示の種類');Object.keys(themes).forEach(function(key){var b=button(themes[key].icon+' '+themes[key].name.replace('ガチャ',container.id==='collection-body'?'展示':'ガチャ'),function(){selected=key;fn();});b.dataset.series=key;b.setAttribute('aria-pressed',selected===key?'true':'false');nav.appendChild(b);});var next=el('span','gacha-coming-soon','＋ 新しい台は準備中');if(container.id!=='shop-body')nav.appendChild(next);container.appendChild(nav);}
  function itemFor(id){var series=id.indexOf('jp-')===0?'japan':id.split('-')[0];return {series:series,item:list(series).find(function(i){return i.id===id;})};}
  function animated(){return !PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches;}
- function burst(host,opening,rare){
+ function burst(host,rare){
    if(!animated()||!host.animate)return;
    var sky=el('div','gacha-particles');sky.setAttribute('aria-hidden','true');host.appendChild(sky);
-   for(let i=0;i<(opening?16:28);i++){
+   for(let i=0;i<28;i++){
      let piece=el('i','',i%4===0?'✦':'');sky.appendChild(piece);
-     let angle=i*2.4, speed=(opening?85:135)+(i%6)*14;
+     let angle=i*2.4, speed=135+(i%6)*14;
      let vx=Math.sin(angle)*speed,vy=-Math.abs(Math.cos(angle))*speed-45;
      piece.style.color=rare?['#ffcf3a','#fffbd5'][i%2]:['#fff199','#ff8388','#59d9ce','#ffcd4c','#b396ff'][i%5];
      if(i%4)piece.style.background='currentColor';
@@ -31,36 +31,11 @@
        let t=j/12;
        frames.push({transform:'translate('+vx*t+'px,'+(vy*t+210*t*t)+'px) rotate('+(t*500+i*27)+'deg)',opacity:Math.min(1,4*(1-t))});
      }
-     piece.animate(frames,{duration:opening?630:1120,delay:i%4*25,fill:'both'});
+     piece.animate(frames,{duration:1120,delay:i%4*25,fill:'both'});
    }
    setTimeout(()=>sky.remove(),1300);
  }
- function tumble(stage){
-   if(!animated()){stage.classList.add('quiet-crank');return;}
-   const drum=el('div','gacha-drum');drum.setAttribute('aria-hidden','true');stage.appendChild(drum);
-   for(let i=0;i<8;i++){
-     const ball=el('i','');drum.appendChild(ball);
-     ball.style.setProperty('--cap',['#ff6480','#64d8f4','#f8c65c','#91df98','#b68cfa'][i%5]);
-     const frames=[];
-     for(let j=0;j<=36;j++){
-       let a=i*.786+j*.32,r=29+8*Math.sin(j+i*2);
-       frames.push({left:(50+r*Math.cos(a))+'%',top:(54+27*Math.sin(a)+6*Math.cos(i+j))+'%',transform:'translate(-50%,-50%) rotate('+(a*100)+'deg)'});
-     }
-     if(ball.animate)ball.animate(frames,{duration:1780,easing:'ease-in-out',fill:'both'});
-   }
-   setTimeout(()=>drum.remove(),1880);
- }
- function crack(stage,capsule){
-   if(!animated())return;
-   burst(stage,true,false);
-   for(const sign of [-1,1]){
-     const half=el('i','shell-piece');half.setAttribute('aria-hidden','true');stage.appendChild(half);
-     half.style.clipPath=sign<0?'inset(0 0 50% 0)':'inset(50% 0 0 0)';
-     if(half.animate)half.animate([{opacity:1,transform:'scale(1)'},{opacity:1,transform:'translate('+sign*28+'px,-65px) rotate('+sign*40+'deg)'},{opacity:0,transform:'translate('+sign*105+'px,'+(sign*72-30)+'px) rotate('+sign*120+'deg)'}],{duration:555,fill:'both'});
-   }
-   capsule.style.visibility='hidden';
- }
- function reveal(container,result){var info=itemFor(result.id);if(!info.item)return;var card=el('section','capsule-reveal');card.appendChild(el('span','discovery-kicker',info.item.rare?'✦ レア発見！ ✦':'あたらしい はっけん！'));card.appendChild(sprite(info.item,info.series));card.appendChild(el('h2','',info.item.name));if(info.item.reading)card.appendChild(el('p','',info.item.reading));card.appendChild(el('p','','ミュージアムに保存しました'));card.appendChild(button('展示を見に行く',function(){show('collection');},'museum-primary'));card.appendChild(button('台にもどる',shop));container.replaceChildren(card);container.scrollTop=0;if(!animated())card.classList.add('quiet-crank');burst(card,false,info.item.rare);}
+ function reveal(container,result){var info=itemFor(result.id);if(!info.item)return;var card=el('section','capsule-reveal');card.appendChild(el('span','discovery-kicker',info.item.rare?'✦ レア発見！ ✦':'あたらしい はっけん！'));card.appendChild(sprite(info.item,info.series));card.appendChild(el('h2','',info.item.name));if(info.item.reading)card.appendChild(el('p','',info.item.reading));card.appendChild(el('p','','ミュージアムに保存しました'));card.appendChild(button('展示を見に行く',function(){show('collection');},'museum-primary'));card.appendChild(button('台にもどる',shop));container.replaceChildren(card);container.scrollTop=0;if(!animated())card.classList.add('quiet-crank');burst(card,info.item.rare);}
  function preview(parent,series,target,trySpin){
    const pane=el('dialog','look-pair'),status=el('strong','','みほん　・　おなじ かたちは どれ？');
    const example=sprite(target,series),row=el('div','look-picks');
@@ -82,27 +57,106 @@
    if(trySpin&&animated())example.animate([{transform:'scale(.2) rotate(-25deg)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:560});
    parent.append(pane);pane.onclose=()=>pane.remove();pane.showModal();
  }
- function shop(){StudioSound.preload(['roll','open']);clearTimeout(priceTimer);var b=document.getElementById('shop-body');b.innerHTML='';b.classList.add('gacha-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}var price=C.capsuleCost(s);b.appendChild(el('h1','','はっけん ガチャポン'));const wallet=el('div','star-pouch');
- wallet.append(el('i','plush music'),el('b','gacha-wallet','ほしの ふくろ ★'+s.stars+'　／　１かい ★'+price));
- if(s.stars<price){
-   wallet.append(el('strong','','あと ★'+(price-s.stars)),button('冒険へ　１章 ★５',()=>show('journey')),button('いろまぜへ　初回 ★２',()=>show('mix')));
+ let machine=null;
+ function leaveShop(){
+   clearTimeout(priceTimer);
+   if(machine)machine.stop();
+   machine=null;
+   StudioSound.leave();
+   document.querySelector('#shop-body .look-pair[open]')?.close();
  }
-
- b.append(wallet,el('small','gacha-policy','つぎは ★'+(price+5)+'　よる０じに ★20 にもどるよ'));tabs(b,shop);var stage=el('div','gacha-stage theme-'+selected),machine=el('div','gacha-machine');if(themes[selected].index!==undefined)machine.style.backgroundPosition=themes[selected].index*50+'% 50%';
- else{machine.classList.add('gacha-extra-machine');machine.style.backgroundPosition=(selected==='kanji'?'0%':'100%')+' 50%';}stage.appendChild(machine);var handle=button('↻',turn,'gacha-handle');handle.setAttribute('aria-label','ハンドルを回す');stage.appendChild(handle);b.appendChild(stage);
-  if(s.stars<price||!s.owned.length){
-    stage.append(button('★０　おためし',()=>preview(b,selected,list(selected)[selected==='planet'?5:0],true),'free-preview'));
-  }
-  var items=list(selected),count=items.filter(function(i){return owned(s,i.id);}).length,complete=count===items.length;var text=el('p','gacha-status',themes[selected].name+'　'+count+' / '+items.length+' 発見');text.setAttribute('role','status');b.appendChild(text);b.appendChild(el('small','gacha-policy','未入手のものから１つ。重複なし・現金は使いません。'+(selected==='kanji'?'「楽」は未入手で通常の字が残っている間は2%。最後の１字なら確定。':'')+''));var spin=button(complete?'この台はコンプリート！':'★'+price+'でハンドルを回す',turn,'museum-primary gacha-spin');spin.disabled=complete||s.stars<price;handle.disabled=spin.disabled;b.appendChild(spin);b.appendChild(button('ミュージアムへ',function(){show('collection');}));if(s.lastCapsule)b.appendChild(button('前回のカプセルを見る',function(){reveal(b,s.lastCapsule);}));
-  b.appendChild(el('small','gacha-policy','全台共通で、回すたびに次は★5アップ。午前0時に★20へ戻ります。'));
-  var localBusy=false,midnight=new Date();
-  midnight.setHours(24,0,0,0);
-  priceTimer=setTimeout(function(){if(!localBusy&&cur==='shop'&&b.contains(stage))shop();},Math.max(0,midnight.getTime()-Date.now()));
-
-  function turn(){if(localBusy)return;localBusy=true;var result;try{if(C.capsuleCost(C.read(localStorage))!==price){shop();return;}result=C.capsule(localStorage,selected,'capsule:'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),undefined,price);}catch(e){localBusy=false;text.textContent=e.message;return;}
-   PLAY_STARS.refresh();b.querySelectorAll('button').forEach(function(btn){btn.disabled=true;});b.querySelectorAll('.gacha-wallet')[0].textContent='★ '+C.read(localStorage).stars;stage.classList.add('spinning');tumble(stage);StudioSound.sound('roll');text.textContent='カラカラ… カプセルが出てくるよ！';var capsule=button('✦',function(){capsule.disabled=true;stage.classList.add('capsule-opening');skip.disabled=true;crack(stage,capsule);StudioSound.sound('open');sfx('yay');setTimeout(function(){if(b.contains(stage)&&cur==='shop')reveal(b,result);},animated()?570:0);},'gacha-capsule');capsule.disabled=true;capsule.setAttribute('aria-label','カプセルを開ける');stage.appendChild(capsule);var done=false;function ready(){if(done)return;done=true;if(!document.body.contains(stage)||cur!=='shop')return;StudioSound.leave();stage.classList.remove('spinning');stage.classList.add('capsule-ready');sfx('drop');capsule.disabled=false;text.textContent='カプセルをタップして開けよう！';}
-   var skip=button('演出をスキップ',function(){ready();reveal(b,result);},'gacha-skip');stage.appendChild(skip);setTimeout(ready,animated()?1870:0);
-  }
+ function shop(){
+   leaveShop();StudioSound.preload(['roll','open']);
+   const b=document.getElementById('shop-body');
+   b.replaceChildren();b.scrollTop=0;b.classList.add('gacha-room');
+   let s;
+   try{s=C.read(localStorage)}catch(e){b.appendChild(el('p','',e.message));return}
+   const series=selected,items=list(series),price=C.capsuleCost(s);
+   const count=items.filter(i=>owned(s,i.id)).length,complete=count===items.length,canBuy=!complete&&s.stars>=price;
+   const header=el('div','crank-heading'),wallet=el('strong','gacha-wallet','★ '+s.stars);
+   const label=el('h1','','はっけん ガチャポン');
+   header.append(label,wallet);b.append(header);tabs(b,shop);
+   const scene=el('div','crank-scene'),stage=el('div','gacha-stage theme-'+series),panel=el('div','crank-panel');
+   const canvas=el('canvas','gacha-machine');
+   canvas.setAttribute('aria-hidden','true');
+   stage.append(canvas);scene.append(stage,panel);b.append(scene);
+   const player=machine=CapsuleArt.create(canvas,series);
+   const palette=CapsuleArt.themes[series];
+   b.style.setProperty('--accent',palette[2]);b.style.setProperty('--enamel',palette[0]);
+   const handle=button('',()=>turn(!canBuy),'gacha-handle');
+   handle.setAttribute('aria-label',canBuy?'★'+price+'で ハンドルを回す':'ハンドルを おためしで 回す');
+   stage.append(handle);
+   const title=el('h2','',themes[series].name),target=el('div','crank-title');
+   target.append(title,el('strong','',count+' / '+items.length));
+   const meter=el('div','crank-meter'),ink=el('div');ink.style.width=count/items.length*100+'%';meter.append(ink);
+   const text=el('p','gacha-status',complete?'ぜんぶ あつめたよ！':canBuy?'ハンドルを おしてね':'あと ★'+(price-s.stars)+' で まわせるよ');
+   text.setAttribute('role','status');
+   const spin=button(complete?'コンプリート！':'★'+price+'で まわす',()=>turn(false),'gacha-spin');
+   spin.disabled=!canBuy;
+   const free=button('★０　おためし',()=>turn(true),'free-preview');
+   const note=el('div','crank-copy','おためしでは 星も もちものも かわらないよ');
+   const controls=el('div','crank-controls');controls.append(spin,free,note);
+   if(!canBuy&&!complete){
+     const earn=el('div','crank-earn');
+     earn.append(button('冒険へ　１章 ★５',()=>show('journey')),button('いろまぜへ　初回 ★２',()=>show('mix')));
+     controls.append(earn);
+   }
+   panel.append(target,meter,text,controls);
+   const links=el('div','crank-links');
+   links.append(button('ミュージアムへ →',()=>show('collection')));
+   if(s.lastCapsule)links.append(button('前回のカプセルを見る',()=>{leaveShop();reveal(b,s.lastCapsule)}));
+   panel.append(links);
+   b.append(el('small','gacha-policy','まだ もっていないものが でるよ。まわすと つぎは ★'+(price+5)+'。よる０じに ★20 に もどるよ。'+(series==='kanji'?'「楽」は 通常の字が残っている間は２％、最後の１字なら確定。':'')));
+   let busy=false;
+   const midnight=new Date();midnight.setHours(24,0,0,0);
+   const alive=()=>machine===player&&cur==='shop'&&b.contains(stage);
+   priceTimer=setTimeout(()=>{if(!busy&&alive())shop()},Math.max(0,midnight-Date.now()));
+   function turn(trial){
+     if(busy||!alive()||(!trial&&!canBuy))return;
+     busy=true;
+     let result;
+     if(!trial){
+       try{
+         if(C.capsuleCost(C.read(localStorage))!==price){shop();return}
+         result=C.capsule(localStorage,series,'capsule:'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),undefined,price);
+       }catch(err){busy=false;text.textContent=err.message;return}
+       wallet.textContent='★ '+C.read(localStorage).stars;
+       PLAY_STARS.refresh();
+     }
+     b.querySelectorAll('button').forEach(btn=>btn.disabled=true);
+     panel.style.minHeight=panel.offsetHeight+'px';
+     canvas.classList.add('gacha-drum');
+     stage.classList.add('spinning');
+     text.textContent='カラカラ… どれが でるかな？';
+     const capsule=button('',open,'gacha-capsule');
+     capsule.setAttribute('aria-label','カプセルを開ける');capsule.disabled=true;capsule.hidden=true;
+     const skip=button('演出をスキップ',finish,'gacha-skip');
+     const guide=el('div','crank-guide',trial?'おためし　★０':'もうすぐ でるよ');
+     controls.replaceChildren(guide,skip);links.hidden=true;
+     stage.append(capsule);
+     if(animated())StudioSound.sound('roll');
+     player.roll(()=>{
+       if(!alive())return;
+       StudioSound.leave();sfx('drop');
+       stage.classList.remove('spinning');stage.classList.add('capsule-ready');
+       text.textContent='カプセルを おしてね！';
+       capsule.hidden=false;capsule.disabled=false;
+       guide.replaceChildren(button('あける！',open,'open-prize'));
+     });
+     function open(){
+       if(capsule.disabled||!alive())return;
+       capsule.disabled=true;skip.disabled=true;guide.textContent='✦　✦　✦';text.textContent='なにが でるかな？';
+       stage.classList.remove('capsule-ready');
+       StudioSound.sound('open');player.open(finish);
+     }
+     function finish(){
+       if(!alive())return;
+       player.stop();machine=null;clearTimeout(priceTimer);StudioSound.leave();sfx('yay');
+       if(trial){
+         shop();preview(b,series,items[series==='planet'?5:0],true);
+       }else reveal(b,result);
+     }
+   }
  }
  function collection(drawMap,playMap){var b=document.getElementById('collection-body');b.innerHTML='';b.classList.add('museum-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}b.appendChild(el('h1','','はっけん ミュージアム'));b.appendChild(el('p','museum-welcome','見つけたものが、自分だけの展示になる。'));tabs(b,function(){collection(drawMap,playMap);});var items=list(selected),found=items.filter(function(i){return owned(s,i.id);});b.appendChild(el('p','museum-count',found.length+' / '+items.length+' 展示品'));const sample=found[0]||items[selected==='planet'?5:0];
  const shelf=el('div','star-pouch');shelf.append(sprite(sample,selected),el('strong','',(found.length?'じぶんの てんじ':'きょうの みほん')+'　'+sample.name),
@@ -137,5 +191,5 @@
    const frame=el('div','rb-lens');frame.appendChild(target);container.appendChild(frame);
  }else container.appendChild(target);
  container.appendChild(el('p','',detail?'おおきく みたよ。おなじ ものは どれ？':'おなじ かたちは どれ？'));var choices=list(info.series).filter(function(i){return i.id!==id;}).sort(function(){return Math.random()-.5;}).slice(0,2);choices.push(info.item);choices.sort(function(){return Math.random()-.5;});var row=el('div','exhibit-challenge');container.appendChild(row);choices.forEach(function(item){var b=button('',function(){onChoose(item.id===id,item.name);},'exhibit-choice');b.dataset.correct=String(item.id===id);b.appendChild(sprite(item,info.series));b.appendChild(el('strong','',item.name));row.appendChild(b);});}
- window.MUSEUM={challenge:challenge,shop:shop,collection:collection,items:list,select:function(key){if(themes[key])selected=key;},sprite:sprite};
+ window.MUSEUM={leaveShop,challenge:challenge,shop:shop,collection:collection,items:list,select:function(key){if(themes[key])selected=key;},sprite:sprite};
 })();
