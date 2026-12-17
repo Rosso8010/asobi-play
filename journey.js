@@ -408,15 +408,15 @@
       reflect();
     }catch(_){q('p').textContent='絵を よみこめませんでした';}
   }
-  function treasureSound(id,notes){
+  function treasureSound(id,notes,volume=1){
     if(!PREF.sound)return;
     try{
       const c=ac(),now=c.currentTime;
       const tune=notes||[[12,16,19],[19,24,23],[5,12,17],[14,21,24],[12,17,21]][id%5];
       tune.forEach((k,i)=>{
         const f=130.8128*2**(k/12),start=now+.08+i*.21;
-        tone(f,0,.45,'triangle',.12,start);
-        tone(f*2,0,.32,'sine',.045,start);
+        tone(f,0,.45,'triangle',.12*volume,start);
+        tone(f*2,0,.32,'sine',.045*volume,start);
       });
     }catch(_){}
   }
@@ -443,7 +443,7 @@
       shown=true;
       scene.classList.add('revealed');
       if(custom)TravelArt.react(actor,'joy');
-      if(screen.classList.contains('active')&&(replay?host.closest('dialog[open]'):!screen.querySelector('dialog[open]')))treasureSound(id,accessories().notes);
+      if(screen.classList.contains('active')&&(replay?host.closest('dialog[open]'):!screen.querySelector('dialog[open]')))treasureSound(id,accessories().notes,!replay&&PREF.speech ? .25 :1);
     }
     function finish(){
       if(closed)return;
@@ -590,9 +590,8 @@
   function react(mood){
     TravelArt.react(find('.topbar .trip-hero'),mood);
   }
-  let retried=false,usedHelp=false;
   function start(i,v=0){
-    retried=false;usedHelp=false;
+    let retried=false,usedHelp=false;
     if(grade>=0&&date!==calendar()){map();return;}
     stop();finished=false;at=page*10+i;task=route[i];
     const {kind,seed}=task,r=rng(seed),key='trip-'+kind;
@@ -608,13 +607,17 @@
     find('.trail-total').insertAdjacentHTML('beforebegin',PlayLevel.button(key));
     react('watch');
     const box=find('.trail-question'),msg=text=>find('.trail-note').textContent=text;
+    // Keep attempts with this question, including a mixer resumed from the map.
+    const subject={keisan:'Math',abc:'Abc',hiragana:'Hira',katakana:'Kata',kanji:'Kanji',ear:'Ear',mix:'Mix'}[kind];
+    const praiseFor=normal=>retried?'yay'+subject+'Again':usedHelp?'yay'+subject+'Help':normal;
+    const onHint=text=>{usedHelp=true;react('idea');msg(text);};
     const addHints=list=>{
       const button=document.createElement('button');
       button.type='button';button.className='trail-coach';button.textContent='★ ヒント';
-      Coach.buttonStep(button,list,text=>{usedHelp=true;msg(text);});
+      Coach.buttonStep(button,list,onHint);
       box.appendChild(button);
     };
-    const choose=(q,cue,choices,answer,pronounce,lang='ja-JP')=>{
+    const choose=(q,cue,choices,answer,praise,pronounce,lang='ja-JP')=>{
       box.innerHTML='<h2>'+q+'</h2><div class="trail-cue">'+cue+'</div><div class="trail-answers">'+shuffle(choices,r).map((v,i)=>make('answer',v,'class="trial"')).join('')+'</div>'+(pronounce?make('hear','♪ きく'):'');
       if(pronounce){
         const play=()=>{
@@ -626,9 +629,9 @@
         if(kind!=='kanji'&&d>0)play();
       }
       box.querySelectorAll('.trial').forEach(b=>b.onclick=()=>{
-        if(b.textContent===String(answer))win();
+        if(b.textContent===String(answer))win(praiseFor(praise));
         else{
-          retried=true;b.disabled=true;react('think');sfx('pop');
+          retried=true;RushStudio.stop();b.disabled=true;react('think');sfx('pop');
           if(kind==='keisan')msg(Number(b.textContent)<answer?'もうすこし おおきい かずだよ':'もうすこし ちいさい かずだよ');
           else if(kind==='kanji')msg(tier<=1?'せんの かたちを くらべよう':'「きく」で よみかたを きいてみよう');
           else if(d===0)msg(kind==='abc'?'おてほんと かたちを くらべよう':'いちばん ひだりの もじを みよう');
@@ -643,8 +646,8 @@
       const n=[left+right,left-right,left*right][op],opts=new Set([n]);
       while(opts.size<(tier===0?2:3+d))opts.add(tier<=1?r(max+1)+1:Math.max(0,n+r(13)-6));
       const dots=tier<=1?'<div class="count-dots" aria-hidden="true">'+('●'.repeat(left))+' <span>'+('●'.repeat(right))+'</span></div>':'';
-      choose('こたえは いくつ？',dots+left+' '+['＋','−','×'][op]+' '+right+' ＝ ？',[...opts],n);
-      addHints(dots?Coach.lines('dots'):Coach.hints({a:left,b:right,m:['add','sub','mul'][op]}));
+      choose('こたえは いくつ？',dots+left+' '+['＋','−','×'][op]+' '+right+' ＝ ？',[...opts],n,dots?'yayDots':['yayAdd','yaySub','yayMul'][op]);
+      addHints(dots?ModeCoach.hints('dots'):Coach.hints({a:left,b:right,m:['add','sub','mul'][op]}));
       return;
     }
     if(kind==='ear'){
@@ -652,11 +655,23 @@
       const {pool,length:size,copy}=v<0?{...soundSpec,copy:true}:v>0?{...soundSpec,length:soundSpec.length+1,copy:false}:soundSpec;
       const seq=Array.from({length:size},()=>pool[r(pool.length)]);let n=0;
       box.classList.add('trail-ear');
-      box.innerHTML='<h2>'+(copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう')+'</h2><div class="trail-cue">'+icon('ear')+'</div><div class="pitch-tools">'+make('listen','♪ おとを きく','class="travel-go"')+make('aid','おてほん')+'</div>'+Atelier.keyboard(pool,false,'data-tone');
+      box.innerHTML='<h2>'+(copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう')+'</h2><div class="trail-cue">'+icon('ear')+'</div><div class="pitch-tools">'+make('listen','♪ おとを きく','class="travel-go"')+make('tips','★ きくコツ','class="trail-coach"')+make('aid','おてほん')+'</div>'+Atelier.keyboard(pool,false,'data-tone');
       const buttons=[...box.querySelectorAll('[data-tone]')];
       const key=k=>buttons.find(b=>+b.dataset.tone===k);
       const label=k=>key(k).dataset.syllable;
+      // Strategy hints never expose the sequence. The model remains an explicit choice.
+      const tips=find('[data-j=tips]');
+      let demonstrated=false;
+      function setTips(){
+        const group=copy?'follow':size===1?'oneTone':n?'continueTone':'melody';
+        const clues=ModeCoach.hints(group);
+        if(copy&&size===1)clues[1]=ModeCoach.hints('oneTone')[0];
+        tips.textContent='★ きくコツ';
+        Coach.buttonStep(tips,clues,onHint);
+      }
+      setTips();
       const reveal=()=>{
+        demonstrated=true;tips.disabled=false;
         react('idea');
         buttons.forEach(b=>{b.disabled=false;b.classList.toggle('sung',b===key(seq[n]));});
         msg(seq.slice(n).map(label).join(' → '));
@@ -664,7 +679,7 @@
       buttons.forEach(b=>b.disabled=true);
       find('[data-j=aid]').onclick=()=>{stop();reveal();};
       find('[data-j=listen]').onclick=async()=>{
-        stop();react('listen');const token=serial;
+        stop();react('listen');tips.disabled=true;const token=serial;
         buttons.forEach(b=>{b.disabled=true;b.classList.remove('sung');});
         try{
           const c=ac();await c.resume();if(token!==serial)return;
@@ -680,16 +695,20 @@
           msg('よく きいてね');
           setTimeout(()=>{
             if(token!==serial)return;
-            buttons.forEach(b=>b.disabled=false);
+            tips.disabled=false;buttons.forEach(b=>b.disabled=false);
             msg(copy&&(size>1||v<0)?seq.slice(n).map(label).join(' → '):copy?'ひかった けんばんを おしてね':n?(n+1)+'つめから おそう':size+'つの おとを おそう');
-          },size*630);
+          },size*630+60);
         }catch(_){if(token===serial)reveal();}
       };
       buttons.forEach(b=>b.onclick=()=>{
         const k=+b.dataset.tone;
-        if(k!==seq[n]){react('think');msg((size>1?(n+1)+'つめを ':'')+'もういちど きいてみよう');return;}
+        RushStudio.stop();
+        if(k!==seq[n]){retried=true;react('think');msg((size>1?(n+1)+'つめを ':'')+'もういちど きいてみよう');return;}
         b.classList.remove('sung');
-        if(++n===size){win();return;}
+        if(++n===size){
+          win(demonstrated?'yayCopy':praiseFor(size>1?'yayEcho':copy?'yayCopy':'yayEar'));return;
+        }
+        setTips();
         react('idea');msg(seq.slice(0,n).map(label).join(' → ')+'　つぎは？');
       });return;
     }
@@ -700,7 +719,14 @@
       body.className='atelier journey-studio';
       box.remove();find('.trail-note').remove();
       const host=document.createElement('div');host.className='trip-paint';body.append(host);
-      Atelier.journeyMix(host,{...mission,seed,win,react});return;
+      Atelier.journeyMix(host,{...mission,seed,
+        react(mood){
+          if(mood==='idea')usedHelp=true;
+          if(mood==='think')retried=true;
+          react(mood);
+        },
+        win(pct){return win(pct===100?'yayExact':praiseFor('yayMix'),pct+'%！',true);}
+      });return;
     }
     let list,correct,cue,ask,say;
     if(kind==='kanji'){
@@ -727,12 +753,26 @@
       ask=d===0?'はじめの もじは？':'きいて □に はいる もじを えらぼう';
     }
     if(v<0){ask='おなじ もじは？';cue=correct;}
-    choose(ask,cue,[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)],correct,say,kind==='abc'?'en-US':'ja-JP');
-    const group=v<0?'detail':kind==='kanji'?(tier<=1?'letter':'kanji'):
-      kind==='abc'?(d===2?'listen':'letter'):d===2?'second':'first';
-    addHints(Coach.lines(group));
+    let praise,clues;
+    if(kind==='kanji'){
+      const match=tier<=1;
+      praise=match?'yayShape':'yayRead';
+      clues=ModeCoach.hints(match?'shape':'kanjiRead');
+    }else if(kind==='abc'){
+      praise=['yayAbc','yayUpper','yayInitial'][d];
+      clues=ModeCoach.hints(['abcMatch','upper','initial'][d]);
+    }else{
+      const script=kind==='hiragana'?'hira':'kata';
+      praise=kind==='hiragana'?'yayHira':'yayKata';
+      clues=d===0?ModeCoach.hints(script):[
+        ...ModeCoach.hints(d===1?'firstSound':'secondSound'),...ModeCoach.hints(script+'Sound')
+      ];
+      if(v<0)clues=Coach.lines('detail');
+    }
+    choose(ask,cue,[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)],correct,praise,say,kind==='abc'?'en-US':'ja-JP');
+    addHints(clues);
   }
-  function win(detail='',hold=false){
+  function win(praise,detail='',hold=false){
     if(finished)return;finished=true;stop();
     if(grade>=0&&calendar()!==date){map();return;}
     if(!badSave)read();
@@ -757,13 +797,12 @@
         <p>${badSave?'きろくを ほぞんできませんでした':prize?'★ ５こ ゲット！':count()+' / '+length()+'　★'}</p>
         <div>${make('map','地図をみる')}${next<0?'':make('resume','つぎへ →','class="travel-go"')}</div></section></div>`;
       if(grade>=0)TravelArt.react(find('.journey-win .trip-hero'),'joy');
-      if(gift==null){
-        const line=Coach.praise({retry:retried,help:usedHelp});
-        Coach.speak(line);
-      }
+      // Map navigation cancels old audio. Start the cheer after it, even on treasure stages.
+      if(!hold)ModeCoach.praise(praise);
       if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches)CONF.burst(innerWidth*.5,innerHeight*.33,24);
     };
-    if(hold)return showResult;
+    // The mixer stays open for the score. Celebrate immediately and only once.
+    if(hold){ModeCoach.praise(praise);return showResult;}
     showResult();
   }
   screen.addEventListener('click',e=>{

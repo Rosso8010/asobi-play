@@ -378,7 +378,7 @@
           mixFind('.mix-best').textContent='ベスト '+result[name]+'%';
           const pass=goalScore();
           if(needsPair()&&counts.filter(Boolean).length<2){
-            updatePaint('もう １しょく いれて まぜよう！');return;
+            mission?.react('think');updatePaint('もう １しょく いれて まぜよう！');return;
           }
           if(pct<pass){
             mission?.react('think');
@@ -387,7 +387,7 @@
           solved=true;mixFind('[data-pace]')?.remove();
           if(mission){
             updatePaint(pct===100?'ぴったり！':'そっくり！');
-            advance=mission.win(pct+'%！',true);return;
+            advance=mission.win(pct);return;
           }
           StudioSound.sound('score',pct);
           ModeCoach.praise(pct===100?'yayExact':'yayMix');
