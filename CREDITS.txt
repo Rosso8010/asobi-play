@@ -72,3 +72,11 @@ Sound effects (paint-drop, paint-rub, paint-wash, paint-score, capsule-roll, cap
 おとあての絵本、宝物、風景と宝箱の原画は画像生成を使ったオリジナル素材です。宝箱の映像は MiniMax H3 で生成し、効果音はアプリ内で合成しています。
 
 コロコロの風景4点とクリア画面は、画像生成を使ったオリジナルのイラストです。
+
+ひらめきラッシュ（2026年12月17日）
+背景 Rush Meadow はこのゲーム用にOpenAIの画像生成機能で制作しました。
+効果音 Kenney (CC0) https://kenney.nl/assets/interface-sounds
+  SE0019 drop_001 / SE0022 drop_004 / SE0063 pluck_001
+音楽 Kenney (CC0) https://kenney.nl/assets/music-jingles
+  SE0444 jingles_PIZZI04 / SE0450 jingles_PIZZI10 / SE0484 jingles_STEEL10
+各音源は音量を調整し、MP3へ変換しています。

@@ -2,3 +2,129 @@
 .home-shared-stars{position:absolute;top:13px;right:75px;z-index:3}#scr-home{position:relative}
 
 .brain-size-rank-board{height:105px!important;min-height:70px!important}.brain-size-rank{display:flex;align-items:center;justify-content:center;gap:20px;color:#765b94;font-size:18px}.brain-size-rank strong{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#ece5f8;font-size:42px}.brain-size-rank b{font-size:26px}.brain-size-rank-board+.brain-choices .brain-choice{min-height:126px}.brain-size-choice{flex-shrink:0;box-sizing:border-box}@media(max-width:700px){.brain-size-rank{gap:12px;font-size:14px}}
+
+/* The same stage stays in place across rounds. The illustration frames the play area. */
+#scr-rush,.quest-body.rush-celebrate{background:#ceefeb url('rush-meadow.webp') center/100% 100% no-repeat!important}
+#scr-rush:before,#scr-rush:after,#rush-instr:before,#rush-instr:after,#scr-rush .stage:before,#rush-scene-tag,
+#rush-bar,#rush-bar-lbl,#rush-intro:before,#rush-intro:after,#rush-dom .rushbtn:before{display:none!important}
+#scr-rush .stage{margin:0;border:0;box-shadow:none;background:none;border-radius:0;isolation:isolate;transition:none;min-height:0}
+#rush-mission{display:flex;align-items:center;justify-content:center;gap:14px;align-self:center;max-width:94%;padding:9px 18px;margin:14px auto 0;min-height:70px;border-radius:26px;border:3px solid white;background:#fffdf2;box-shadow:0 5px 0 #29787548,0 10px 24px #35666716;z-index:3}
+#rush-instr{background:none;box-shadow:none;border:none;animation:none;text-shadow:none;transform:none;color:#233f54;letter-spacing:.015em;font-size:clamp(20px,3vw,32px);line-height:1.35;padding:0;margin:0;overflow-wrap:anywhere}
+#rush-listen{border:1px solid #a9d9d4;border-radius:16px;background:#e1f7f3;color:#145558;min-height:46px;white-space:nowrap;font-size:17px;padding:2px 11px;box-shadow:0 3px #a0cec9;font-weight:800}
+#rush-listen img{width:34px;height:34px;vertical-align:middle;object-fit:contain}
+#rush-count{background:#ffe9a5;color:#764413;border-radius:16px;padding:8px 13px;white-space:nowrap;font-weight:900;font-size:clamp(16px,2vw,24px)}
+#rush-dom{gap:clamp(16px,4vh,38px);padding:12px 10px 6vh}
+#rush-dom .rushrow{gap:clamp(12px,1.8vw,24px);max-width:100%;align-items:center}
+#rush-dom .rushbtn{display:grid;place-items:center;pointer-events:auto;padding:10px;min-width:clamp(104px,13vw,155px);min-height:clamp(106px,15vh,146px);font-size:clamp(38px,5vw,64px);font-weight:900;line-height:1.15;
+ border-radius:26px;background:linear-gradient(#fff,#fff9ed);color:#233f54;text-shadow:none;border:3px solid #fff;outline:1px solid #48828338;box-shadow:0 7px #7ea8a6,0 11px 19px #30596b2b;animation:none;transform:none;touch-action:manipulation}
+#rush-dom .rushbtn:active{transform:translateY(4px);box-shadow:0 3px #578983}
+#rush-dom .rushbtn:focus-visible,#rush-listen:focus-visible{outline:4px solid #20649b;outline-offset:3px}
+#rush-dom .rushbtn.ng{background:#fff2d5;border-color:#ffd38c;filter:none;color:#5e4936;opacity:1}
+#rush-dom .rushbtn.okd{background:#d9f9e7;box-shadow:0 6px #328575;border-color:#47bc94;outline:0;opacity:1}
+#rush-dom .rushbtn.okd:after{content:'✓';position:absolute;top:3px;right:3px;background:#08745e;color:white;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-size:21px}
+#rush-dom .rushprompt{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;max-width:100%;line-height:1.25;padding:12px 22px;border:3px solid #fffefa;border-radius:26px;background:#fffffff2;color:#203a53;box-shadow:0 5px #56969150;font-size:clamp(34px,5vw,65px);transform:none}
+#rush-dom .rush-stamp:not(.small):not(.tiny){width:clamp(78px,10vw,115px);height:clamp(78px,10vw,115px)}
+#rush-dom .rush-stamp.small{width:clamp(32px,5.5vw,68px);height:clamp(32px,5.5vw,68px)}
+#rush-dom .rush-stamp-line{align-items:center;max-width:100%}
+#rush-dom .rush-again{min-height:50px;font-size:19px!important;background:#14685e;color:white;box-shadow:0 4px #0d504c}
+#rush-dom .rush-again:disabled{opacity:.62}
+#rush-dom .rush-bell.ring{background:#ffd450;box-shadow:0 0 0 8px #ff9c26,0 0 0 17px #fff8b0}
+#rush-stage[data-game="64"] #rush-dom{padding:0}
+#rush-intro{background:none;animation:none}
+#rush-intro-txt{display:none}
+#rush-fb.miss{justify-content:flex-end;background:none;animation:none;transform:none;padding:0 4px 4vh}
+#rush-fb.miss .rush-fb-pals{display:none}
+#rush-fb.miss #rush-fb-word{position:static;transform:none;min-width:0;max-width:100%;width:auto;font-size:clamp(16px,2.3vw,24px);padding:6px 16px;letter-spacing:normal;color:#fff;text-shadow:none;background:#205d66;border-radius:20px;box-shadow:none;border:2px solid white;animation:none}
+body.quest-playing .quest-legacy-bar,#scr-quest .quest-bar{padding:7px 14px;background:#fffef9;min-height:58px;gap:10px}
+.quest-bar .quest-progress{color:#224859;white-space:nowrap}
+.quest-bar .quest-wallet{padding:6px 12px;background:#fff0bd;border:1px solid #e2b951;border-radius:20px;white-space:nowrap}
+#quest-body.rush-celebrate{text-align:center;padding:clamp(4px,2vh,22px) 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.rush-celebrate>h1{color:#12475b;font-size:clamp(36px,6vw,70px);text-shadow:0 3px white;margin:0}
+.rush-celebrate .result-scene{position:relative;display:grid;place-items:center;width:min(82vw,540px);height:min(32vh,295px);background:none;border:none;overflow:visible}
+.rush-celebrate .result-scene>svg,.rush-celebrate .result-scene>.quest-buddy{width:auto;height:100%;max-width:70%;position:absolute;inset:0;margin:auto;object-fit:contain;filter:drop-shadow(0 10px 9px #84431533)}
+.rush-award{position:absolute;bottom:3%;left:63%;border:4px solid white;background:#ffda55;color:#754018;padding:4px 15px;border-radius:32px;font-size:clamp(22px,3vw,36px);transform:rotate(-7deg);box-shadow:0 5px #db8b29}
+.rush-celebrate .quest-earned{margin:0;color:#244657;font-weight:bold;font-size:clamp(19px,2.5vw,28px)}
+.rush-celebrate .quest-actions,.rush-celebrate .quest-feedback{margin:0}
+.rush-celebrate .quest-feedback:empty{display:none}
+.rush-celebrate .rush-next-count{font-size:16px;color:#335358;letter-spacing:.035em;animation:none}
+.rush-tabs{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;justify-content:center}
+.rush-tabs button{display:flex;align-items:center;gap:6px;padding:6px 11px;font-weight:bold}
+.rush-tabs button img{height:36px;width:36px}
+.rush-tabs button[aria-pressed=true]{background:#12695f;color:white}
+.rush-menu{text-align:center}
+.rush-menu .quest-library{max-width:1040px;margin:20px auto}
+.rush-menu .quest-library button{font-size:clamp(15px,1.9vw,20px);color:#164b55;background:#fffef8;font-weight:800;padding:10px}
+.rush-menu .quest-library button[hidden]{display:none}
+.reading-prefs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;text-align:left;margin:10px 0;padding:12px 16px;background:#eff7f2;border-radius:16px}
+.reading-prefs label{display:grid;gap:4px;font-weight:bold;font-size:14px;flex:1;min-width:125px}
+.reading-prefs select,.reading-prefs button{border-radius:12px;border:1px solid #91b9b1;background:white;min-height:44px;padding:4px 10px;color:#145452;font-weight:bold;font-size:16px;max-width:100%;min-width:0}
+.reading-prefs button{background:#12695f;color:white}
+.reading-prefs small{width:100%;color:#315359}
+@media(max-width:740px),(max-height:560px){
+ #rush-mission{gap:7px;padding:4px 9px;margin:6px auto 0;min-height:54px;border-radius:18px}
+ #rush-listen{min-width:44px;padding:0 5px;font-size:14px}
+ #rush-listen img{display:none}
+ #rush-instr{font-size:clamp(16px,3vw,21px)}
+ #rush-count{padding:6px}
+ #rush-dom{padding:4px 6px 12px;gap:14px}
+ #rush-dom .rushbtn{min-height:78px;min-width:76px;border-radius:18px;padding:6px;font-size:36px;box-shadow:0 5px #7ea8a6}
+ #rush-dom .rushprompt{font-size:30px;padding:6px 10px}
+ #rush-dom .rush-stamp:not(.small):not(.tiny){width:64px;height:64px}
+ #rush-dom .rush-stamp.small{width:34px;height:34px}
+ #rush-dom .rushrow{gap:10px}
+ .quest-bar button{padding:5px 7px;font-size:13px;min-height:44px}
+ body.quest-playing .quest-legacy-bar,#scr-quest .quest-bar{gap:4px;padding:4px;min-height:50px;flex-wrap:wrap}
+ .quest-bar .quest-wallet{padding:4px 6px}
+ .quest-bar .quest-progress{font-size:14px!important}
+ #rush-dom .rush-again{min-height:42px}
+ #rush-fb.miss{padding-bottom:3px}
+ .rush-celebrate .result-scene{height:24vh;min-height:74px!important}
+ #quest-body.rush-celebrate{gap:5px}
+ .rush-celebrate>h1{font-size:32px}
+}
+@media(max-width:500px){
+ #rush-dom .rushrow:has(button:nth-child(5)){max-width:312px}
+ #rush-dom .rushbtn{max-width:98%}
+ #rush-dom .rush-shape.square,#rush-dom .rush-shape.circle{width:58px;height:58px}
+ #rush-dom .rush-stamp-line{gap:0}
+ #rush-dom .rush-stamp.small{width:31px;height:31px}
+ .rush-tabs button{font-size:13px}
+}
+@media(max-height:480px){
+ #rush-dom .rushbtn{min-height:66px;min-width:68px}
+ #rush-dom .rush-stamp:not(.small):not(.tiny){width:52px;height:52px}
+ #rush-dom .rushprompt{padding:3px 8px}
+ #rush-dom .rushprompt .rush-shape{zoom:.72}
+ #rush-dom .rushrow{gap:12px}
+ #rush-dom .rush-bell img{width:46px!important;height:46px!important}
+}
+
+#rush-stage .clock-game{grid-template-columns:minmax(0,1fr)}
+#rush-stage .clock-dial-wrap{max-height:min(44vh,calc(100vw - 48px));min-width:0}
+#rush-stage .clock-mission{max-width:100%}
+#rush-stage .clock-turn{min-width:0}
+#rush-stage .clock-controls{min-width:0}
+#rush-stage .clock-monitor{min-width:min(230px,90%)}
+#rush-stage[data-game="64"]{background:#143b4a}
+#rush-stage #rush-dom .rushbtn.ng{opacity:1}
+#rush-dom .rushbtn.okd img{opacity:.72}
+#rush-dom .rushbtn:disabled{cursor:default}
+#rush-dom .rushprompt.shadowed img{filter:brightness(0)}
+@media(orientation:portrait){
+ #scr-rush,.quest-body.rush-celebrate{background-size:auto 100%!important}
+ #rush-dom .rushrow:has(>button:nth-child(5)){max-width:min(95%,490px)}
+}
+@media(max-width:500px){
+ #rush-dom .rushrow:has(>button:nth-child(5)){max-width:min(100%,300px)}
+ #rush-stage .clock-turn{font-size:17px;padding-inline:4px}
+ #rush-stage .clock-mission small{font-size:13px}
+ #rush-mission{max-width:98%}
+}
+@media(max-height:500px){
+ #rush-stage .clock-game{grid-template-rows:repeat(5,auto);grid-template-columns:1fr 1fr;padding:3px 8px;gap:4px}
+ #rush-stage .clock-dial-wrap{grid-column:1;grid-row:1/-1;max-height:58vh}
+ #rush-stage .clock-game>:not(.clock-dial-wrap){grid-column:2}
+ #rush-stage .clock-game .clock-turn{font-size:16px;padding-inline:2px}
+}
+#scr-quest:has(> .rush-menu,> .rush-celebrate) > .quest-bar :is(.quest-skip,button:last-child),
+#scr-rush .quest-skip:disabled{display:none}
