@@ -85,3 +85,4 @@ Sound effects (paint-drop, paint-rub, paint-wash, paint-score, capsule-roll, cap
 音声ライブラリの利用条件　https://zunko.jp/con_ongen_kiyaku.html
 音声モデルの利用規約　https://github.com/VOICEVOX/voicevox_vvm/blob/main/TERMS.txt
 収録音声の利用・再許諾にあたっては、各音声ライブラリの規約に従い、再許諾先にも同じ条件を適用してください。
+褒め言葉と音声ヒント　VOICEVOX:ずんだもん（ノーマル）

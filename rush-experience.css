@@ -180,3 +180,71 @@ body.quest-playing .quest-legacy-bar,#scr-quest .quest-bar{padding:7px 14px;back
  #scr-keisan .ks-track{flex:1;margin-top:8px}
  #scr-keisan #ks-visual strong{font-size:15px}
 }
+
+/* Spoken help stays optional. Every cue also has a readable caption. */
+#ks-think,#ks-next,#rush-clue,#scr-journey .trail-coach{
+  border:2px solid #fff;border-radius:16px;padding:6px 14px;
+  font-weight:800;color:#fff;background:#126960;box-shadow:0 4px #084a44;
+  min-height:46px;white-space:nowrap;font-size:clamp(15px,1.9vw,21px)
+}
+#ks-think.invite{outline:4px solid #f5b537;outline-offset:2px}
+#scr-keisan .ks-help-row button[hidden],#rush-clue[hidden]{display:none!important}
+#scr-keisan .ks-help-row{flex-shrink:0}
+#scr-keisan #ks-coach{max-width:min(92vw,760px);text-wrap:balance;overflow-wrap:anywhere}
+#scr-keisan #ks-coach.guide{color:#663e07;background:#fff6da}
+#scr-keisan #ks-coach.good{background:#e5fff2;color:#0f5f45}
+#scr-keisan #ks-celebrate-sub{max-width:92%;text-align:center;text-wrap:balance;font-size:clamp(17px,3.1vw,31px)}
+#scr-keisan #ks-celebrate-word{text-align:center;white-space:nowrap}
+#scr-journey .trail-coach{margin:4px 8px}
+#scr-journey .trail-note{max-width:98%;text-align:center}
+#rush-clue{font-size:16px;padding:4px 10px}
+#rush-clue[aria-pressed=true]{background:#ffde7a;color:#623810;box-shadow:0 4px #c48d24}
+#rush-instr.showing-tip{font-size:clamp(15px,2.3vw,26px);color:#125e59}
+@media(max-width:580px){
+  #scr-keisan .ks-help-row{gap:6px;max-width:100%}
+  #scr-keisan .ks-help-row button{font-size:clamp(12px,3.4vw,16px);padding:5px 6px;min-height:45px}
+  #scr-keisan #ks-coach{font-size:14px;line-height:1.45}
+  #scr-keisan #ks-celebrate-word{letter-spacing:1px;padding-inline:5px;-webkit-text-stroke-width:1.5px}
+  #rush-clue{font-size:14px;padding:4px}
+  #rush-mission #rush-count{font-size:15px;white-space:nowrap;padding:4px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #scr-keisan .ks-help-row button,#rush-clue{min-height:40px;padding:3px 10px;font-size:14px}
+  #scr-keisan #ks-coach{font-size:14px;padding:3px}
+  #scr-journey .trail-question{padding:6px 10px}
+  #scr-journey .trail-cue,#scr-journey .trail-answers{margin:5px auto}
+}
+#ks-celebrate:not(.hidden){position:absolute;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,22px);padding:8px 10px;background:#cef2ec url('rush-meadow.webp') center/cover no-repeat;text-align:center}
+#ks-celebrate.hidden,#scr-keisan:has(#ks-celebrate:not(.hidden)) .ks-body>:not(#ks-celebrate){display:none!important}
+#ks-celebrate-word{font-size:clamp(32px,min(8vw,8vh),72px);font-weight:900;line-height:1.12;color:#174258;text-shadow:0 3px white;letter-spacing:.05em}
+#ks-celebrate.mega #ks-celebrate-word{color:#833653}
+.ks-friend{height:clamp(94px,30vh,262px);width:min(64vw,340px);position:relative;filter:drop-shadow(0 8px 7px #905a4329)}
+.ks-friend svg{width:100%;height:100%;display:block}
+.ks-friend strong{display:none}
+.mega .ks-friend strong,.ks-friend.earned strong{display:block;position:absolute;bottom:3%;right:-4%;padding:4px 12px;transform:rotate(-7deg);border-radius:22px;color:#7a390b;background:#ffd34f;border:4px solid white;box-shadow:0 4px #d58635;font-size:clamp(15px,2.1vw,23px)}
+#ks-celebrate-sub{position:relative;color:#114955;font-weight:850;line-height:1.4;background:#fffef4;box-shadow:0 5px #428f8c54;border:3px solid white;border-radius:26px;padding:9px 20px}
+#ks-celebrate-sub:before{content:'';position:absolute;top:-12px;left:calc(50% - 11px);border:11px solid transparent;border-top:none;border-bottom:12px solid #fffef4}
+#ks-solution{font-size:clamp(25px,min(6vh,5vw),48px);color:#17465c;text-shadow:0 2px #fff;font-weight:850;letter-spacing:.03em}
+#ks-solution b{background:#126960;color:#fff;text-shadow:none;border:3px solid white;padding:1px 14px;border-radius:17px;display:inline-block;transform:rotate(-3deg)}
+#ks-next{min-width:145px}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm) #ks-celebrate .ks-friend{animation:ks-cheer .48s ease-out both}
+ body:not(.calm) #ks-celebrate-sub{animation:ks-bubble .26s ease-out both}
+}
+@keyframes ks-cheer{0%{transform:translateY(12%) scale(.68) rotate(-13deg)}48%{transform:translateY(-5%) scale(1.05) rotate(6deg)}76%{transform:rotate(-3deg)}100%{transform:none}}
+@keyframes ks-bubble{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
+@media(max-height:520px){
+ #ks-celebrate:not(.hidden){gap:6px}
+ #ks-celebrate .ks-friend{height:22vh;width:170px}
+ #ks-celebrate #ks-celebrate-sub{padding:4px 12px;font-size:16px}
+ #ks-celebrate #ks-celebrate-word{font-size:26px}
+ #ks-celebrate #ks-next{min-height:40px}
+}
+
+@media(max-height:520px){
+ #ks-celebrate .ks-friend strong{right:auto;left:78%;bottom:22%;font-size:13px;border-width:2px;white-space:nowrap}
+}
+@media(max-width:480px) and (min-height:521px){
+ #ks-celebrate .ks-friend{height:min(28vh,55vw)}
+ #ks-celebrate .ks-friend strong{bottom:-2%;right:-9%}
+}

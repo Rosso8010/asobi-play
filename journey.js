@@ -555,7 +555,7 @@
     cancelAnimationFrame(travelFrame);resizeTrip?.disconnect();resizeTrip=null;
     if(window.CONF?.clear)CONF.clear();
     serial++;if(sound){sound.disconnect();sound=null;}
-    try{window.speechSynthesis?.cancel();}catch(_){}
+    RushStudio.stop();
     StudioSound.leave();
   }
   function nav(onMap){
@@ -590,7 +590,9 @@
   function react(mood){
     TravelArt.react(find('.topbar .trip-hero'),mood);
   }
+  let retried=false,usedHelp=false;
   function start(i,v=0){
+    retried=false;usedHelp=false;
     if(grade>=0&&date!==calendar()){map();return;}
     stop();finished=false;at=page*10+i;task=route[i];
     const {kind,seed}=task,r=rng(seed),key='trip-'+kind;
@@ -606,6 +608,12 @@
     find('.trail-total').insertAdjacentHTML('beforebegin',PlayLevel.button(key));
     react('watch');
     const box=find('.trail-question'),msg=text=>find('.trail-note').textContent=text;
+    const addHints=list=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='trail-coach';button.textContent='★ ヒント';
+      Coach.buttonStep(button,list,text=>{usedHelp=true;msg(text);});
+      box.appendChild(button);
+    };
     const choose=(q,cue,choices,answer,pronounce,lang='ja-JP')=>{
       box.innerHTML='<h2>'+q+'</h2><div class="trail-cue">'+cue+'</div><div class="trail-answers">'+shuffle(choices,r).map((v,i)=>make('answer',v,'class="trial"')).join('')+'</div>'+(pronounce?make('hear','♪ きく'):'');
       if(pronounce){
@@ -620,7 +628,7 @@
       box.querySelectorAll('.trial').forEach(b=>b.onclick=()=>{
         if(b.textContent===String(answer))win();
         else{
-          b.disabled=true;react('think');sfx('pop');
+          retried=true;b.disabled=true;react('think');sfx('pop');
           if(kind==='keisan')msg(Number(b.textContent)<answer?'もうすこし おおきい かずだよ':'もうすこし ちいさい かずだよ');
           else if(kind==='kanji')msg(tier<=1?'せんの かたちを くらべよう':'「きく」で よみかたを きいてみよう');
           else if(d===0)msg(kind==='abc'?'おてほんと かたちを くらべよう':'いちばん ひだりの もじを みよう');
@@ -635,7 +643,9 @@
       const n=[left+right,left-right,left*right][op],opts=new Set([n]);
       while(opts.size<(tier===0?2:3+d))opts.add(tier<=1?r(max+1)+1:Math.max(0,n+r(13)-6));
       const dots=tier<=1?'<div class="count-dots" aria-hidden="true">'+('●'.repeat(left))+' <span>'+('●'.repeat(right))+'</span></div>':'';
-      choose('こたえは いくつ？',dots+left+' '+['＋','−','×'][op]+' '+right+' ＝ ？',[...opts],n);return;
+      choose('こたえは いくつ？',dots+left+' '+['＋','−','×'][op]+' '+right+' ＝ ？',[...opts],n);
+      addHints(dots?Coach.lines('dots'):Coach.hints({a:left,b:right,m:['add','sub','mul'][op]}));
+      return;
     }
     if(kind==='ear'){
       const soundSpec=soundLevel(task.tier,task.d);
@@ -718,6 +728,9 @@
     }
     if(v<0){ask='おなじ もじは？';cue=correct;}
     choose(ask,cue,[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)],correct,say,kind==='abc'?'en-US':'ja-JP');
+    const group=v<0?'detail':kind==='kanji'?(tier<=1?'letter':'kanji'):
+      kind==='abc'?(d===2?'listen':'letter'):d===2?'second':'first';
+    addHints(Coach.lines(group));
   }
   function win(detail='',hold=false){
     if(finished)return;finished=true;stop();
@@ -744,6 +757,10 @@
         <p>${badSave?'きろくを ほぞんできませんでした':prize?'★ ５こ ゲット！':count()+' / '+length()+'　★'}</p>
         <div>${make('map','地図をみる')}${next<0?'':make('resume','つぎへ →','class="travel-go"')}</div></section></div>`;
       if(grade>=0)TravelArt.react(find('.journey-win .trip-hero'),'joy');
+      if(gift==null){
+        const line=Coach.praise({retry:retried,help:usedHelp});
+        Coach.speak(line);
+      }
       if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches)CONF.burst(innerWidth*.5,innerHeight*.33,24);
     };
     if(hold)return showResult;

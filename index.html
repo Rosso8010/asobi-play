@@ -399,24 +399,8 @@ body.calm .home-card,body.calm .pn-floating-notes i,body.calm #scr-piano:before,
 #ks-visual{max-width:min(740px,96%);padding:0 12px;border:0 solid #fff;border-radius:22px;background:transparent;transition:padding .2s,border-width .2s}#ks-visual:not(:empty){min-height:72px;padding:12px 15px;border-width:4px;background:rgba(255,255,255,.86);box-shadow:0 6px 0 rgba(91,70,107,.14)}.ks-hint-copy{flex-basis:100%;width:100%;margin-bottom:6px;color:#6d5274;font-size:14px;font-weight:900;text-align:center}.ks-sq{border:2px solid rgba(255,255,255,.8);box-shadow:0 3px 0 rgba(75,51,73,.18)}
 .ksbtn.ok{z-index:9;color:#fff;outline:5px solid #fff;background:linear-gradient(145deg,#55e6a5,#16b87d)!important;box-shadow:0 0 0 9px rgba(255,229,72,.85),0 9px 0 #087d58,0 18px 35px rgba(11,126,89,.34)!important;animation:ksAnswerPop .7s cubic-bezier(.18,.9,.28,1.35) both}
 #ks-problem.ks-win{animation:ksProblemWin .75s cubic-bezier(.2,.85,.2,1) both}
-#ks-celebrate{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;background:radial-gradient(circle,rgba(255,255,255,.98) 0,rgba(255,245,130,.88) 25%,rgba(255,112,180,.42) 52%,rgba(87,209,255,0) 73%);animation:ksGlowIn .82s ease-out both}
-#ks-celebrate.hidden{display:none}
-#ks-celebrate:before,#ks-celebrate:after{content:'✦  ◆  ✦  ●  ✦';position:absolute;color:#fff;text-shadow:0 0 12px #ff4f9a,0 0 24px #ffe438;font-size:34px;letter-spacing:24px;white-space:nowrap;animation:ksSparkOrbit .85s ease-out both}
-#ks-celebrate:before{top:17%;transform:rotate(-8deg)}#ks-celebrate:after{bottom:17%;transform:rotate(8deg);animation-direction:reverse}
-.ks-burst-ring{position:absolute;width:360px;height:360px;border-radius:50%;background:repeating-conic-gradient(from 0deg,#ff4f8b 0 7deg,transparent 7deg 16deg,#42d7ff 16deg 23deg,transparent 23deg 32deg,#ffe247 32deg 39deg,transparent 39deg 48deg);-webkit-mask:radial-gradient(circle,transparent 0 46%,#000 47% 52%,transparent 53%);mask:radial-gradient(circle,transparent 0 46%,#000 47% 52%,transparent 53%);animation:ksRingBlast .9s cubic-bezier(.12,.76,.2,1) both}
-#ks-celebrate-word{position:relative;padding:7px 28px;color:#fff;font-size:clamp(52px,9vw,92px);font-weight:900;letter-spacing:5px;-webkit-text-stroke:3px #6d276f;text-shadow:0 7px 0 #6d276f,0 12px 0 #ff4f8b,0 18px 32px rgba(70,26,104,.35);transform:rotate(-3deg);animation:ksWordSlam .72s cubic-bezier(.15,.92,.22,1.28) both}
-#ks-celebrate-sub{position:relative;margin-top:12px;padding:8px 20px;border:4px solid #fff;border-radius:999px;color:#69406e;background:linear-gradient(90deg,#fff8a6,#fff,#bff8ff);box-shadow:0 6px 0 rgba(112,69,109,.25);font-size:clamp(19px,3vw,30px);font-weight:900;animation:ksSubRise .7s .12s ease-out both}
-#ks-celebrate.mega{background:radial-gradient(circle,rgba(255,255,255,.99),rgba(255,226,72,.92) 24%,rgba(255,70,156,.56) 51%,rgba(95,64,210,0) 75%)}
-#ks-celebrate.mega #ks-celebrate-word:after{content:'5もんボーナス!';display:block;margin-top:3px;color:#ffe750;font-size:25%;letter-spacing:2px;-webkit-text-stroke:1px #7b3269;text-shadow:0 3px 0 #7b3269}
-#scr-keisan.ks-super{animation:ksScreenFlash .9s ease-out both}
 @keyframes ksAnswerPop{0%{transform:scale(.55) rotate(-8deg)}38%{transform:scale(1.38) rotate(5deg)}62%{transform:scale(.96) rotate(-2deg)}100%{transform:scale(1.08) rotate(0)}}
 @keyframes ksProblemWin{0%{transform:scale(1)}35%{transform:scale(1.09) rotate(1deg);filter:brightness(1.22)}70%{transform:scale(.98) rotate(-1deg)}100%{transform:scale(1);filter:brightness(1)}}
-@keyframes ksGlowIn{0%{opacity:0;transform:scale(.55)}18%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
-@keyframes ksRingBlast{0%{opacity:0;transform:scale(.15) rotate(-28deg)}20%{opacity:1}100%{opacity:0;transform:scale(2.35) rotate(35deg)}}
-@keyframes ksWordSlam{0%{opacity:0;transform:scale(.18) rotate(-13deg)}45%{opacity:1;transform:scale(1.23) rotate(4deg)}68%{transform:scale(.92) rotate(-3deg)}100%{opacity:1;transform:scale(1) rotate(-3deg)}}
-@keyframes ksSubRise{0%{opacity:0;transform:translateY(35px) scale(.7)}70%{transform:translateY(-5px) scale(1.06)}100%{opacity:1;transform:none}}
-@keyframes ksSparkOrbit{0%{opacity:0;letter-spacing:2px;transform:scale(.3) rotate(-20deg)}45%{opacity:1}100%{opacity:0;letter-spacing:38px;transform:scale(1.7) rotate(10deg)}}
-@keyframes ksScreenFlash{0%,100%{filter:none}18%{filter:saturate(1.7) brightness(1.22)}42%{filter:hue-rotate(18deg) saturate(1.45)}70%{filter:hue-rotate(-12deg)}}
 body.calm #ks-hint.attention,body.calm .ksbtn.ok,body.calm #ks-problem.ks-win{animation:none!important}
 @media(max-width:620px){.ks-body{gap:12px;padding:12px 8px 18px}#ks-problem{min-width:94%;padding:14px 10px;border-radius:26px}.ks-missing-title{font-size:14px}.ks-journey{gap:7px;padding:7px 9px;font-size:11px}.ks-five{gap:4px}.ks-five i{width:18px;height:12px;border-width:2px}#ks-answers{display:grid;grid-template-columns:repeat(2,minmax(105px,1fr));width:min(300px,92%);gap:11px}.ksbtn{width:auto;height:72px;font-size:34px;border-radius:21px}#ks-coach{font-size:13px}.ks-help-row .actbtn{font-size:13px}}
 .uta-body{display:grid;grid-template-columns:minmax(300px,.9fr) minmax(360px,1.35fr);align-items:start;gap:18px;padding:20px 5%;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.48),transparent 60%)}
@@ -993,6 +977,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <button type="button" id="rush-listen" aria-label="おだいを もういちど きく"><img alt="" src="rush-art/bell.webp">きく</button>
     <div id="rush-instr" role="status">…</div>
     <span id="rush-count" hidden></span>
+    <button type="button" id="rush-clue" hidden>ヒント</button>
   </div>
   <div class="stage" id="rush-stage">
     <div id="rush-scene-tag"><i></i><span>びっくりチャンネル</span></div>
@@ -1032,9 +1017,11 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
   </div>
   <div class="ks-body">
     <div id="ks-celebrate" class="hidden" aria-live="polite">
-      <div class="ks-burst-ring"></div>
       <div id="ks-celebrate-word">せいかい!</div>
+      <div class="ks-friend" aria-hidden="true"><strong>５もん クリア！</strong></div>
       <div id="ks-celebrate-sub">そのちょうし!</div>
+      <div id="ks-solution"></div>
+      <button id="ks-next" class="actbtn" hidden>つぎへ →</button>
     </div>
     <div id="ks-path" role="group" aria-label="けいさんの あそびかた"><button id="ks-warm">はじめて　５まで</button><button id="ks-regular">いつもの</button><button id="ks-minus">− マイナス</button></div>
     <div class="ks-journey">
@@ -1045,7 +1032,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <div id="ks-problem">?</div>
     <div id="ks-answers"></div>
     <div id="ks-coach" aria-live="polite">こたえを えらんでね</div>
-    <div class="ks-help-row"><button id="ks-listen" class="actbtn">♪ きく</button><button id="ks-hint" class="actbtn">💡 えで みる</button></div>
+    <div class="ks-help-row"><button id="ks-listen" class="actbtn">♪ もんだい</button><button id="ks-think" class="actbtn">★ ヒント</button><button id="ks-hint" class="actbtn">💡 えで みる</button></div>
     <div id="ks-visual"></div>
   </div>
 </div>
@@ -1116,7 +1103,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     </div>
     <a href="classic/" id="edition-link" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:12px 0;padding:12px 16px;border:2px solid #91cfc1;border-radius:16px;background:#effcf6;color:#115d59;text-decoration:none;text-align:left"><strong style="font-size:17px">旧版で遊ぶ　↗</strong><span style="font-size:13px;line-height:1.5;color:#385661">11月9日版を開きます。星や作品は別々に保存されます。</span></a>
     <div class="settings-actions"><button id="set-update" class="actbtn">🔄 更新を確認</button><button id="settings-close" class="quizbtn">できた</button></div>
-    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.17-zunda2</div>
+    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.17-cheer</div>
   </div>
 </div>
 <div id="app-update" class="app-update" role="status"><strong>✨ あたらしい「あそびのくに」が じゅんびできたよ</strong><button id="app-update-now">いま きりかえる</button></div>
@@ -1146,6 +1133,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <script src="play-stars.js"></script>
 <script src="museum.js"></script>
 <script src="rush-studio.js"></script>
+<script src="voice-coach.js"></script>
 <script src="quest.js"></script>
 <script src="backup.js"></script>
 <script src="koro.js"></script>
@@ -1175,7 +1163,7 @@ function rr(ctx,x,y,w,h,r){ // rounded rect path (Safari15 has no ctx.roundRect)
 }
 
 /* ================= global comfort settings ================= */
-var APP_VERSION='2026.12.17-zunda2';
+var APP_VERSION='2026.12.17-cheer';
 var PREF={sound:true,speech:true,calm:false};
 try{
   var savedPref=JSON.parse(localStorage.getItem('asobi-settings-v1')||'null');
@@ -1230,23 +1218,24 @@ function sfx(n){
 }
 // 「けいさん」専用。正解はいつも同じ上昇4音から始まり、5問ごとだけ後半が豪華になる。
 function correctFanfare(mega){
+  if(!PREF.sound)return;
   try{
-    var c=ac(),t=c.currentTime;
+    var c=ac(),t=c.currentTime,volume=PREF.speech ? .52 : 1;
     var notes=[659.25,783.99,987.77,1318.51];
     var delays=[0,.075,.15,.245];
     for(var i=0;i<notes.length;i++){
-      tone(notes[i],0,.27,'triangle',.145,t+delays[i]);
-      tone(notes[i]*2,0,.13,'sine',.035,t+delays[i]);
+      tone(notes[i],0,.27,'triangle',.145*volume,t+delays[i]);
+      tone(notes[i]*2,0,.13,'sine',.035*volume,t+delays[i]);
     }
-    tone(329.63,659.25,.39,'sine',.09,t);
+    tone(329.63,659.25,.39,'sine',.09*volume,t);
     if(mega){
       var chord=[523.25,659.25,783.99,1046.50];
       for(var j=0;j<chord.length;j++){
-        tone(chord[j],0,.55,'triangle',.105,t+.43);
-        tone(chord[j]*2,0,.25,'sine',.025,t+.43);
+        tone(chord[j],0,.55,'triangle',.105*volume,t+.43);
+        tone(chord[j]*2,0,.25,'sine',.025*volume,t+.43);
       }
-      tone(261.63,523.25,.58,'sine',.09,t+.41);
-      tone(1046.50,2093,.32,'sine',.07,t+.72);
+      tone(261.63,523.25,.58,'sine',.09*volume,t+.41);
+      tone(1046.50,2093,.32,'sine',.07*volume,t+.72);
     }
   }catch(e){}
 }
@@ -2444,7 +2433,7 @@ var KS=(function(){
     {label:'🚀 2けた',name:'2けた'},
     {label:'👑 すごい',name:'すごい'}
   ];
-  var mode='add',level=0,score=0,sessionSolved=0,cur=null,answered=false,wrongs=0,hintShown=false,celebrateTimer=0,nextTimer=0;
+  var mode='add',level=0,score=0,sessionSolved=0,cur=null,answered=false,wrongs=0,hintShown=false,nextTimer=0;
   try{score=parseInt(localStorage.getItem('asobi-keisan')||'0',10)||0;}catch(e){}
   try{level=clamp(parseInt(localStorage.getItem('asobi-keisan-level-v1')||'0',10)||0,0,2);}catch(e){}
   function saveScore(){try{localStorage.setItem('asobi-keisan',''+score);}catch(e){}}
@@ -2573,7 +2562,7 @@ var KS=(function(){
       nodes[n]=mark;track.appendChild(mark);
     }
     function draw(){
-      pos=q.a+steps*dir;
+      pos=q.a+steps*dir;q.atGoal=steps===q.b;
       Object.keys(nodes).forEach(function(n){
         nodes[n].classList.toggle('here',Number(n)===pos);
         nodes[n].classList.toggle('walked',(n-q.a)*dir>=0&&(n-q.a)*dir<steps);
@@ -2610,15 +2599,17 @@ var KS=(function(){
 
   function gen(){
     if(nextTimer){clearTimeout(nextTimer);nextTimer=0;}
-    if(celebrateTimer){clearTimeout(celebrateTimer);celebrateTimer=0;}
     $('#ks-celebrate').className='hidden';
     $('#ks-problem').classList.remove('ks-win');
-    $('#scr-keisan').classList.remove('ks-super');
     $('#ks-hint').classList.remove('attention');
     $('#ks-hint').textContent=warm?'いっしょに かぞえる':'💡 えで みる';
     RushStudio.stop();
     $('#ks-listen').hidden=!PREF.speech;
     $('#ks-listen').disabled=false;
+    $('#ks-think').hidden=false;
+    $('#ks-think').classList.remove('invite');
+    $('#ks-hint').hidden=false;
+    $('#ks-next').hidden=true;
     $('#scr-keisan .ks-body').scrollTop=0;
     var p=QUEST.parent(),m=mode==='mix'?p.ops[ri(0,p.ops.length-1)]:mode;
     var range=rangeFor(p,m);
@@ -2629,6 +2620,8 @@ var KS=(function(){
     var choiceAns=missing?b:ans;
     cur={warm:warm,signed:signed,range:range,m:m,a:a,b:b,ans:choiceAns,result:ans,missing:missing};
     answered=false;wrongs=0;hintShown=false;
+    cur.helped=false;cur.hintPage=0;
+    $('#ks-think').textContent='★ ヒント';
     if(missing)$('#ks-problem').innerHTML='<small class="ks-missing-title">たりない かずは?</small><br>'+a+' '+sym+' □ = '+ans;
     else $('#ks-problem').textContent=displayNum(a)+' '+sym+' '+b+' = ?';
     $('#ks-visual').innerHTML='';
@@ -2674,50 +2667,83 @@ var KS=(function(){
     updJourney();
     sayProblem();if(!warm&&!signed&&(pace<0||QUEST.parent().hint==='practice'))renderHint(true);
   }
-  function celebrateCorrect(mega){
+  // Explicit help is separate from automatic practice-mode diagrams.
+  function coachStep(page){
+    if(!cur||answered)return;
+    clearTimeout(readTimer);
+    cur.helped=true;
+    var tips=Coach.hints(cur);
+    if(signed&&cur.atGoal)tips=Coach.lines('arrived');
+    if(warm&&$$('#ks-visual .counted').length===cur.result)tips=Coach.lines('warm').slice(2);
+    var i=(page==null?cur.hintPage:page)%tips.length;
+    var line=tips[i];
+    cur.hintPage=(i+1)%tips.length;
+    $('#ks-think').classList.remove('invite');
+    $('#ks-think').textContent=cur.hintPage?'つぎの ヒント':'もういちど';
+    setCoach(line.text,'guide');
+    Coach.speak(line);
+  }
+  $('#ks-think').onclick=function(){coachStep();};
+  $('#ks-next').onclick=function(){if(answered)gen();};
+  var streak=0;
+  function celebrateCorrect(mega,praise){
     var ov=$('#ks-celebrate');
-    $('#ks-celebrate-sub').textContent=mega?'５もん できた！':explain();
+    var titles=['せいかい！','やったね！','すごい！','ばっちり！','おみごと！','できたね！'];
+    $('#ks-celebrate-word').textContent=mega?'ばんざい！':titles[sessionSolved%titles.length];
+    $('#ks-celebrate-sub').textContent=praise.text;
+    ov.dataset.cheer=praise.group;
     ov.className=mega?'mega':'';
-    // 同じ要素を連続で使っても、アニメーションを必ず最初から再生する。
-    void ov.offsetWidth;
-    $('#ks-problem').classList.add('ks-win');
-    if(mega)$('#scr-keisan').classList.add('ks-super');
+    var hero=ov.querySelector('.ks-friend');
+    if(cur.gotStar)$('#shared-star-toast')?.classList.remove('show');
+    hero.classList.toggle('earned',!!cur.gotStar);
+    hero.querySelector('strong').textContent=(mega?'５もん クリア！':'')+(cur.gotStar?'★ ＋1':'');
+    if(!hero.querySelector('svg'))hero.insertAdjacentHTML('afterbegin',TravelArt.friend('joy'));
+    var left=displayNum(cur.a),right=displayNum(cur.b),total=displayNum(cur.result);
+    var symbol={add:'＋',sub:'−',mul:'×',div:'÷'}[cur.m];
+    $('#ks-solution').innerHTML=left+' '+symbol+' '+(cur.missing?'<b>'+right+'</b>':right)+' ＝ '+(cur.missing?total:'<b>'+total+'</b>');
+    $('#scr-keisan .ks-body').scrollTop=0;
     correctFanfare(mega);
-    var r=$('#ks-problem').getBoundingClientRect();
-    var x=r.left+r.width/2,y=r.top+r.height/2;
     if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    CONF.burst(x,y,mega?125:58);
-    if(mega){
-      CONF.burst(r.left+35,y+25,55);
-      CONF.burst(r.right-35,y+25,55);
-      CONF.rain(['✦','◆','●','★'],24);
+      var r=ov.getBoundingClientRect(),y=r.top+r.height*.58;
+      CONF.burst(r.left+r.width*.12,y,mega?56:21);
+      CONF.burst(r.right-r.width*.12,y,mega?56:21);
     }
-    }
-    celebrateTimer=setTimeout(function(){
-      ov.classList.add('hidden');
-      $('#ks-problem').classList.remove('ks-win');
-      $('#scr-keisan').classList.remove('ks-super');
-    },mega?1120:820);
   }
   function pick(btn,v){
     if(answered)return;
     if(v===cur.ans){
       answered=true;
       btn.classList.add('ok');
-      score++;sessionSolved++;updScore();saveScore();PLAY_STARS.event('keisan');
+      score++;sessionSolved++;updScore();saveScore();cur.gotStar=PLAY_STARS.event('keisan');
       var mega=score%5===0;
       updJourney(mega?5:null);
-      setCoach(explain(),'good');
-      celebrateCorrect(mega);
+      streak=wrongs?0:streak+1;
+      var praise=Coach.praise({five:mega,retry:wrongs>0,help:cur.helped,minus:signed,streak:streak});
+      setCoach(praise.text+'　'+explain(),'good');
+      celebrateCorrect(mega,praise);
       $('#ks-listen').disabled=true;
       RushStudio.stop();
-      var praise=mega?'すごいのだ！':sessionSolved%2?'せいかい！':'できたね！',solved=cur;
-      setTimeout(function(){if(window.cur==='keisan'&&cur===solved)speak(praise,'ja-JP',.86);},100);
-      nextTimer=setTimeout(gen,mega?1750:1450);
+      $('#ks-listen').hidden=true;
+      $('#ks-hint').hidden=true;
+      $('#ks-think').hidden=true;
+      $('#ks-next').hidden=false;
+      clearTimeout(readTimer);
+      var solved=cur,earliest=performance.now()+(mega?1750:1450);
+      function advanceAfterVoice(){
+        if(cur!==solved||window.cur!=='keisan'||!answered)return;
+        clearTimeout(nextTimer);
+        nextTimer=setTimeout(gen,Math.max(100,earliest-performance.now()));
+      }
+      // Bound the wait even if a device voice never fires its completion event.
+      nextTimer=setTimeout(gen,6500);
+      readTimer=setTimeout(function(){
+        if(window.cur==='keisan'&&cur===solved)Coach.speak(praise,advanceAfterVoice);
+      },PREF.calm?50:180);
     }else{
       btn.classList.add('ng');
       btn.disabled=true;
       wrongs++;
+      $('#ks-think').classList.add('invite');
       sfx('pop');
       if(warm)setCoach('まるを ひとつずつ ゆびで かぞえてみよう','guide');
       else if(signed){
@@ -2761,6 +2787,8 @@ var KS=(function(){
       var more=document.createElement('button');more.type='button';
       more.textContent='まず '+cur.a+' '+sign+' '+tens+' は？';
       if(ones)more.onclick=function(){
+        if(answered)return;
+        coachStep(2);
         more.textContent=part+' まで きたよ。あと '+ones+' を '+(isAdd?'たそう':'ひこう');
         more.disabled=true;
         blocks.classList.add('stepped');
@@ -2808,20 +2836,22 @@ var KS=(function(){
     }
   }
   $('#ks-hint').addEventListener('click',function(){
+    if(answered)return;
+    cur.helped=true;
     renderHint(false);
+    if(!signed&&!warm)coachStep(0);
     if(!signed&&!warm)$('#ks-visual').scrollIntoView({block:'nearest'});
   });
   function leave(){
     if(nextTimer){clearTimeout(nextTimer);nextTimer=0;}
-    if(celebrateTimer){clearTimeout(celebrateTimer);celebrateTimer=0;}
+    clearTimeout(readTimer);
     answered=true;
     $('#ks-celebrate').className='hidden';
     $('#ks-problem').classList.remove('ks-win');
-    $('#scr-keisan').classList.remove('ks-super');
   }
   PlayLevel.on('keisan',gen);
   updScore();showLevel();updJourney();
-  return {parentChanged:function(){showLevel();if(window.cur==='keisan')gen();},enter:function(){initialPath();showLevel();sessionSolved=0;updJourney();gen();},leave:leave};
+  return {parentChanged:function(){showLevel();if(window.cur==='keisan')gen();},enter:function(){initialPath();showLevel();sessionSolved=0;streak=0;updJourney();gen();},leave:leave};
 })();
 
 /* ================= 読み上げ ================= */

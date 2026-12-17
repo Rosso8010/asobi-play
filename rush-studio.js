@@ -67,17 +67,21 @@ window.RushStudio = (() => {
   }
   // The voice bank contains only generated phrases. Decode the requested MP3s, not the whole collection.
   const zd='voicevox:zundamon';
-  let bank=null,serial=0;
+  let serial=0;
+  const banks=new Map();
   const scheduled=new Set(),cache=new Map();
-  function loadBank(){
-    if(!bank)bank=fetch('audio/zunda-v1.bin').then(async r=>{
-      if(!r.ok)throw Error('voice bank');
-      const data=await r.arrayBuffer();
-      const size=new DataView(data).getUint32(0,true);
-      const index=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size)));
-      return {data,index,base:4+size};
-    }).catch(e=>{bank=null;throw e;});
-    return bank;
+  function loadBank(extra=false){
+    if(!banks.has(extra)){
+      const url=extra?'audio/coach-v1.bin':'audio/zunda-v1.bin';
+      banks.set(extra,fetch(url).then(async r=>{
+        if(!r.ok)throw Error('voice bank');
+        const data=await r.arrayBuffer();
+        const size=new DataView(data).getUint32(0,true);
+        const index=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size)));
+        return {data,index,base:4+size};
+      }).catch(e=>{banks.delete(extra);throw e;}));
+    }
+    return banks.get(extra);
   }
   function voiceKeys(text){
     let k=String(text).replace(/[\s!！。?？、…]/g,'').replace(/[−－]/g,'-');
@@ -88,13 +92,15 @@ window.RushStudio = (() => {
     if(gap)return [gap[1],gap[2],'いくつで',gap[3],'になるかな'];
     return [k];
   }
-  async function playLine(c,keys,id){
-    const {data,index,base}=await loadBank();
-    if(id!==serial)return;
-    if(!keys.every(k=>Object.hasOwn(index,k)))throw Error('use device voice');
+  async function playLine(c,keys,id,done){
     const pieces=await Promise.all(keys.map(async k=>{
       if(cache.has(k))return cache.get(k);
-      const [at,n]=index[k];
+      const extra=k.startsWith('@');
+      const {data,index,base}=await loadBank(extra);
+      if(id!==serial)return;
+      const key=extra?k.slice(1):k;
+      if(!Object.hasOwn(index,key))throw Error('use device voice');
+      const [at,n]=index[key];
       const b=await c.decodeAudioData(data.slice(base+at,base+at+n));
       if(cache.size>=36)cache.delete(cache.keys().next().value);
       cache.set(k,b);
@@ -102,11 +108,14 @@ window.RushStudio = (() => {
     }));
     if(id!==serial||!PREF.speech)return;
     let at=c.currentTime+.012;
-    for(const piece of pieces){
+    for(const [i,piece] of pieces.entries()){
       const src=c.createBufferSource();
       src.buffer=piece;src.playbackRate.value=speed;
       src.connect(c.destination);scheduled.add(src);
-      src.onended=()=>{scheduled.delete(src);src.disconnect();};
+      src.onended=()=>{
+        scheduled.delete(src);src.disconnect();
+        if(i===pieces.length-1&&id===serial)done?.();
+      };
       src.start(at);at+=piece.duration/speed;
     }
   }
@@ -117,22 +126,22 @@ window.RushStudio = (() => {
     talking=null;
     try{synth?.cancel();}catch(_){}
   }
-  function say(text,lang='ja-JP',rate=.9){
-    if(!PREF.speech||!text)return;
+  function say(text,lang='ja-JP',rate=.9,{keys,done}={}){
+    if(!PREF.speech||!text){done?.();return;}
     stop();
     if(preferred===zd&&/^ja/i.test(lang)){
       const id=serial;
       try{
-        playLine(ac(),voiceKeys(text),id).catch(()=>{
-          if(id===serial&&PREF.speech)deviceSay(text,lang,rate);
+        playLine(ac(),keys||voiceKeys(text),id,done).catch(()=>{
+          if(id===serial&&PREF.speech)deviceSay(text,lang,rate,done);
         });
         return;
       }catch(_){}
     }
-    deviceSay(text,lang,rate);
+    deviceSay(text,lang,rate,done);
   }
-  function deviceSay(text,lang,rate){
-    if(!synth)return;
+  function deviceSay(text,lang,rate,done){
+    if(!synth){done?.();return;}
     if(/^ja/i.test(lang))text=String(text).replace(/[-−](?=\d)/g,'マイナス ');
     try{
       const u=new SpeechSynthesisUtterance(String(text));
@@ -141,9 +150,9 @@ window.RushStudio = (() => {
       const voice=ja?options.find(v=>v.voiceURI===preferred)||options[0]:options[0];
       if(voice)u.voice=voice;
       u.lang=lang;u.rate=Math.min(1.35,Math.max(.52,(rate||.9)*speed));
-      u.onend=u.onerror=()=>{if(talking===u)talking=null;};
+      u.onend=u.onerror=()=>{if(talking===u){talking=null;done?.();}};
       talking=u;synth.speak(u);
-    }catch(_){talking=null;}
+    }catch(_){talking=null;done?.();}
   }
   function readTask(){
     const instr=$('rush-instr').textContent;
@@ -170,7 +179,28 @@ window.RushStudio = (() => {
     stage.dataset.game=index;
     const b=$('rush-listen');
     b.hidden=(!synth&&preferred!==zd)||!PREF.speech||index===46;
-    b.onclick=readTask;
+    const clue=$('rush-clue'),label=$('rush-instr'),line=Coach.rushTip(index);
+    const question=label.textContent;
+    function resetClue(){
+      clue.textContent='ヒント';
+      clue.setAttribute('aria-pressed','false');
+      label.classList.remove('showing-tip');
+      label.textContent=question;
+    }
+    resetClue();
+    clue.hidden=!line;
+    clue.onclick=()=>{
+      if(!line)return;
+      if(label.classList.contains('showing-tip')){
+        resetClue();readTask();return;
+      }
+      label.textContent=line.text;
+      label.classList.add('showing-tip');
+      clue.textContent='もどす';
+      clue.setAttribute('aria-pressed','true');
+      Coach.speak(line);
+    };
+    b.onclick=()=>{if(label.classList.contains('showing-tip'))resetClue();readTask();};
     warm();
   }
   document.addEventListener('DOMContentLoaded',()=>{
@@ -178,6 +208,7 @@ window.RushStudio = (() => {
       if(preferred===zd&&PREF.speech){
         try{ac();}catch(_){}
         loadBank().catch(()=>{});
+        loadBank(true).catch(()=>{});
       }
     },{once:true,passive:true});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
