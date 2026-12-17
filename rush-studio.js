@@ -43,9 +43,9 @@ window.RushStudio = (() => {
   }
   document.addEventListener('pointerdown',warm,{once:true,passive:true});
   const synth=window.speechSynthesis;
-  let talking=null,voices=[],preferred='',speed=1;
+  let talking=null,voices=[],preferred='voicevox:zundamon',speed=1;
   try{
-    preferred=localStorage.getItem('asobi-reading-voice')||'';
+    preferred=localStorage.getItem('asobi-reading-voice')??'voicevox:zundamon';
     const saved=Number(localStorage.getItem('asobi-reading-speed'));
     if([.8,.9,1,1.12].includes(saved))speed=saved;
   }catch(_){}
@@ -55,24 +55,86 @@ window.RushStudio = (() => {
   function refresh(){
     voices=Array.from(synth?.getVoices?.()||[]).sort((a,b)=>rank(b)-rank(a));
     const select=$('reading-voice');
-    select.replaceChildren(new Option('おまかせ',''));
+    select.replaceChildren(new Option('ずんだもん',zd),new Option('端末におまかせ',''));
     for(const v of voices.filter(v=>/^ja\b|^ja_/i.test(v.lang)&&v.localService)){
       select.add(new Option(v.name,v.voiceURI));
     }
     select.value=preferred;
     if(select.selectedIndex<0)select.selectedIndex=0;
-    select.disabled=select.length<2;
-    $('reading-note').textContent=!synth?'このブラウザは読み上げに対応していません。':
-      select.disabled?'この端末の標準の声で読み上げます。':'この端末で使える日本語の声を選べます。';
+    $('reading-note').textContent=select.value===zd?
+      'ずんだもん（ノーマル）で読みます。未収録の文は端末の声に切り替わります。':
+      !synth?'このブラウザでは端末の声を使えません。':'端末にある声で読み上げます。';
+  }
+  // The voice bank contains only generated phrases. Decode the requested MP3s, not the whole collection.
+  const zd='voicevox:zundamon';
+  let bank=null,serial=0;
+  const scheduled=new Set(),cache=new Map();
+  function loadBank(){
+    if(!bank)bank=fetch('audio/zunda-v1.bin').then(async r=>{
+      if(!r.ok)throw Error('voice bank');
+      const data=await r.arrayBuffer();
+      const size=new DataView(data).getUint32(0,true);
+      const index=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size)));
+      return {data,index,base:4+size};
+    }).catch(e=>{bank=null;throw e;});
+    return bank;
+  }
+  function voiceKeys(text){
+    let k=String(text).replace(/[\s!！。?？、…]/g,'').replace(/[−－]/g,'-');
+    if(/^[ァ-ヶ]$/.test(k))k=String.fromCharCode(k.charCodeAt(0)-96);
+    const m=k.match(/^(?:もんだい)?(-?\d+)(たす|ひく|かける|わる)(\d+)(?:は|はいくつでしょう)$/);
+    if(m)return [m[1],m[2],m[3],'こたえは'];
+    const gap=k.match(/^(\d+)(たす|ひく)(?:いくつで|なには)(\d+)(?:になるでしょう)?$/);
+    if(gap)return [gap[1],gap[2],'いくつで',gap[3],'になるかな'];
+    return [k];
+  }
+  async function playLine(c,keys,id){
+    const {data,index,base}=await loadBank();
+    if(id!==serial)return;
+    if(!keys.every(k=>Object.hasOwn(index,k)))throw Error('use device voice');
+    const pieces=await Promise.all(keys.map(async k=>{
+      if(cache.has(k))return cache.get(k);
+      const [at,n]=index[k];
+      const b=await c.decodeAudioData(data.slice(base+at,base+at+n));
+      if(cache.size>=36)cache.delete(cache.keys().next().value);
+      cache.set(k,b);
+      return b;
+    }));
+    if(id!==serial||!PREF.speech)return;
+    let at=c.currentTime+.012;
+    for(const piece of pieces){
+      const src=c.createBufferSource();
+      src.buffer=piece;src.playbackRate.value=speed;
+      src.connect(c.destination);scheduled.add(src);
+      src.onended=()=>{scheduled.delete(src);src.disconnect();};
+      src.start(at);at+=piece.duration/speed;
+    }
   }
   function stop(){
+    serial++;
+    for(const s of scheduled)try{s.stop();}catch(_){}
+    scheduled.clear();
     talking=null;
     try{synth?.cancel();}catch(_){}
   }
   function say(text,lang='ja-JP',rate=.9){
-    if(!PREF.speech||!synth||!text)return;
+    if(!PREF.speech||!text)return;
+    stop();
+    if(preferred===zd&&/^ja/i.test(lang)){
+      const id=serial;
+      try{
+        playLine(ac(),voiceKeys(text),id).catch(()=>{
+          if(id===serial&&PREF.speech)deviceSay(text,lang,rate);
+        });
+        return;
+      }catch(_){}
+    }
+    deviceSay(text,lang,rate);
+  }
+  function deviceSay(text,lang,rate){
+    if(!synth)return;
+    if(/^ja/i.test(lang))text=String(text).replace(/[-−](?=\d)/g,'マイナス ');
     try{
-      stop();
       const u=new SpeechSynthesisUtterance(String(text));
       const ja=/^ja/i.test(lang);
       const options=voices.filter(v=>v.localService&&v.lang.replace('_','-').toLowerCase()===lang.toLowerCase());
@@ -107,16 +169,23 @@ window.RushStudio = (() => {
     const stage=$('rush-stage');
     stage.dataset.game=index;
     const b=$('rush-listen');
-    b.hidden=!synth||!PREF.speech||index===46;
+    b.hidden=(!synth&&preferred!==zd)||!PREF.speech||index===46;
     b.onclick=readTask;
     warm();
   }
   document.addEventListener('DOMContentLoaded',()=>{
+    document.addEventListener('pointerdown',()=>{
+      if(preferred===zd&&PREF.speech){
+        try{ac();}catch(_){}
+        loadBank().catch(()=>{});
+      }
+    },{once:true,passive:true});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
     refresh();synth?.addEventListener?.('voiceschanged',refresh);
     $('settings-open').addEventListener('click',refresh);
     $('reading-speed').value=String(speed);
-    $('reading-speed').onchange=e=>{speed=Number(e.target.value);try{localStorage.setItem('asobi-reading-speed',speed);}catch(_){}};
-    $('reading-voice').onchange=e=>{preferred=e.target.value;try{localStorage.setItem('asobi-reading-voice',preferred);}catch(_){}};
+    $('reading-speed').onchange=e=>{stop();speed=Number(e.target.value);try{localStorage.setItem('asobi-reading-speed',speed);}catch(_){}};
+    $('reading-voice').onchange=e=>{stop();preferred=e.target.value;refresh();try{localStorage.setItem('asobi-reading-voice',preferred);}catch(_){}};
     $('reading-test').onclick=()=>{
       if(!PREF.speech){$('reading-note').textContent='「読み上げあり」にすると試せます。';return;}
       refresh();say('こんにちは。ほしのこと、いっしょに あそぼう！');
