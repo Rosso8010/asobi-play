@@ -181,7 +181,7 @@
     const prefix=mission?'trip-':'';
     const target=()=>recipes[level]?.[index];
     const mixFind=s=>get(mixRoot,s);
-    let bowl=null,revealed=null;
+    let bowl=null,revealed=null,beforeUndo=null;
     const levels=['はじめて','やさしい','むずかしい','めいじん','いろずかん','じゆう'];
     const needsPair=()=>mission?!!mission.pair:level===0;
     const pace=mission?'trip-mix':'mix';
@@ -221,7 +221,7 @@
     function newPaint(l=level,i=0){
       RushStudio.stop();
       if(!mission)store(pathKey,[l,i]);
-      level=l;index=i;history=[];counts=cleanTray();solved=false;revealed=null;
+      beforeUndo=null;level=l;index=i;history=[];counts=cleanTray();solved=false;revealed=null;
       const t=target(),goal=t?hex(paint(t.c)):'#fff',best=t?Number(read(MIX,{})[t.name])||0:0;
       mixRoot.innerHTML=(mission?'':header('いろまぜ',(t?PlayLevel.button('mix'):'')+action('targets','おだい')+action('book','いろちょう')))+
         `<div class="art-play">
@@ -242,7 +242,7 @@
         <div class="mix-stage">
           <div class="mix-dish">
             <button class="mix-pot" data-act="stir" aria-label="ゆびで まぜる。キーボードは スペースキー">
-              <canvas></canvas><span>ここで くるくる</span>
+              <canvas></canvas><span>ここで くるくる</span><i class="stir-ring" hidden></i><div class="paint-compare" hidden></div>
               <svg class="paint-knife" viewBox="0 0 78 220" aria-hidden="true">
                 <defs>
                 <linearGradient id="${prefix}blade"><stop stop-color="#9ba7b3"/><stop offset=".41" stop-color="#eff4f7"/><stop offset=".48" stop-color="#fff"/><stop offset=".5" stop-color="#a3acb6"/><stop offset="1" stop-color="#d4dde5"/></linearGradient>
@@ -267,6 +267,11 @@
     }
     function updatePaint(msg){
       const t=target(),num=sum(counts),ready=num>0&&bowl.ready();
+      if(ready&&counts.filter(Boolean).length>=2&&!mission){
+        const color=hex(paint(counts));
+        try{localStorage.setItem('asobi-last-mixed',color)}catch{}
+        document.dispatchEvent(new CustomEvent('paintChip',{detail:color}));
+      }
       const change=mixFind('[data-pace=mix]');
       if(change){change.textContent='もくひょう '+goalScore()+'%';change.setAttribute('aria-label','もくひょう '+goalScore()+'% を かえる');}
       mixFind('.mix-pot span').hidden=!!num;
@@ -275,6 +280,14 @@
       mixFind('.count').textContent=amount(num)+' / 24 てき';
       mixFind('.knife-tip').style.fill=ready?hex(paint(counts)):'transparent';
       mixFind('[data-act=half]').disabled=solved||!ready||num<2||counts.some(n=>n%0.5);
+      const pot=mixFind('.mix-pot'),compare=mixFind('.paint-compare');
+      mixFind('.stir-ring').hidden=ready||!num;
+      pot.style.setProperty('--stir-angle',bowl.ratio()*360+'deg');
+      compare.hidden=!(num&&(beforeUndo||revealed!==null));
+      if(!compare.hidden){
+        const pair=beforeUndo?[beforeUndo,'まえ']:t?[hex(paint(t.c)),'みほん']:null;
+        if(pair)compare.innerHTML='<i style="background-color:'+pair[0]+'"></i>'+pair[1]+'<i style="background-color:'+hex(paint(counts))+'"></i>いま';
+      }
       const badge=mixFind('.mix-percent');
       badge.hidden=revealed===null;badge.classList.toggle('met',solved);
       if(revealed!==null)badge.setAttribute('aria-label','にている どあい '+revealed+'パーセント');
@@ -341,16 +354,16 @@
         if(solved||sum(counts)>23)return;
         const id=+b.dataset.pigment;
         remember();counts[id]++;revealed=null;
-        bowl.push(pigments[id],paint(counts),counts[id]===sum(counts));
+        beforeUndo=null;bowl.push(pigments[id],paint(counts),counts[id]===sum(counts));
         StudioSound.sound('drop',id);updatePaint();return;
       }
       const color=hex(paint(counts));
       switch(a){
-        case 'undo':if(history.length){counts=history.pop();const prev=ratios.pop();if(bowl.hasUndo())bowl.undo();else bowl.restore(counts,pigments,paint(counts),prev);revealed=null;updatePaint();}break;
+        case 'undo':if(history.length){beforeUndo=hex(paint(counts));counts=history.pop();const prev=ratios.pop();if(bowl.hasUndo())bowl.undo();else bowl.restore(counts,pigments,paint(counts),prev);revealed=null;updatePaint();}break;
         case 'half':
           remember();counts=counts.map(n=>n/2);bowl.half();revealed=null;
           updatePaint('いろは そのまま、りょうは はんぶん！');break;
-        case 'clear':counts=cleanTray();history=[];ratios=[];revealed=null;bowl.clear();StudioSound.sound('wash');updatePaint();break;
+        case 'clear':beforeUndo=null;counts=cleanTray();history=[];ratios=[];revealed=null;bowl.clear();StudioSound.sound('wash');updatePaint();break;
         case 'hint':{
           const tip=guide();updatePaint(tip);mission?.react('idea');
           const pigment=names.findIndex(name=>tip.includes(name+'を')||tip.includes(name+'は '));
@@ -371,7 +384,7 @@
             else newPaint(level,index+1);
             return;
           }
-          const pct=revealed=score(counts,target().c);
+          beforeUndo=null;const pct=revealed=score(counts,target().c);
 
           const result=read(MIX,{}),name=target().name;
           result[name]=Math.max(result[name]||0,pct);store(MIX,result);
@@ -382,7 +395,7 @@
           }
           if(pct<pass){
             mission?.react('think');
-            updatePaint('あと '+(pass-pct)+'%！ 「ヒント」で たす いろを みよう');return;
+            updatePaint('にてる '+pct+'% ／ もくひょう '+pass+'%　ヒントも あるよ');return;
           }
           solved=true;mixFind('[data-pace]')?.remove();
           if(mission){
@@ -584,7 +597,7 @@
   }
   function miss(){
     if(!wrong&&!help&&round<3)retry[round+2]=q;
-    lastErrors.push(...q.seq);
+    lastErrors.push(step().kind==='compare'?q.seq.at(-1):q.answers[answer.length]??q.seq[0]);
   }
   function cheerEar(){
     if(wrong||help)Coach.speak(Coach.praise({retry:wrong,help}));
@@ -615,7 +628,7 @@
     stop();mode='result';
     const pass=clean>=4&&stepIndex<steps.length-1;
     const misses=[...new Set(lastErrors)];
-    const breakdown=[[clean,'ひとりで １かいめに'],[5-clean-listened,'ヒントや やりなおしで'],[listened,'こたえを きいた']]
+    const breakdown=[[clean,'ひとりで １かいめに'],[5-clean-listened,'ききなおし・ヒントで できた'],[listened,'こたえを きいた']]
       .filter(([n])=>n).map(([n,label])=>label+' '+n+'もん').join('　・　');
     earRoot.innerHTML=header('おとあて',action('levels','コース'))+`<div class="art-play ear-end">
       <div class="bird" aria-hidden="true"></div>
@@ -623,7 +636,7 @@
       <strong>${listened===5?'５もん きいたね！':(5-listened)+'もん できた！'}</strong>
       <p>${breakdown}</p>
       <p>${misses.length?'もういちど きいてみよう　'+misses.map(n=>notes[n]).join('・'):'ぜんぶ できたね！'}</p>
-      <div class="ear-tools">${action('again','もう１かい')+action('home','おしまい')+(misses.length?action('review','ふくしゅう',pass?'':'primary'):'')+(pass?action('advance','つぎの コース →','primary'):'')}</div>
+      <div class="ear-tools">${action('again','もう１かい')+action('home','おしまい')+(misses.length?action('one','１おんだけ')+action('review','ふくしゅう',pass?'':'primary'):'')+(pass?action('advance','つぎの コース →','primary'):'')}</div>
       ${Number(record().best)?'<p>ヒントなしで １かいめに できた ベスト '+Number(record().best)+' / 5</p>':''}</div>`;
   }
   earRoot.addEventListener('click',e=>{
@@ -639,8 +652,8 @@
         text(step().kind==='compare'?'２つめが たかいか きいてね':'おてほんと くらべよう');
         b.classList.add('oops');setTimeout(()=>b.classList.remove('oops'),500);
         if(step().kind!=='compare'){
-          text('きみの おと → おてほん　くらべてみよう');
-          sing([n,expected],{voice:q.voice,shift:q.shift,complete(){
+          text('● きみの おと → ◆ おてほん　くらべよう');
+          sing([n,expected],{reveal:true,voice:q.voice,shift:q.shift,complete(){
             keysDisabled(false);text(step().length>1?(answer.length+1)+'つめから おそう！':'もういちど おしてみよう');
           }});
         }else listen(true);
@@ -661,6 +674,19 @@
     if(a==='back'){if(round>=5||!q)start(stepIndex);else{mode='quiz';renderEar();}return;}
     if(a==='next'){if(!done)return;if(++round===5)finishSet();else next();return;}
     if(a==='again')return start(stepIndex);
+    if(a==='one'){
+      const wanted=lastErrors[0],other=white.find(k=>k!==wanted);
+      if(wanted==null)return;
+      const d=Playroom.dialog('もう１かい　おなじ おとは？');
+      const row=d.querySelector('.play-row'),note=d.querySelector('p');
+      d.addEventListener('close',()=>stop());
+      for(const k of shuffle([wanted,other]))Playroom.btn(row,notes[k]+' '+letters[k],()=>{
+        note.textContent=k===wanted?'できた！　'+notes[k]:'きみの おと → おてほん';
+        sing(k===wanted?[wanted]:[k,wanted]);
+        if(k===wanted)row.querySelectorAll('button').forEach(b=>b.disabled=true);
+      });
+      Playroom.btn(d,'♪ きく',()=>sing([wanted]));sing([wanted]);return
+    }
     if(a==='review')return start(stepIndex,lastErrors);
     if(a==='advance')return start(Math.min(stepIndex+1,steps.length-1));
     if(a==='practice'){

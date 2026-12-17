@@ -61,8 +61,32 @@
    capsule.style.visibility='hidden';
  }
  function reveal(container,result){var info=itemFor(result.id);if(!info.item)return;var card=el('section','capsule-reveal');card.appendChild(el('span','discovery-kicker',info.item.rare?'✦ レア発見！ ✦':'あたらしい はっけん！'));card.appendChild(sprite(info.item,info.series));card.appendChild(el('h2','',info.item.name));if(info.item.reading)card.appendChild(el('p','',info.item.reading));card.appendChild(el('p','','ミュージアムに保存しました'));card.appendChild(button('展示を見に行く',function(){show('collection');},'museum-primary'));card.appendChild(button('台にもどる',shop));container.replaceChildren(card);container.scrollTop=0;if(!animated())card.classList.add('quiet-crank');burst(card,false,info.item.rare);}
- function shop(){StudioSound.preload(['roll','open']);clearTimeout(priceTimer);var b=document.getElementById('shop-body');b.innerHTML='';b.classList.add('gacha-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}var price=C.capsuleCost(s);b.appendChild(el('h1','','はっけん ガチャポン'));b.appendChild(el('p','gacha-wallet','★ '+s.stars+'　／　つぎは ★'+price));tabs(b,shop);var stage=el('div','gacha-stage theme-'+selected),machine=el('div','gacha-machine');if(themes[selected].index!==undefined)machine.style.backgroundPosition=themes[selected].index*50+'% 50%';
- else{machine.classList.add('gacha-extra-machine');machine.style.backgroundPosition=(selected==='kanji'?'0%':'100%')+' 50%';}stage.appendChild(machine);var handle=button('↻',turn,'gacha-handle');handle.setAttribute('aria-label','ハンドルを回す');stage.appendChild(handle);b.appendChild(stage);var items=list(selected),count=items.filter(function(i){return owned(s,i.id);}).length,complete=count===items.length;var text=el('p','gacha-status',themes[selected].name+'　'+count+' / '+items.length+' 発見');text.setAttribute('role','status');b.appendChild(text);b.appendChild(el('small','gacha-policy','未入手のものから１つ。重複なし・現金は使いません。'+(selected==='kanji'?'「楽」は未入手で通常の字が残っている間は2%。最後の１字なら確定。':'')+''));var spin=button(complete?'この台はコンプリート！':'★'+price+'でハンドルを回す',turn,'museum-primary gacha-spin');spin.disabled=complete||s.stars<price;handle.disabled=spin.disabled;b.appendChild(spin);b.appendChild(button('ミュージアムへ',function(){show('collection');}));if(s.lastCapsule)b.appendChild(button('前回のカプセルを見る',function(){reveal(b,s.lastCapsule);}));if(s.stars<price&&!complete)b.appendChild(button('冒険で星を集める',function(){show('quest');}));
+ function preview(parent,series,target,trySpin){
+   const pane=el('dialog','look-pair'),status=el('strong','','みほん　・　おなじ かたちは どれ？');
+   const example=sprite(target,series),row=el('div','look-picks');
+   status.setAttribute('role','status');
+   pane.append(status,example,row,el('small','','れんしゅうだよ。星も もちものも かわらないよ。'),button('とじる',()=>pane.close()));
+   const alt=list(series).find(x=>x.id!==target.id);
+   (Math.random()<.5?[alt,target]:[target,alt]).forEach(item=>{
+     const pick=button('',()=>{
+       const ok=item.id===target.id;
+       status.textContent=ok?'ぴったり！ '+target.name:'ふちを よく みよう';
+       pick.disabled=true;sfx(ok?'yay':'pop');
+       if(ok)row.querySelectorAll('button').forEach(x=>x.disabled=true);
+     });
+     pick.setAttribute('aria-label',item.name);pick.appendChild(sprite(item,series));row.append(pick);
+   });
+   if(trySpin&&animated())example.animate([{transform:'scale(.2) rotate(-25deg)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:560});
+   parent.append(pane);pane.onclose=()=>pane.remove();pane.showModal();
+ }
+ function shop(){StudioSound.preload(['roll','open']);clearTimeout(priceTimer);var b=document.getElementById('shop-body');b.innerHTML='';b.classList.add('gacha-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}var price=C.capsuleCost(s);b.appendChild(el('h1','','はっけん ガチャポン'));const wallet=el('div','star-pouch');
+ wallet.append(el('i','plush music'),el('b','gacha-wallet','ほしの ふくろ ★'+s.stars+'　／　１かい ★'+price));
+ if(s.stars<price){
+   wallet.append(el('strong','','あと ★'+(price-s.stars)),button('冒険へ　１章 ★５',()=>show('journey')),button('いろまぜへ　初回 ★２',()=>show('mix')));
+ }
+ if(!s.stars)wallet.append(button('おためし',()=>preview(b,selected,list(selected)[0],true)));
+ b.append(wallet,el('small','gacha-policy','つぎは ★'+(price+5)+'　よる０じに ★20 にもどるよ'));tabs(b,shop);var stage=el('div','gacha-stage theme-'+selected),machine=el('div','gacha-machine');if(themes[selected].index!==undefined)machine.style.backgroundPosition=themes[selected].index*50+'% 50%';
+ else{machine.classList.add('gacha-extra-machine');machine.style.backgroundPosition=(selected==='kanji'?'0%':'100%')+' 50%';}stage.appendChild(machine);var handle=button('↻',turn,'gacha-handle');handle.setAttribute('aria-label','ハンドルを回す');stage.appendChild(handle);b.appendChild(stage);var items=list(selected),count=items.filter(function(i){return owned(s,i.id);}).length,complete=count===items.length;var text=el('p','gacha-status',themes[selected].name+'　'+count+' / '+items.length+' 発見');text.setAttribute('role','status');b.appendChild(text);b.appendChild(el('small','gacha-policy','未入手のものから１つ。重複なし・現金は使いません。'+(selected==='kanji'?'「楽」は未入手で通常の字が残っている間は2%。最後の１字なら確定。':'')+''));var spin=button(complete?'この台はコンプリート！':'★'+price+'でハンドルを回す',turn,'museum-primary gacha-spin');spin.disabled=complete||s.stars<price;handle.disabled=spin.disabled;b.appendChild(spin);b.appendChild(button('ミュージアムへ',function(){show('collection');}));if(s.lastCapsule)b.appendChild(button('前回のカプセルを見る',function(){reveal(b,s.lastCapsule);}));
   b.appendChild(el('small','gacha-policy','全台共通で、回すたびに次は★5アップ。午前0時に★20へ戻ります。'));
   var localBusy=false,midnight=new Date();
   midnight.setHours(24,0,0,0);
@@ -73,7 +97,11 @@
    var skip=button('演出をスキップ',function(){ready();reveal(b,result);},'gacha-skip');stage.appendChild(skip);setTimeout(ready,animated()?1870:0);
   }
  }
- function collection(drawMap,playMap){var b=document.getElementById('collection-body');b.innerHTML='';b.classList.add('museum-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}b.appendChild(el('h1','','MY DISCOVERY MUSEUM'));b.appendChild(el('p','museum-welcome','見つけたものが、自分だけの展示になる。'));tabs(b,function(){collection(drawMap,playMap);});var items=list(selected),found=items.filter(function(i){return owned(s,i.id);});b.appendChild(el('p','museum-count',found.length+' / '+items.length+' 展示品'));var stage=el('section','museum-showcase '+selected);b.appendChild(stage);
+ function collection(drawMap,playMap){var b=document.getElementById('collection-body');b.innerHTML='';b.classList.add('museum-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}b.appendChild(el('h1','','はっけん ミュージアム'));b.appendChild(el('p','museum-welcome','見つけたものが、自分だけの展示になる。'));tabs(b,function(){collection(drawMap,playMap);});var items=list(selected),found=items.filter(function(i){return owned(s,i.id);});b.appendChild(el('p','museum-count',found.length+' / '+items.length+' 展示品'));const sample=found[0]||items[selected==='planet'?5:0];
+ const shelf=el('div','star-pouch');shelf.append(sprite(sample,selected),el('strong','',(found.length?'じぶんの てんじ':'きょうの みほん')+'　'+sample.name),
+ button('くらべる',()=>preview(b,selected,sample)),button('ガチャポンへ',()=>show('shop')));
+ b.append(shelf);
+ var stage=el('section','museum-showcase '+selected);b.appendChild(stage);
   if(selected==='japan'){var map=el('div','collection-map');stage.appendChild(map);var actions=el('div','museum-pref-actions'),select=el('select'),caption=el('p','museum-pref-note','地図の県を選んで、はずして何度でも遊べます。');select.setAttribute('aria-label','遊ぶ都道府県を選ぶ');found.forEach(function(item){var o=el('option','',item.name+'（'+item.reading+'）');o.value=item.id;select.appendChild(o);});function choose(id){var pref=items.find(function(p){return p.id===id;});actions.innerHTML='';if(!pref||!owned(s,id)){actions.appendChild(el('p','','まだ手に入れていない県です'));return;}select.value=id;actions.appendChild(el('strong','',pref.name));actions.appendChild(el('span','',pref.reading));var replay=button(s.placed.indexOf(id)>=0?'はずして遊ぶ':'この県で遊ぶ',function(){try{C.update(localStorage,function(s){s.placed=s.placed.filter(function(p){return p!==id;});});playMap(id);}catch(e){caption.textContent=e.message;}},'museum-primary');replay.dataset.replayPref=id;actions.appendChild(replay);}drawMap(map,null,false,choose);stage.appendChild(caption);if(found.length){stage.appendChild(select);stage.appendChild(actions);select.onchange=function(){choose(select.value);};choose(found[0].id);}b.appendChild(button('手に入れた県でパズル',function(){playMap();},'museum-primary'));}
   else if(selected==='planet'){stage.appendChild(el('div','museum-sun','☀'));var orbit=el('div','planet-orbit');stage.appendChild(orbit);items.forEach(function(item){var tile=el('div','orbit-planet'+(owned(s,item.id)?' found':' missing'));if(owned(s,item.id))tile.appendChild(sprite(item,selected));else tile.appendChild(el('span','','？'));tile.appendChild(el('small','',owned(s,item.id)?item.name:'未発見'));orbit.appendChild(tile);});stage.appendChild(el('small','model-note','太陽からの順。大きさ・距離は模式的な表示です。'));}
   else if(selected==='kanji'||selected==='zodiac'){stage.appendChild(el('h2','',selected==='kanji'?'漢字の展示':'十二支の展示'));if(selected==='zodiac')stage.appendChild(el('p','museum-count','子から亥まで、十二支を集めよう。'));}

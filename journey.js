@@ -559,7 +559,7 @@
     StudioSound.leave();
   }
   function nav(onMap){
-    return `<div class="topbar">${make('home','⌂ ホーム')}<strong>冒険</strong>${onMap&&grade<0?make('album','<span aria-hidden="true">✦</span> ずかん','class="book-link" aria-label="ぼうけん ずかん"'):''}${!onMap?hero():''}${onMap?'':make('map','地図へ')}${!onMap&&grade<0&&!state.trip[at]?make('later','⚑ あとで','class="flags" aria-label="あとで あそぶ。つぎへ すすむ"'):''}<span class="trail-total">★ ${count()} / ${length()}</span></div>`;
+    return `<div class="topbar">${make('home','⌂ ホーム')}<strong>冒険</strong>${onMap&&grade<0?make('album','<span aria-hidden="true">✦</span> ずかん','class="book-link" aria-label="ぼうけん ずかん"'):''}${!onMap?hero():''}${onMap?'':make('map','地図へ')}${!onMap&&grade<0&&!state.trip[at]?make('later','⚑ あとで','class="flags" aria-label="あとで あそぶ。つぎへ すすむ"'):''}<span class="trail-total">👣 ${count()} / ${length()}</span></div>`;
   }
   function map(celebration){
     stop();if(!badSave||date!==calendar())read();finished=false;
@@ -653,9 +653,10 @@
     if(kind==='ear'){
       const soundSpec=soundLevel(task.tier,task.d);
       const {pool,length:size,copy}=v<0?{...soundSpec,copy:true}:v>0?{...soundSpec,length:soundSpec.length+1,copy:false}:soundSpec;
+      let split=v<0;
       const seq=Array.from({length:size},()=>pool[r(pool.length)]);let n=0;
       box.classList.add('trail-ear');
-      box.innerHTML='<h2>'+(copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう')+'</h2><div class="trail-cue">'+icon('ear')+'</div><div class="pitch-tools">'+make('listen','♪ おとを きく','class="travel-go"')+make('tips','★ きくコツ','class="trail-coach"')+make('aid','おてほん')+'</div>'+Atelier.keyboard(pool,false,'data-tone');
+      box.innerHTML='<h2></h2><div class="echo-road"><i class="plush music"></i><div class="echo-slots"></div></div><div class="pitch-tools">'+make('listen','♪ きく','class="travel-go"')+make('part','１おんずつ')+make('tips','★ きくコツ','class="trail-coach"')+make('aid','おてほん')+'</div>'+Atelier.keyboard(pool,false,'data-tone');
       const buttons=[...box.querySelectorAll('[data-tone]')];
       const key=k=>buttons.find(b=>+b.dataset.tone===k);
       const label=k=>key(k).dataset.syllable;
@@ -670,45 +671,77 @@
         Coach.buttonStep(tips,clues,onHint);
       }
       setTips();
-      const reveal=()=>{
-        demonstrated=true;tips.disabled=false;
-        react('idea');
-        buttons.forEach(b=>{b.disabled=false;b.classList.toggle('sung',b===key(seq[n]));});
-        msg(seq.slice(n).map(label).join(' → '));
+      const part=find('[data-j=part]'),listen=find('[data-j=listen]');
+      function slots(mood=1){
+        box.querySelector('h2').textContent=split||copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう';
+        box.querySelector('.plush').style.backgroundPosition=mood*50+'% 50%';
+        box.querySelector('.echo-slots').innerHTML=seq.map((k,j)=>'<b class="'+(j<n?'ok':j===n?'now':'')+'">'+(j<n?'✓ '+label(k):j+1)+'</b>').join('');
+        part.textContent=split?'まとめて':'１おんずつ';
+        part.setAttribute('aria-pressed',String(split));
+      }
+      slots(0);
+      const keysOn=()=>{
+        const other=pool[(pool.indexOf(seq[n])+1)%pool.length];
+        buttons.forEach(b=>{b.disabled=split&&![other,seq[n]].includes(+b.dataset.tone);
+          b.classList.toggle('sung',(split||copy&&size===1)&&b===key(seq[n]));});
       };
+      function reveal(){
+        demonstrated=true;tips.disabled=false;react('idea');keysOn();
+        key(seq[n]).classList.add('sung');
+        msg((split?[seq[n]]:seq.slice(n)).map(label).join(' → '));
+      }
       buttons.forEach(b=>b.disabled=true);
-      find('[data-j=aid]').onclick=()=>{stop();reveal();};
-      find('[data-j=listen]').onclick=async()=>{
+      find('[data-j=aid]').onclick=()=>{stop();reveal()};
+      async function play(miss){
+        if(finished||n>=size)return;
         stop();react('listen');tips.disabled=true;const token=serial;
-        buttons.forEach(b=>{b.disabled=true;b.classList.remove('sung');});
+        slots(0);
+        buttons.forEach(b=>{b.disabled=true;b.classList.remove('sung')});
+        const notes=miss!=null?[miss,seq[n]]:split?[seq[n]]:seq.slice(n);
         try{
           const c=ac();await c.resume();if(token!==serial)return;
           if(c.state!=='running')return reveal();
           sound=c.createGain();sound.connect(c.destination);
-          seq.forEach((k,j)=>{
+          notes.forEach((k,j)=>{
             Atelier.instrument(c,sound,k,'keys',c.currentTime+.05+.63*j);
-            if(copy){
-              setTimeout(()=>{if(token===serial)key(k).classList.add('sung');},50+j*630);
-              if(size>1)setTimeout(()=>{if(token===serial)key(k).classList.remove('sung');},565+j*630);
+            if(split||copy||miss!=null){
+              setTimeout(()=>{if(token===serial)key(k).classList.add('sung')},50+j*630);
+              if(notes.length>1)setTimeout(()=>{if(token===serial)key(k).classList.remove('sung')},565+j*630);
             }
           });
-          msg('よく きいてね');
+          msg(miss!=null?'きみの おと → おてほん　くらべよう':'よく きいてね');
           setTimeout(()=>{
             if(token!==serial)return;
-            tips.disabled=false;buttons.forEach(b=>b.disabled=false);
-            msg(copy&&(size>1||v<0)?seq.slice(n).map(label).join(' → '):copy?'ひかった けんばんを おしてね':n?(n+1)+'つめから おそう':size+'つの おとを おそう');
-          },size*630+60);
-        }catch(_){if(token===serial)reveal();}
+            tips.disabled=false;keysOn();slots();
+            msg(split?(n+1)+'つめ　'+label(seq[n])+' を おそう':copy?notes.slice(miss!=null?1:0).map(label).join(' → '):n?(n+1)+'つめから おそう':size+'つの おとを おそう');
+          },notes.length*630+60);
+        }catch(_){if(token===serial)reveal()}
+      }
+      listen.onclick=()=>play();
+      const assist=on=>{
+        split=on;if(on)usedHelp=true;
+        const button=find('[data-pace=trip-ear]');
+        if(v<=0&&button){PlayLevel.sync('trip-ear',on?-1:0);button.textContent=on?'やさしく':'むずかしさ'}
+        slots();play()
       };
+      part.onclick=()=>assist(!split);
+      PlayLevel.on('trip-ear',amount=>{
+        if(amount>0||v>0)return start(i,amount);
+        assist(amount<0);
+      });
+      if(split)assist(true);
       buttons.forEach(b=>b.onclick=()=>{
         const k=+b.dataset.tone;
         RushStudio.stop();
-        if(k!==seq[n]){retried=true;react('think');msg((size>1?(n+1)+'つめを ':'')+'もういちど きいてみよう');return;}
+        if(k!==seq[n]){retried=true;react('think');play(k);return;}
         b.classList.remove('sung');
-        if(++n===size){
+        n++;slots(n===size?2:1);
+        if(n===size){
+          box.querySelectorAll('button').forEach(x=>x.disabled=true);
           win(demonstrated?'yayCopy':praiseFor(size>1?'yayEcho':copy?'yayCopy':'yayEar'));return;
         }
         setTips();
+        if(split){play();return;}
         react('idea');msg(seq.slice(0,n).map(label).join(' → ')+'　つぎは？');
       });return;
     }
@@ -739,7 +772,7 @@
     }else if(kind==='abc'){
       list=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
       const words='Apple Bear Cat Dog Egg Fish Grape Hat Ice Juice King Lion Moon Nose Orange Panda Queen Rabbit Star Tiger Umbrella Violin Whale Xylophone Yacht Zebra'.split(' ');
-      const k=r(list.length);correct=list[k];const word=words[k];
+      const k=r(list.length);correct=list[k];const word=k===8?'Ice cream':words[k];
       cue=d===0?correct:d===1?correct.toLowerCase():'＿'+word.slice(1);
       ask=['おなじ もじは？','おおもじに すると？','きいて はじめの もじを えらぼう'][d];say=d===2?word:correct;
     }else{
@@ -770,6 +803,10 @@
       if(v<0)clues=Coach.lines('detail');
     }
     choose(ask,cue,[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)],correct,praise,say,kind==='abc'?'en-US':'ja-JP');
+    if(kind==='abc'){
+      const pic=Playroom.wordPic(correct.charCodeAt(0)-65);
+      box.querySelector('.trail-cue').prepend(pic);
+    }
     addHints(clues);
   }
   function win(praise,detail='',hold=false){
@@ -782,7 +819,7 @@
     const full=marks.every(Boolean),chapter=marks.slice(page*10,page*10+10).every(Boolean);
     const next=grade<0?progress(marks,state.later).next:marks.findIndex(v=>!v);
     find('[data-j=later]')?.remove();find('[data-pace]')?.remove();
-    if(grade<0)find('.trail-total').textContent='★ '+count()+' / '+length();
+    if(grade<0)find('.trail-total').textContent='👣 '+count()+' / '+length();
     const title=full?(grade<0?'大冒険 かんせい！':'きょうの 10もん クリア！'):chapter?'第 '+(page+1)+' 章 クリア！':'ステージ '+(at+1)+' クリア！';
     const gift=grade<0&&first&&chapter&&!badSave?page:null;
     const prize=first&&chapter&&!badSave&&PLAY_STARS.earn('journey',grade<0?'island-'+page:date+'-'+grade,5);
@@ -794,7 +831,7 @@
       }
       else screen.innerHTML=nav(false)+`<div class="journey-body"><section class="journey-win">
         ${hero()}<h1>${detail} ${title}</h1>
-        <p>${badSave?'きろくを ほぞんできませんでした':prize?'★ ５こ ゲット！':count()+' / '+length()+'　★'}</p>
+        <p>${badSave?'きろくを ほぞんできませんでした':prize?'★ ５こ ゲット！':'👣 '+count()+' / '+length()}</p>
         <div>${make('map','地図をみる')}${next<0?'':make('resume','つぎへ →','class="travel-go"')}</div></section></div>`;
       if(grade>=0)TravelArt.react(find('.journey-win .trip-hero'),'joy');
       // Map navigation cancels old audio. Start the cheer after it, even on treasure stages.
@@ -838,7 +875,7 @@ if(typeof window!=="undefined")window.PlayLevel=(()=>{
   let activeSheet=null;
   const options=['ちょっと やさしく','いつもどおり','もっと むずかしく'];
   const trace=['おおきめに なぞれる。もじあわせは ゆっくり','いつもの はばと はやさ','ほそく なぞる。もじあわせは はやめ'];
-  const paint=['おなじ おさらで、もくひょうを さげる','おだいの もくひょう','いまの いろを もっと そっくりに'];
+  const paint=['おなじ おさらで、もくひょうを 10ポイント さげる（60%まで）','おだいの もくひょう','いまの いろを もっと そっくりに'];
   const copy={
     abc:trace,hiragana:trace,katakana:trace,kanji:trace,
     ear:['けんばんが ひかる おてほんつき','コースの とおり','おてほんの ひかりなし。はやめに きく'],
@@ -850,7 +887,7 @@ if(typeof window!=="undefined")window.PlayLevel=(()=>{
     piano:['ゆっくり。リズムに ゆとりを もたせる','きょくの はやさ','テンポを あげて リズムも ぴったりに'],
     spark:['てがかりつき。花は １本ゆびでも OK','じぶんで ためす','もうひとつ くふうして みよう'],
     rush:['やさしい あそびを あつめる','ぜんぶの あそび','てごたえの ある あそびを あつめる'],
-    'trip-ear':['ひかりと おとの なまえで まねっこ','この ステージの おと','おとを ひとつ ふやす'],
+    'trip-ear':['１おんずつ。ひかる ２けん で れんしゅう','この ステージの おと','おとを ひとつ ふやす'],
     'trip-keisan':['ちいさな かずで ２たく','この ステージの けいさん','おおきな かずにも ちょうせん'],
     letters:['おてほんを みて ２たく','この ステージの もじ','おてほんを へらして ５たく']
   };
@@ -861,7 +898,7 @@ if(typeof window!=="undefined")window.PlayLevel=(()=>{
     const travel=id.startsWith('trip-'),items=copy[id]||copy.letters;
     const dialog=document.createElement('dialog');dialog.className='pace-sheet';
     dialog.setAttribute('aria-label','むずかしさを えらぶ');
-    const note=id==='kazu'||id==='calc'?'つぎの「もんだい」から かわるよ':id==='rush'?'つぎの あそびから かわるよ':travel&&id!=='trip-mix'?'この １もんを えらびなおすよ':id==='mix'||id==='trip-mix'?'まぜた いろは そのままだよ':id==='keisan'?'あたらしい もんだいで はじめるよ':id==='ear'?'つぎに おとを きくときに かわるよ':'あとから もどせるよ';
+    const note=id==='trip-ear'?'ひとつずつ なら、つづきから できるよ':id==='kazu'||id==='calc'?'つぎの「もんだい」から かわるよ':id==='rush'?'つぎの あそびから かわるよ':travel&&id!=='trip-mix'?'この １もんを えらびなおすよ':id==='mix'||id==='trip-mix'?'まぜた いろは そのままだよ':id==='keisan'?'あたらしい もんだいで はじめるよ':id==='ear'?'つぎに おとを きくときに かわるよ':'あとから もどせるよ';
     dialog.innerHTML='<header>'+TravelArt.friend('think')+'<h2>どれで あそぶ？</h2><button class="pace-close">とじる</button></header>'+
       '<p>'+note+'</p>'+options.map((text,i)=>'<button data-step="'+(i-1)+'" aria-pressed="'+(i-1===value(id))+'"><i>'+['−','●','＋'][i]+'</i><span>'+text+'<small>'+items[i]+'</small></span></button>').join('');
     document.body.append(dialog);activeSheet=dialog;
@@ -910,6 +947,6 @@ if(typeof window!=="undefined")window.PlayLevel=(()=>{
     const anchor=bar.querySelector('.homebtn')||bar.firstElementChild;
     anchor?.insertAdjacentHTML('afterend',button(id));
   }
-  return {value,button,attach,paused:()=>!!activeSheet?.open,on(id,fn){changes[id]=fn;},reset(id){delete values[id];}};
+  return {value,button,attach,sync(id,n){values[id]=n;},paused:()=>!!activeSheet?.open,on(id,fn){changes[id]=fn;},reset(id){delete values[id];}};
 })();
 

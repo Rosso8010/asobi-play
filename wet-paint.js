@@ -153,6 +153,7 @@
       const spin=Math.max(-.4,Math.min(.4,(ox*my-oy*mx)/4000));
       const turns=Math.abs(spin),old=progress;
       progress=Math.min(1,old+(len*.48+turns*35)/375);
+      button.style.setProperty('--stir-angle',progress*360+'deg');
       const blend=old===1?1:(progress-old)/(1-old);
       const c=Math.min(1,24/len),a=field,b=next;
       const fillRadius=Math.min(94,44+mass*6), flow=Math.min(1,len/14);

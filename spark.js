@@ -68,7 +68,10 @@
      return button(k,label(k),'class="pad pad-'+k+'" aria-label="'+names[k]+'" '+(full?'disabled':''));
    }).join('');
    const seq=solo?'':'<div class="spark-slots">'+Array.from({length:route?5:PlayLevel.value('spark')>0?3:2},(_,i)=>button('slot',s.seq[i]?label(s.seq[i]):i+1,'data-index="'+i+'" aria-label="'+(i+1)+'ばん '+(s.seq[i]?names[s.seq[i]]+' を はずす':'から')+'" '+(s.seq[i]?'':'disabled'))).join('')+button('undo','↶','aria-label="ひとつ もどす"')+'</div>';
-   const log=s.log.map(row=>'<span>'+brief(row.seq)+'　'+row.result+'</span>').join('');
+   const log=level===0?['a','b','ab'].map(k=>{
+      const item=s.log.find(r=>r.seq===k);
+      return '<span class="lab-photo">'+brief(k)+' '+(!item?'？':'<i class="'+(item.result==='わたれた'?'with-bridge':'')+'"></i>'+item.result)+'</span>';
+   }).join(''):route&&s.paths.size?[...s.paths].map(keys=>'<span>✓ '+brief(keys)+'</span>').join(''):s.log.map(row=>'<span>'+brief(row.seq)+'　'+row.result+'</span>').join('');
    const tabs=titles.map((t,i)=>button('level',(i+1)+'　'+t,'data-index="'+i+'" aria-pressed="'+(i===level)+'"')).join('');
    ui.classList.toggle('quiet',calm());
    const pace=PlayLevel.value('spark');
@@ -81,7 +84,7 @@
      '<div class="spark-log" aria-label="ためした けっか">'+(log|| (level===0?'赤と 青の スイッチを おしてみよう':level===1?'絵の 花に さわってみよう':' '))+'</div>'+
      '<footer>'+button('hint','ヒント')+button('reset','やりなおす')+(level===0?button('again','おてほん'):'')+
      (solo?button('assist',latch?'１本ゆび ✓':'１本ゆび','aria-pressed="'+latch+'"'):'')+
-     (s.won&&level<3?button('next','つぎの めんへ','class="spark-run"'):'')+'</footer></div>';
+     ((s.won||level===0&&s.discovered)&&level<3?button('next','つぎの めんへ','class="spark-run"'):'')+'</footer></div>';
    find('[data-pace]').disabled=paused;
    Journey.showNames();move(s.x,s.y);
    TravelArt.react(find('.spark-player'),s.won?'joy':s.demo||s.lit||s.raised===1?'idea':s.log.length||s.seq?'think':'watch');
@@ -141,6 +144,7 @@
    const hard=PlayLevel.value('spark')>0;
    if(night&&both)s.lights=(s.lights||0)+1;
    s.won=hard?(night?both&&s.lights>=2:k===s.secret):both||(!night&&k===s.secret);
+   if(level===0&&s.won)s.discovered=true;
    s.raised=s.won?2:0;
    s.lit=night&&both;
    const effect=night?(s.lit?'ついた':'くらいまま'):(s.won?'わたれた':'でない');
@@ -268,7 +272,7 @@
      stop();
      const freshState=fresh(level);
      if(k==='reset'&&level<2){freshState.demo=false;freshState.raised=0;freshState.msg='どれを ためす？';}
-     freshState.secret=s.secret;freshState.paths=s.paths;freshState.log=s.log;
+     freshState.discovered=s.discovered;freshState.secret=s.secret;freshState.paths=s.paths;freshState.log=s.log;
      sessions[level]=freshState;render();return;
    }
    if(paused)return;

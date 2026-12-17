@@ -317,6 +317,7 @@ window.createKoro=function(){
     // Elastic reflection with a little lift. Grazing a spring should not launch a rocket.
     const gain=clamp(speed*1.08,Math.min(900,-vn*3.5+190),1290)/speed;
     b.vx=(b.vx-2*vn*nx)*gain;b.vy=(b.vy-2*vn*ny)*gain;
+    if(b===trailBall&&trace.length<1200)trace.push({x:b.x,y:b.y,jump:true});
     b.smile=.52;
     if(!PREF.calm)impacts.set(p,{time:performance.now(),t,nx,ny});
     sfxThrottle('boing');
@@ -584,7 +585,15 @@ window.createKoro=function(){
     $('#kr-label').textContent=mode<0?'じゆうに つくる':(mode+1)+'　'+STAGE_TITLES[mode];
     $('#scr-koro').style.setProperty('--biome',themes[zone()]);
   }
+  // Store samples of only the newest launch. Never feed them back into physics.
+  let trailBall=null,trace=[],showTrace=false;
+  const trailButton=document.createElement('button');trailButton.id='kr-trace';trailButton.textContent='さっきの みち';
+  launch.before(trailButton);
+  function toggleTrace(on){showTrace=on;trailButton.setAttribute('aria-pressed',String(on));trailButton.textContent=on?'みちを かくす':'さっきの みち';}
+  trailButton.hidden=true;
+  trailButton.onclick=()=>{toggleTrace(!showTrace);if(showTrace){balls=[];trailBall=null;say('はねた ところを みてみよう')}};
   function loadStage(m){
+    trace=[];trailBall=null;toggleTrace(false);trailButton.hidden=true;
     RushStudio.stop();
     cancelDrag();mode=m;balls=[];history=[];ghost=null;acc=0;undoBtn.disabled=true;
     parts=m<0?[]:current().build();spawnPt=m<0?{x:68,y:38}:current().sp();
@@ -665,6 +674,7 @@ window.createKoro=function(){
   function spawnBall(x,y){
     if(mode>=0)balls=[];
     balls.push({x:clamp(x,14,W-14),y:clamp(y,16,FLOOR-16),vx:0,vy:0,r:14,spin:0,warpCd:0,notes:new Set(),trail:[],smile:0});
+    toggleTrace(false);trailBall=balls.at(-1);trace=[];trailButton.hidden=true;
     if(balls.length>8)balls.shift();brief();sfx('pop');
   }
   function hitPart(x,y){
@@ -825,6 +835,12 @@ window.createKoro=function(){
     for(i=0;i<balls.length;i++){
       var b=balls[i];
       b.smile-=dt;
+      if(b===trailBall&&trace.length<1200){
+        const tail=trace.at(-1);
+        if(!tail||Math.hypot(b.x-tail.x,b.y-tail.y)>8){
+          trace.push({x:b.x,y:b.y});if(trace.length===3)trailButton.hidden=false;
+        }
+      }
       if(!PREF.calm&&(!b.trail.length||Math.hypot(b.x-b.trail[b.trail.length-1].x,b.y-b.trail[b.trail.length-1].y)>10)){
         b.trail.push({x:b.x,y:b.y});if(b.trail.length>9)b.trail.shift();
       }
@@ -1081,6 +1097,16 @@ window.createKoro=function(){
   function draw(){
     if(!W)return;
     scenery();
+    if(showTrace){
+      ctx.save();ctx.lineWidth=4;ctx.strokeStyle='#723986';ctx.setLineDash([5,9]);ctx.beginPath();
+      for(let i=0;i<trace.length;i++){
+        const p=trace[i],prev=trace[i-1];
+        if(!prev||Math.hypot(prev.x-p.x,prev.y-p.y)>70)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)
+      }
+      ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffc038';
+      for(const p of trace)if(p.jump){ctx.beginPath();ctx.arc(p.x,p.y,7,0,7);ctx.fill();ctx.stroke()}
+      ctx.restore();
+    }
     // Show the rail over obstacles it crosses, leaving notes and goals visible.
     function drawPiece(p){
       ctx.save();
