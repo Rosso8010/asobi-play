@@ -72,7 +72,7 @@ window.RushStudio = (() => {
   const scheduled=new Set(),cache=new Map();
   function loadBank(extra=false){
     if(!banks.has(extra)){
-      const url=extra==='trail'?'audio/trail-v1.bin':
+      const url=extra==='book'?'audio/book-v1.bin':extra==='trail'?'audio/trail-v1.bin':
         extra==='friends'?'audio/friends-v1.bin':extra?'audio/coach-v1.bin':'audio/zunda-v1.bin';
       banks.set(extra,fetch(url).then(async r=>{
         if(!r.ok)throw Error('voice bank');
@@ -96,7 +96,7 @@ window.RushStudio = (() => {
   async function playLine(c,keys,id,done){
     const pieces=await Promise.all(keys.map(async k=>{
       if(cache.has(k))return cache.get(k);
-      const extra=k.startsWith('~')?'trail':k.startsWith('!')?'friends':k.startsWith('@');
+      const extra=k.startsWith('^')?'book':k.startsWith('~')?'trail':k.startsWith('!')?'friends':k.startsWith('@');
       const {data,index,base}=await loadBank(extra);
       if(id!==serial)return;
       const key=extra?k.slice(1):k;
@@ -157,6 +157,8 @@ window.RushStudio = (() => {
   }
   function readTask(){
     const instr=$('rush-instr').textContent;
+    const call=$('rush-stage').dataset.call;
+    if(call)return say(instr,'ja-JP',.96,{keys:['^call'+call]});
     const prompt=$('rush-dom').querySelector('.rushprompt')?.textContent.trim()||'';
     // Only read an arithmetic expression, never a kanji, a sample or an answer.
     const equation=/^\d+\s*[+＋×−-]\s*[\d□]+\s*=\s*[?\d]+$/.test(prompt);
@@ -174,35 +176,31 @@ window.RushStudio = (() => {
     box.textContent=total?n+' / '+total:'';
     box.setAttribute('aria-label',total?total+'このうち '+n+'こ できた':'');
   }
-  function guide(index){
+  function guide(index,g){
     progress(0,0);
-    const stage=$('rush-stage');
-    stage.dataset.game=index;
-    const b=$('rush-listen');
-    b.hidden=(!synth&&preferred!==zd)||!PREF.speech||index===46;
-    const clue=$('rush-clue'),label=$('rush-instr'),line=Coach.rushTip(index);
-    const question=label.textContent;
-    function resetClue(){
-      clue.textContent='ヒント';
-      clue.setAttribute('aria-pressed','false');
-      label.classList.remove('showing-tip');
-      label.textContent=question;
-    }
-    resetClue();
-    clue.hidden=!line;
+    const stage=$('rush-stage'),listen=$('rush-listen'),clue=$('rush-clue'),box=$('rb-clue');
+    stage.dataset.game=index;stage.dataset.call=g.call??"";
+    stage.closest('.screen').classList.toggle('rb-window',index<33||[37,40,45,49,51,55,58,59,60,61,62,63].includes(index));
+    listen.hidden=(!synth&&preferred!==zd)||!PREF.speech||index===46;
+    const {line,visual}=RushBook.help(index,g);
+    function reset(){$('rush-dom').querySelectorAll('.rb-unit').forEach(e=>e.classList.remove('rb-unit'));box.hidden=true;box.replaceChildren();clue.textContent='ヒント';clue.setAttribute('aria-pressed','false')}
+    reset();clue.hidden=!line.text;
     clue.onclick=()=>{
-      if(!line)return;
-      if(label.classList.contains('showing-tip')){
-        resetClue();readTask();return;
+      if(!box.hidden){reset();stop();return}
+      QUEST.record('hints');box.hidden=false;clue.textContent='とじる';clue.setAttribute('aria-pressed','true');
+      box.textContent=line.text;
+      if(visual)box.insertAdjacentHTML('beforeend',visual());
+      if(index===21){
+        const target=$('rush-dom').querySelector('.rushprompt')?.textContent;
+        box.append(' '+({'山':'🗻','川':'🏞️','月':'🌙','火':'🔥','水':'💧','木':'🌳','金':'🪙','土':'🌱','犬':'🐶','花':'🌷','目':'👀','手':'✋'}[target]||''));
       }
-      label.textContent=line.text;
-      label.classList.add('showing-tip');
-      clue.textContent='もどす';
-      clue.setAttribute('aria-pressed','true');
-      Coach.speak(line);
+      if(index===59){
+        const shapes=$('rush-dom').querySelectorAll('.rb-pattern .rush-shape');
+        for(let j=0;j<Math.ceil(shapes.length/2);j++)shapes[j].classList.add('rb-unit');
+      }
+      if(index!==46)Coach.speak(line);
     };
-    b.onclick=()=>{if(label.classList.contains('showing-tip'))resetClue();readTask();};
-    warm();
+    listen.onclick=()=>{reset();readTask()};warm();
   }
   document.addEventListener('DOMContentLoaded',()=>{
     document.addEventListener('pointerdown',()=>{

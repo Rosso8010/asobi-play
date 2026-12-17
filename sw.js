@@ -1,6 +1,10 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v136-trail-20261217' + self.registration.scope;
+var CACHE = 'asobi-v137-book-20261217' + self.registration.scope;
 var ASSETS = [
+  './audio/book-v1.bin','./rush-art/toy0.webp','./rush-art/toy1.webp','./rush-art/toy10.webp','./rush-art/toy11.webp','./rush-art/toy12.webp','./rush-art/toy13.webp','./rush-art/toy14.webp','./rush-art/toy15.webp','./rush-art/toy2.webp','./rush-art/toy3.webp','./rush-art/toy4.webp','./rush-art/toy5.webp','./rush-art/toy6.webp','./rush-art/toy7.webp','./rush-art/toy8.webp','./rush-art/toy9.webp',
+  './rush-art/book-apple.webp','./rush-art/book-bite.webp','./rush-art/book-core.webp','./rush-art/book-glasses.webp','./rush-art/book-hen.webp','./rush-art/book-house.webp','./rush-art/book-mittens.webp','./rush-art/book-parasol.webp','./rush-art/book-wings.webp',
+  './rush-book.js','./rush-book.css','./rush-art/five.mp4','./rush-art/window.webp',
+  './rush-art/book-bud.webp','./rush-art/book-cake.webp','./rush-art/book-chick.webp','./rush-art/book-egg.webp','./rush-art/book-flower.webp','./rush-art/book-nest.webp','./rush-art/book-rocket.webp','./rush-art/book-ruby.webp','./rush-art/book-sprout.webp',
   './koro.js','./koro.css','./koro-worlds.webp','./koro-smile.webp',
   './songbook-v1.webp','./duet-v1.webp','./pals-v1.webp','./charms-v1.webp',
   './vistas-v1.webp','./chest-v1.webp','./gift-v1.mp4',

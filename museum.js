@@ -81,6 +81,13 @@
   if(s.featured){var favorite=itemFor(s.featured);if(favorite.item&&owned(s,s.featured)){var spot=el('div','museum-featured');spot.appendChild(el('strong','','きょうの主役'));spot.appendChild(sprite(favorite.item,favorite.series));spot.appendChild(el('span','',favorite.item.name));b.appendChild(spot);}}
   var grid=el('div','exhibit-grid');b.appendChild(grid);found.forEach(function(item){var tile=button('',function(){try{C.update(localStorage,function(s){s.featured=item.id;});collection(drawMap,playMap);}catch(e){tile.title=e.message;}},'exhibit-plinth');tile.appendChild(sprite(item,selected));tile.appendChild(el('strong','',item.name));tile.appendChild(el('small','',item.reading||'タップで主役の展示へ'));grid.appendChild(tile);});if(!found.length)b.appendChild(el('p','museum-empty','まだ空の展示室。最初のカプセルを開けよう。'));b.appendChild(button('ガチャポンへ',function(){show('shop');},'museum-primary'));b.scrollTop=0;
  }
- function challenge(container,id,onChoose){var info=itemFor(id);if(!info.item)return;var target=sprite(info.item,info.series);target.classList.add('silhouette-target');container.appendChild(target);container.appendChild(el('p','','このシルエットと同じ展示品はどれ？'));var choices=list(info.series).filter(function(i){return i.id!==id;}).sort(function(){return Math.random()-.5;}).slice(0,2);choices.push(info.item);choices.sort(function(){return Math.random()-.5;});var row=el('div','exhibit-challenge');container.appendChild(row);choices.forEach(function(item){var b=button('',function(){onChoose(item.id===id,item.name);},'exhibit-choice');b.dataset.correct=String(item.id===id);b.appendChild(sprite(item,info.series));b.appendChild(el('strong','',item.name));row.appendChild(b);});}
+ function challenge(container,id,onChoose){var info=itemFor(id);if(!info.item)return;var target=sprite(info.item,info.series);const detail=info.series!=='japan';
+ target.classList.add('silhouette-target');
+ target.setAttribute('aria-label','おてほん');
+ if(detail){
+   target.classList.add('rb-zoom');
+   const frame=el('div','rb-lens');frame.appendChild(target);container.appendChild(frame);
+ }else container.appendChild(target);
+ container.appendChild(el('p','',detail?'おおきく みたよ。おなじ ものは どれ？':'おなじ かたちは どれ？'));var choices=list(info.series).filter(function(i){return i.id!==id;}).sort(function(){return Math.random()-.5;}).slice(0,2);choices.push(info.item);choices.sort(function(){return Math.random()-.5;});var row=el('div','exhibit-challenge');container.appendChild(row);choices.forEach(function(item){var b=button('',function(){onChoose(item.id===id,item.name);},'exhibit-choice');b.dataset.correct=String(item.id===id);b.appendChild(sprite(item,info.series));b.appendChild(el('strong','',item.name));row.appendChild(b);});}
  window.MUSEUM={challenge:challenge,shop:shop,collection:collection,items:list,select:function(key){if(themes[key])selected=key;},sprite:sprite};
 })();
