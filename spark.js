@@ -33,7 +33,7 @@
    return {secret,seq:'',log:[],demo:n===0,raised:n===0?2:0,won:false,paths:new Set(),x:0,y:1,
      msg:['ふたつ いっしょに おしたら、はしが でたよ。',PlayLevel.value('spark')<0?'花を ひとつずつ おせるよ。':'ゆびを ２ほん つかってみよう。',PlayLevel.value('spark')>0?'３つの いろを １かいずつ つかおう。':'ふたつ えらんで「ためす」を おそう。','↑ と ↓ は １こずつ、→ は ３こ つかえるよ。'][n]};
  }
- function stop(){document.querySelector('.spark-film[open]')?.close();clearHeld();clearTimeout(job);paused=false;}
+ function stop(){RushStudio.stop();document.querySelector('.spark-film[open]')?.close();clearHeld();clearTimeout(job);paused=false;}
  function record(seq,result){
    const s=sessions[level];
    s.log=s.log.filter(r=>r.seq!==seq);
@@ -127,6 +127,7 @@
    }catch(_){msg.textContent='どうがが ひらけなかったよ。';}
  }
  function celebrate(s){
+   ModeCoach.praise(level===3?'yayRoute':level===1?'yayLight':'yayLab');
    sfx('yay');
    if(level!==1&&level!==3){
      s.x=1;
@@ -256,9 +257,10 @@
      if(PlayLevel.value('spark')<0)latch=level===1;
      render();return;
    }
-   if(k==='watch'){demoVideo();return;}
+   if(k==='watch'){RushStudio.stop();demoVideo();return;}
    if(k==='hint'){
-     say(['ふたつの うち、ひとつだけ おすと どうなる？','ひとつ おさえたまま、もうひとつの 花にも タッチ！','はしの ひだりがわを みよう。はんぶん でたら、さいしょの いろは そのまま。','まんなかの いわの うえと したを みてみよう。'][level]);
+     const last=level===2&&PlayLevel.value('spark')>0&&s.seq.startsWith(s.secret);
+     ModeCoach.tip('lab',level===1&&latch?4:last?5:level,say);
      if(level<2)find('.spark-message').insertAdjacentHTML('beforeend',' '+button('watch','▶ どうがで みる'));
      return;
    }

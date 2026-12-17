@@ -543,16 +543,18 @@ window.createKoro=function(){
     say(score+(mode<0?toolsText[tool]:tool==='ball'?current().hint:toolsText[tool]));
   }
   function hint(){
-    if(tool==='rail'){say('せんに ふれると やじるしへ！ なぞって のぼれるよ');return;}
+    if(tool==='rail'){ModeCoach.tip('roll',0,say);return;}
     if(!hasLevel()){
-      if(tool==='tramp'){say('みぎを ひくく すると みぎに とぶよ');return;}
-      say(mode<0?'パーツを えらんで おこう。ゆびで ひっぱると うごくよ':current().hint+'　べつの みちでも OK！');
+      if(tool==='tramp'){ModeCoach.tip('roll',1,say);return;}
+      if(mode<0)ModeCoach.tip('roll',parts.length?3:2,say);
+      else ModeCoach.tip('slope',mode,say);
       return;
     }
     const missing=current().plan.find(t=>!parts.some(p=>matches(p,t,5)));
-    if(!missing){ghost=null;setTool('ball');say('ころがして おんぷを あつめよう！');return;}
+    if(!missing){ghost=null;setTool('ball');ModeCoach.tip('roll',4,say);return;}
     ghost=missing;setTool(ghost.t);
-    if(ghost.t==='tramp'){say('てんせんの まるから まるへ ひこう');return;}
+    if(ghost.t==='tramp'){ModeCoach.tip('roll',5,say);return;}
+    ModeCoach.tip('roll',6);
     say('てんせんを タップして '+TOOLS.find(t=>t.id===ghost.t).lbl+' を おこう');
   }
   hintBtn.onclick=hint;
@@ -583,6 +585,7 @@ window.createKoro=function(){
     $('#scr-koro').style.setProperty('--biome',themes[zone()]);
   }
   function loadStage(m){
+    RushStudio.stop();
     cancelDrag();mode=m;balls=[];history=[];ghost=null;acc=0;undoBtn.disabled=true;
     parts=m<0?[]:current().build();spawnPt=m<0?{x:68,y:38}:current().sp();
     if(drafts[m])restore(drafts[m].map(p=>({...p})));
@@ -920,6 +923,7 @@ window.createKoro=function(){
     if(got){
       sfx('yay');
       if(mode>=0){
+        if(win.classList.contains('hidden'))ModeCoach.praise('yayRoll');
         if(!cleared[mode]){PLAY_STARS.earn('koro','stage:'+mode,1);cleared[mode]=true;saveCleared();}
         updateChips();
         $('#kr-ovl-txt').textContent='★ '+(mode+1)+'　'+STAGE_TITLES[mode]+'　クリア！';

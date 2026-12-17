@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v134-cheer-20261217' + self.registration.scope;
+var CACHE = 'asobi-v135-friends-20261217' + self.registration.scope;
 var ASSETS = [
   './koro.js','./koro.css','./koro-worlds.webp','./koro-smile.webp',
   './songbook-v1.webp','./duet-v1.webp','./pals-v1.webp','./charms-v1.webp',
@@ -16,7 +16,7 @@ var ASSETS = [
   './clock-game.css',
   './clock-workshop.webp',
   './rush-experience.css',
-  './audio/coach-v1.bin','./voice-coach.js','./audio/zunda-v1.bin','./rush-studio.js','./rush-meadow.webp','./audio/rush-pick.mp3','./audio/rush-try.mp3','./audio/rush-beat.mp3','./audio/rush-enter.mp3','./audio/rush-win.mp3','./audio/rush-five.mp3',
+  './audio/friends-v1.bin','./mode-coach.js','./audio/coach-v1.bin','./voice-coach.js','./audio/zunda-v1.bin','./rush-studio.js','./rush-meadow.webp','./audio/rush-pick.mp3','./audio/rush-try.mp3','./audio/rush-beat.mp3','./audio/rush-enter.mp3','./audio/rush-win.mp3','./audio/rush-five.mp3',
   './minigame-preview.html',
   './number-art.js',
   './quest.js',

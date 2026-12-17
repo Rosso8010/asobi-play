@@ -355,7 +355,12 @@
     function updateButtons(){document.getElementById('oe-undo').disabled=!history.length||busy;redo.disabled=!future.length||busy;}
     document.getElementById('oe-undo').addEventListener('click',function(){if(!history.length||busy)return;commitSelection();future.push(snapshot());restore(history.pop());});
     document.getElementById('oe-clear').textContent='＋ あたらしい絵';document.getElementById('oe-clear').addEventListener('click',function(){if(!ready||busy)return;saveDraft().then(function(){confirmDialog('新しい絵をはじめる？','今の絵を作品として保存してから、新しい紙をひらきます。',function(){return saveWork().then(function(){history=[];future=[];layers=[layer('背景'),layer('色'),layer('線')];active=2;artId=null;cardMeta=null;zoom=1;angle=0;pan={x:0,y:0};layerUI();changed();});});}).catch(function(){note('保存できないため、新しい絵に切り替えません');});});
-    document.getElementById('oe-save').addEventListener('click',function(){saveWork().then(function(){note('✓ さくひんてんに保存しました');}).catch(function(e){note(e.message);});});
+    let idea=0;
+    document.getElementById('oe-idea').onclick=function(){
+      const specific={mix:3,smudge:4,blur:5};
+      ModeCoach.tip('art',specific[tool]??(idea++%3),note);
+    };
+    document.getElementById('oe-save').addEventListener('click',function(){saveWork().then(function(){note('✓ さくひんてんに保存しました');if(cur==='oekaki')ModeCoach.praise('yayArt');}).catch(function(e){note(e.message);});});
     var cardGlowTimer;
     function queueCardGlow(){
       clearTimeout(cardGlowTimer);

@@ -219,6 +219,7 @@
       });
     }
     function newPaint(l=level,i=0){
+      RushStudio.stop();
       if(!mission)store(pathKey,[l,i]);
       level=l;index=i;history=[];counts=cleanTray();solved=false;revealed=null;
       const t=target(),goal=t?hex(paint(t.c)):'#fff',best=t?Number(read(MIX,{})[t.name])||0:0;
@@ -353,7 +354,10 @@
         case 'hint':{
           const tip=guide();updatePaint(tip);mission?.react('idea');
           const pigment=names.findIndex(name=>tip.includes(name+'を')||tip.includes(name+'は '));
-          if(pigment>=0&&!tip.includes('つかわない'))mixFind('[data-pigment="'+pigment+'"]').classList.add('suggest');
+          if(pigment>=0&&!tip.includes('つかわない')){
+            mixFind('[data-pigment="'+pigment+'"]').classList.add('suggest');
+            ModeCoach.tip('pigment',pigment);
+          }else ModeCoach.tip('mix',tip.includes('もどす')?1:tip.includes('できた')?2:0);
           break;
         }
         case 'draw':draw(color);break;
@@ -386,6 +390,7 @@
             advance=mission.win(pct+'%！',true);return;
           }
           StudioSound.sound('score',pct);
+          ModeCoach.praise(pct===100?'yayExact':'yayMix');
           const saved=keep(color);
           PLAY_STARS.earn('mix',level+'-'+index,2);
           updatePaint((pct===100?'ぴったり！':'そっくり！')+(saved?' いろちょうに ほぞん':''));break;
@@ -421,10 +426,11 @@
   const step=()=>steps[stepIndex],earFind=s=>get(earRoot,s);
   const text=t=>{const m=earFind('.ear-msg');if(m)m.textContent=t;};
   function stop(){
-    epoch++;
+    RushStudio.stop();epoch++;
     timers.forEach(clearTimeout);timers=[];
     if(voiceBus){try{voiceBus.disconnect();}catch(_){}voiceBus=null;}
     earRoot.classList.remove('singing');
+    const cue=earFind('[data-act=strategy]');if(cue)cue.disabled=false;
     earRoot.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
   }
   function instrument(ctx,out,n,voice,t){
@@ -446,6 +452,7 @@
   async function sing(seq,{reveal=false,voice='keys',shift=0,complete=null}={}){
     stop();const token=epoch;
     if(mode==='quiz')keysDisabled(true);
+    const strategy=earFind('[data-act=strategy]');if(strategy)strategy.disabled=true;
     try{
       const ctx=ac();
       if(ctx.state!=='running')await ctx.resume();
@@ -463,8 +470,9 @@
       });
       later(()=>{
         earRoot.classList.remove('singing');
+        if(strategy)strategy.disabled=false;
         if(complete)complete();
-      },seq.length*beat*1000+30);
+      },((seq.length-1)*beat+Math.max(beat,.65))*1000+30);
     }catch(_){stop();text('おとが でません。もういちど おしてね');}
   }
   function stats(){
@@ -559,7 +567,7 @@
     earFind('.beats').innerHTML=q.answers.map((n,i)=>`<span class="${answer[i]!=null?'on':''}">${answer[i]!=null?pitchLabel(n):'？'}</span>`).join('');
     earFind('[data-act=listen]').textContent=heard?'▶ もういちど':'▶ おとを きく';
     earFind('.ear-tools').innerHTML=done?action('next',round===4?'けっかを みる':'つぎへ →','primary'):
-      (s.kind!=='copy'||PlayLevel.value('ear')>0?action('hint','ヒント'):'')+action('pass','こたえを きく');
+      action('strategy','★ きくコツ')+(s.kind!=='copy'||PlayLevel.value('ear')>0?action('hint',s.kind==='compare'?'おとの なまえ':'ひかる ヒント'):'')+action('pass','こたえを きく');
     if(!done)text(heard?'おなじ おとを おそう':'「おとを きく」を おしてね');
     if(done)text((wrong||help?'おぼえたね！ ':'せいかい！ ')+q.answers.map(pitchLabel).join(' → '));
   }
@@ -577,6 +585,19 @@
   function miss(){
     if(!wrong&&!help&&round<3)retry[round+2]=q;
     lastErrors.push(...q.seq);
+  }
+  function cheerEar(){
+    if(wrong||help)Coach.speak(Coach.praise({retry:wrong,help}));
+    else ModeCoach.praise(q.answers.length>1?'yayEcho':'yayEar');
+  }
+  function listeningTip(){
+    const s=step();
+    if(s.kind==='compare')return 1;
+    if(s.kind==='copy'&&PlayLevel.value('ear')<=0)return 0;
+    if(q.answers.length>1)return answer.length?7:6;
+    if(s.kind==='range')return 3;
+    if(s.kind==='voice')return 4;
+    return stepIndex===8||stepIndex===9?5:2;
   }
   function finishQuestion(){
     stop();done=heard=true;keysDisabled(true);
@@ -629,8 +650,9 @@
       if(answer.length===q.answers.length)finishQuestion();
       else {updateEar();text('いいね！ つぎの おとは？');}
       if(step().kind!=='compare'){
-        sing([n],{reveal:true,voice:q.voice,shift:q.shift});if(!done)keysDisabled(false);
-      }
+        sing([n],{reveal:true,voice:q.voice,shift:q.shift,complete:done?cheerEar:null});
+        if(!done)keysDisabled(false);
+      }else if(done)cheerEar();
       return;
     }
     const a=b.dataset.act;
@@ -648,6 +670,8 @@
     }
     if(a==='scale'){sing(all,{reveal:true});return;}
     if(a==='listen'){listen();return;}
+    // A listening strategy never plays an answer or changes the score.
+    if(a==='strategy'&&!done){ModeCoach.tip('ear',listeningTip(),text);return;}
     if(a==='hint'&&!done){miss();help=true;listen(true);return;}
     if(a==='pass'&&!done){
       listened++;miss();help=true;answer=q.answers.slice();finishQuestion();listen(true);
