@@ -590,12 +590,16 @@
   function react(mood){
     TravelArt.react(find('.topbar .trip-hero'),mood);
   }
-  function start(i,v=0){
+  function start(i,v=0,short=false){
     let retried=false,usedHelp=false;
     if(grade>=0&&date!==calendar()){map();return;}
     stop();finished=false;at=page*10+i;task=route[i];
     const {kind,seed}=task,r=rng(seed),key='trip-'+kind;
     let {d,tier}=task;
+    const offer=grade===3&&d===2&&!completed()[at]&&!v;
+    const land=grade<0?page%20:(i+Number(date.split('-')[2]))%20;
+    task.land=land;
+    delete task.answerCount;
     if(!v)PlayLevel.reset(key);
     if(kind!=='mix'&&v){
       d=v<0?0:Math.min(2,d+1);
@@ -608,6 +612,7 @@
     react('watch');
     const box=find('.trail-question'),msg=text=>find('.trail-note').textContent=text;
     // Keep attempts with this question, including a mixer resumed from the map.
+    Garden.land(find('.journey-body'),land,grade<0?TravelWorld.title(page):TravelWorld.worlds[land][0],kind);
     const subject={keisan:'Math',abc:'Abc',hiragana:'Hira',katakana:'Kata',kanji:'Kanji',ear:'Ear',mix:'Mix'}[kind];
     const praiseFor=normal=>retried?'yay'+subject+'Again':usedHelp?'yay'+subject+'Help':normal;
     const onHint=text=>{usedHelp=true;react('idea');msg(text);};
@@ -645,14 +650,16 @@
       const left=op===2?a%9+1:Math.max(a,b),right=op===2?b%9+1:Math.min(a,b);
       const n=[left+right,left-right,left*right][op],opts=new Set([n]);
       while(opts.size<(tier===0?2:3+d))opts.add(tier<=1?r(max+1)+1:Math.max(0,n+r(13)-6));
+      task.answerCount=n;
       const dots=tier<=1?'<div class="count-dots" aria-hidden="true">'+('●'.repeat(left))+' <span>'+('●'.repeat(right))+'</span></div>':'';
       choose('こたえは いくつ？',dots+left+' '+['＋','−','×'][op]+' '+right+' ＝ ？',[...opts],n,dots?'yayDots':['yayAdd','yaySub','yayMul'][op]);
+      if(offer)Playroom.btn(box,'えで かぞえる',()=>{usedHelp=true;Garden.math(left,right,op)}).className='garden-help';
       addHints(dots?ModeCoach.hints('dots'):Coach.hints({a:left,b:right,m:['add','sub','mul'][op]}));
       return;
     }
     if(kind==='ear'){
       const soundSpec=soundLevel(task.tier,task.d);
-      const {pool,length:size,copy}=v<0?{...soundSpec,copy:true}:v>0?{...soundSpec,length:soundSpec.length+1,copy:false}:soundSpec;
+      const {pool,length:size,copy}=short?{...soundSpec,length:2}:v<0?{...soundSpec,copy:true}:v>0?{...soundSpec,length:soundSpec.length+1,copy:false}:soundSpec;
       let split=v<0;
       const seq=Array.from({length:size},()=>pool[r(pool.length)]);let n=0;
       box.classList.add('trail-ear');
@@ -671,6 +678,10 @@
         Coach.buttonStep(tips,clues,onHint);
       }
       setTips();
+      if(offer){
+        const two=Playroom.btn(box.querySelector('.pitch-tools'),short?'３おん に もどす':'２おん から',()=>start(i,0,!short));
+        two.className='garden-help';
+      }
       const part=find('[data-j=part]'),listen=find('[data-j=listen]');
       function slots(mood=1){
         box.querySelector('h2').textContent=split||copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう';
@@ -747,6 +758,7 @@
     }
     if(kind==='mix'){
       const mission=paintLevel(tier,d);
+      mission.offer=offer;
       mission.index=r(tier===0?3:Atelier.kit.recipes[mission.level].length);
       const body=find('.journey-body');
       body.className='atelier journey-studio';
@@ -803,6 +815,12 @@
       if(v<0)clues=Coach.lines('detail');
     }
     choose(ask,cue,[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)],correct,praise,say,kind==='abc'?'en-US':'ja-JP');
+    if(kind==='hiragana'||kind==='katakana')Garden.word(box.querySelector('.trail-cue'),say,d);
+    if(kind==='kanji'&&d===2){
+      const symbol=KANJI_MEANINGS[correct].symbol;
+      const showPic=Playroom.btn(box,'えの ヒント',()=>{showPic.textContent=symbol;usedHelp=true});
+      showPic.className='garden-help';
+    }
     if(kind==='abc'){
       const pic=Playroom.wordPic(correct.charCodeAt(0)-65);
       box.querySelector('.trail-cue').prepend(pic);
@@ -824,6 +842,7 @@
     const gift=grade<0&&first&&chapter&&!badSave?page:null;
     const prize=first&&chapter&&!badSave&&PLAY_STARS.earn('journey',grade<0?'island-'+page:date+'-'+grade,5);
     react('joy');if(gift==null)sfx('yay');
+    const scene=task.land,stones=task.answerCount;
     const showResult=()=>{
       if(grade<0){
         if(first&&next>=0)page=Math.floor(next/10);
@@ -836,10 +855,11 @@
       if(grade>=0)TravelArt.react(find('.journey-win .trip-hero'),'joy');
       // Map navigation cancels old audio. Start the cheer after it, even on treasure stages.
       if(!hold)ModeCoach.praise(praise);
+      if(!hold&&gift==null&&!reduced())Garden.reward(screen,scene,stones);
       if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches)CONF.burst(innerWidth*.5,innerHeight*.33,24);
     };
     // The mixer stays open for the score. Celebrate immediately and only once.
-    if(hold){ModeCoach.praise(praise);return showResult;}
+    if(hold){ModeCoach.praise(praise);if(!reduced())Garden.reward(screen,scene);return showResult;}
     showResult();
   }
   screen.addEventListener('click',e=>{

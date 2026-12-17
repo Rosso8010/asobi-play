@@ -79,7 +79,7 @@
      pace>0?['ひとつだけで はしを だそう','ふたつの 花を ２かい ともそう','３つの いろを じゅんに おそう','ちがう みちを ２つ みつけよう']:goals;
    ui.innerHTML='<div class="topbar">'+button('exit','⌂ きょうは おしまい')+'<strong>ひらめきラボ</strong>'+PlayLevel.button('spark')+button('name','<span data-star-name></span> ✎','aria-label="なまえを かえる"')+'</div>'+
      '<div class="spark-body '+(solo?'hands':'')+'"><nav aria-label="ほかの めんへ">'+tabs+'</nav><h2>'+prompts[level]+'</h2>'+
-     scene(s)+'<div class="spark-message '+(s.won?'success':'')+'" role="status">'+(s.won?'<strong>✓ できた！</strong>':s.demo?'<span data-star-name></span> が ':'')+s.msg+'</div>'+
+     scene(s)+'<div class="spark-message '+(s.won?'success':'')+'" role="status">'+(s.won?'<strong>✓ できた！</strong>':level===0&&s.discovered?'<strong>✓ クリアずみ</strong>':s.demo?'<span data-star-name></span> が ':'')+s.msg+'</div>'+
      seq+(solo?'':'<div class="spark-row">'+options+button('try',route?'うごかす':'ためす','class="spark-run"')+'</div>')+
      '<div class="spark-log" aria-label="ためした けっか">'+(log|| (level===0?'赤と 青の スイッチを おしてみよう':level===1?'絵の 花に さわってみよう':' '))+'</div>'+
      '<footer>'+button('hint','ヒント')+button('reset','やりなおす')+(level===0?button('again','おてほん'):'')+
@@ -151,6 +151,11 @@
    record(k,effect);
    s.msg=night?(both?'あかりが ついたよ！':'花が ひとつ ひかったね。もうひとつは？'):
      both?'ふたつで はしが でた！ ひとつなら？':s.won?'ひとつでも はしが でたね！':'はしは まだ みずの なか。ほかの おしかたは？';
+   if(level===0&&s.discovered){
+     const remaining=['a','b'].find(c=>!s.log.some(entry=>entry.seq===c));
+     if(remaining)s.msg+=(remaining==='a'?'　あかだけも ためす？':'　あおだけも ためす？');
+     else s.msg+='　'+(s.secret==='a'?'あか':'あお')+' だけでも わたれるね！';
+   }
    if(hard&&both&&!s.won)s.msg=night?'１かい ともったよ！ あと １かい！':'こんどは ひとつだけ おしてみよう。';
    render();
    for(const color of k)find('.key-'+color).classList.add('tested');

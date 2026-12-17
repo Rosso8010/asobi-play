@@ -87,12 +87,24 @@
     const out=ctx.createImageData(n,n),pixels=out.data;
     let field=new Float32Array(4*N),next=new Float32Array(4*N),mass=0,progress=1,ink;
     const stamps=[],radii=new Float32Array(N),edge=new Float32Array(N);
-    let finger=null,prev=null;
+    let finger=null,prev=null,frame=0;
+    const starts=new Int32Array(n),ends=new Int32Array(n);
+    starts.fill(n);
     for(let i=0;i<N;i++){
       let x=i%n-mid,y=(i/n|0)-mid;
       radii[i]=Math.sqrt(x*x+y*y);edge[i]=Math.max(0,1-(x*x+y*y)/13225);
+      if(edge[i]){
+        const line=i/n|0;
+        if(starts[line]===n)starts[line]=i%n;
+        ends[line]=i%n+1;
+      }
+    }
+    // Integrate each stroke sample, but only composite once per display refresh.
+    function present(){
+      if(!frame)frame=requestAnimationFrame(()=>{frame=0;render();});
     }
     function render(){
+      if(frame){cancelAnimationFrame(frame);frame=0;}
       // Surface gradients provide rim shadows, wet ridges and reflected light.
       const a=field;
       for(let i=row+4;i<a.length-row-4;i+=4){
@@ -110,14 +122,19 @@
       }
       ctx.putImageData(out,0,0);
     }
-    function push(rgb,goal,mixed){
-      if(stamps.length>=24)stamps.shift();
-      stamps.push({field:field.slice(),mass,progress,ink});
+    function push(rgb,goal,mixed,rebuilding=false){
+      if(!rebuilding){
+        if(stamps.length>=24)stamps.shift();
+        stamps.push({field:mass?field.slice():null,mass,progress,ink});
+      }
       const angle=mass*2.4+.24, offset=mass===0?0:mass===1?47:45+mass%4*7;
       const x0=mid+offset*Math.cos(angle),y0=mid+offset*Math.sin(angle);
       const r=mass===0?54:38-(mass%4);
       ink=goal; progress=mixed?1:0;
-      for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){
+      // Beyond 1.018 radii even the largest ripple is outside the droplet.
+      const pad=Math.ceil(r*1.02),xmin=Math.max(1,Math.floor(x0-pad)),xmax=Math.min(n-2,Math.ceil(x0+pad));
+      const ymin=Math.max(1,Math.floor(y0-pad)),ymax=Math.min(n-2,Math.ceil(y0+pad));
+      for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
         const i=(y*n+x)*4,dx=(x-x0)/r,dy=(y-y0)/r;
         const v=1-dx*dx-dy*dy+.035*Math.sin(dx*6+angle)*Math.cos(dy*7);
         if(v<=0||!edge[i/4])continue;
@@ -125,7 +142,7 @@
         for(let k=0;k<3;k++)field[i+k]+=(rgb[k]-field[i+k])*w;
         field[i+3]=Math.min(1.7,field[i+3]*.7+Math.sqrt(v)*.92+.07*v*Math.cos(dx*7+dy*3));
       }
-      mass++;render();
+      mass++;if(!rebuilding)render();
     }
     function half(){
       if(stamps.length>=24)stamps.shift();
@@ -141,7 +158,7 @@
     }
     function undo(){
       const old=stamps.pop();if(!old)return;
-      field=old.field;mass=old.mass;progress=old.progress;ink=old.ink;render();
+      if(old.field)field=old.field;else field.fill(0);mass=old.mass;progress=old.progress;ink=old.ink;render();
     }
     function clear(){stamps.length=0;field.fill(0);mass=0;progress=1;render();}
     function mix(from,to){
@@ -153,15 +170,19 @@
       const spin=Math.max(-.4,Math.min(.4,(ox*my-oy*mx)/4000));
       const turns=Math.abs(spin),old=progress;
       progress=Math.min(1,old+(len*.48+turns*35)/375);
-      button.style.setProperty('--stir-angle',progress*360+'deg');
+      if(old!==progress)button.style.setProperty('--stir-angle',progress*360+'deg');
       const blend=old===1?1:(progress-old)/(1-old);
       const c=Math.min(1,24/len),a=field,b=next;
       const fillRadius=Math.min(94,44+mass*6), flow=Math.min(1,len/14);
-      for(let i=0;i<N;i++){
-        const j=i*4;
-        if(!edge[i]){b[j+3]=0;continue;}
-        const x=i%n,y=i/n|0,dx=x-to.x,dy=y-to.y;
-        const weight=Math.max(0,1-(dx*dx+dy*dy)/4600);
+      const finished=blend===1;
+      const ir=ink[0],ig=ink[1],ib=ink[2];
+      const decay=1-.075*flow;
+      // Every writer keeps alpha zero beyond the dish. Iterate only its interior.
+      for(let y=0;y<n;y++){
+       const dy=y-to.y,dy2=dy*dy,limit=ends[y];
+       for(let x=starts[y],i=y*n+x;x<limit;x++,i++){
+        const j=i*4,dx=x-to.x;
+        const weight=Math.max(0,1-(dx*dx+dy2)/4600);
         const drag=weight*weight*c*.9;
         // Backtrace a local pull and a distance-dependent rotation in the dish.
         const rot=spin*edge[i]*1.55,co=1-.5*rot*rot;
@@ -171,13 +192,17 @@
         const w0=(1-fx)*(1-fy)*a[k+3],w1=fx*(1-fy)*a[k+7],w2=(1-fx)*fy*a[k+row+3],w3=fx*fy*a[k+row+7];
         const h=w0+w1+w2+w3,body=Math.max(0,Math.min(1,(fillRadius-radii[i])/13));
         const ridge=(weight*weight*(.57-weight))*.38*flow;
-        b[j+3]=Math.min(1.5,Math.max(0,(h*(1-.075*flow)+body*.057*flow)*(1+ridge)*Math.min(1,edge[i]*8)));
+        b[j+3]=Math.min(1.5,Math.max(0,(h*decay+body*.057*flow)*(1+ridge)*Math.min(1,edge[i]*8)));
         if(!b[j+3])continue;
+        if(finished||h<=.0001){
+          b[j]=ir;b[j+1]=ig;b[j+2]=ib;continue;
+        }
         for(let m=0;m<3;m++){
           const p=k+m;
-          const value=h>.0001?(w0*a[p]+w1*a[p+4]+w2*a[p+row]+w3*a[p+row+4])/h:ink[m];
+          const value=(w0*a[p]+w1*a[p+4]+w2*a[p+row]+w3*a[p+row+4])/h;
           b[j+m]=value+(ink[m]-value)*blend;
         }
+      }
       }
       field=b;next=a;
       if(old<1&&progress===1)changed();
@@ -186,25 +211,25 @@
     function point(e){
       const r=canvas.getBoundingClientRect();
       const outer=button.getBoundingClientRect();
-      blade.style.left=(e.clientX-outer.left)+'px';blade.style.top=(e.clientY-outer.top)+'px';
+      blade.style.transform='translate('+(e.clientX-outer.left)+'px,'+(e.clientY-outer.top)+'px) translate(-50%,-10%) rotate(-33deg)';
       const dx=n*(e.clientX-r.x)/r.width-mid,dy=n*(e.clientY-r.y)/r.height-mid;
       const scale=Math.max(1,Math.hypot(dx,dy)/102);
       return {x:mid+dx/scale,y:mid+dy/scale};
     }
     button.addEventListener('pointerdown',e=>{
       if(finger!==null||!mass||e.button!==0)return;
-      button.classList.add('stirring');finger=e.pointerId;prev=point(e);button.setPointerCapture(finger);
+      button.classList.add('stirring');blade.style.left=blade.style.top='0px';finger=e.pointerId;prev=point(e);button.setPointerCapture(finger);
     });
     button.addEventListener('pointermove',e=>{
       if(finger!==e.pointerId||!mass)return;
       const p=point(e),dist=Math.hypot(p.x-prev.x,p.y-prev.y);
       if(dist<.7)return;
       if(dist<112 && Math.hypot(p.x-mid,p.y-mid)<=121){
-        mix(prev,p);render();sound('rub',Math.min(1,dist/17));
+        mix(prev,p);present();sound('rub',Math.min(1,dist/17));
       }
       prev=p;
     });
-    const stop=e=>{if(finger===e.pointerId){finger=null;save();button.classList.remove('stirring');blade.style.left='';blade.style.top='';}};
+    const stop=e=>{if(finger===e.pointerId){finger=null;save();button.classList.remove('stirring');blade.style.left='';blade.style.top='';blade.style.transform='';}};
     for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,stop);
     // Keyboard and assistive technology activation.
     button.addEventListener('click',e=>{
@@ -216,7 +241,7 @@
     // Rebuild pigment quantity and blend ratio. Do not persist the large pixel buffers.
     function restore(counts,palette,goal,ratio){
       clear();
-      counts.forEach((v,i)=>{for(let j=0;j<Math.ceil(v);j++)push(palette[i],goal,false);});
+      counts.forEach((v,i)=>{for(let j=0;j<Math.ceil(v);j++)push(palette[i],goal,false,true);});
       stamps.length=0;mass=counts.reduce((a,b)=>a+b,0);
       if(!mass)return;
       progress=ratio;ink=goal;

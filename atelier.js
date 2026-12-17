@@ -181,11 +181,12 @@
     const prefix=mission?'trip-':'';
     const target=()=>recipes[level]?.[index];
     const mixFind=s=>get(mixRoot,s);
-    let bowl=null,revealed=null,beforeUndo=null;
+    let bowl=null,revealed=null,beforeUndo=null,previous=null,lastAttempt=null,gentle=false,revision=0;
     const levels=['はじめて','やさしい','むずかしい','めいじん','いろずかん','じゆう'];
     const needsPair=()=>mission?!!mission.pair:level===0;
     const pace=mission?'trip-mix':'mix';
     const goalScore=()=>{
+      if(gentle)return 85;
       const normal=mission?.pass??[index<3?75:82,90,94,98,95][level];
       return Math.max(60,Math.min(100,normal+PlayLevel.value(pace)*10));
     };
@@ -208,11 +209,14 @@
       bowl.restore(counts,pigments,paint(counts),saved.ratio);
     }
     function remember(){
+      revision++;
       if(history.length>=24){history.shift();ratios.shift();}
       history.push(counts.slice());ratios.push(bowl.ratio());
     }
     function adjustPaint(){
       PlayLevel.on(pace,()=>{
+        gentle=false;
+        const support=mixFind('[data-act=gentle]');if(support)support.textContent='85% から';
         if(solved||!target())return;
         mixFind(mission?'.mix-goal':'.swatch-label strong').textContent=goalScore()+(mission?'% いじょう':'% いじょうで クリア');
         updatePaint('もくひょうは '+goalScore()+'%！');
@@ -221,7 +225,7 @@
     function newPaint(l=level,i=0){
       RushStudio.stop();
       if(!mission)store(pathKey,[l,i]);
-      beforeUndo=null;level=l;index=i;history=[];counts=cleanTray();solved=false;revealed=null;
+      previous=lastAttempt=null;gentle=false;beforeUndo=null;level=l;index=i;history=[];counts=cleanTray();solved=false;revealed=null;
       const t=target(),goal=t?hex(paint(t.c)):'#fff',best=t?Number(read(MIX,{})[t.name])||0:0;
       mixRoot.innerHTML=(mission?'':header('いろまぜ',(t?PlayLevel.button('mix'):'')+action('targets','おだい')+action('book','いろちょう')))+
         `<div class="art-play">
@@ -233,6 +237,7 @@
             <small>${t?goal.toUpperCase()+'　<span class="mix-best">ベスト '+(best?best+'%':'—')+'</span>':'いろを のこせるよ'}</small>
           </div>
           <div class="mix-options">
+          ${mission?.offer?'<button class="garden-help" data-act="gentle">85% から</button>':''}
           ${mission?'<strong class="mix-goal">'+goalScore()+'% いじょう</strong>':`
           <select aria-label="おだいの 種類">${levels.map((n,k)=>`<option value="${k}" ${level===k?'selected':''}>${n}</option>`).join('')}</select>
           ${action('shuffle','↻ おまかせ')}
@@ -287,6 +292,10 @@
       if(!compare.hidden){
         const pair=beforeUndo?[beforeUndo,'まえ']:t?[hex(paint(t.c)),'みほん']:null;
         if(pair)compare.innerHTML='<i style="background-color:'+pair[0]+'"></i>'+pair[1]+'<i style="background-color:'+hex(paint(counts))+'"></i>いま';
+        if(revealed!==null&&previous){
+          const diff=revealed-previous.pct;
+          compare.innerHTML='<i style="background-color:'+previous.color+'"></i>まえ '+previous.pct+'%'+compare.innerHTML+' '+(diff>0?'＋':'')+diff;
+        }
       }
       const badge=mixFind('.mix-percent');
       badge.hidden=revealed===null;badge.classList.toggle('met',solved);
@@ -359,7 +368,13 @@
       }
       const color=hex(paint(counts));
       switch(a){
-        case 'undo':if(history.length){beforeUndo=hex(paint(counts));counts=history.pop();const prev=ratios.pop();if(bowl.hasUndo())bowl.undo();else bowl.restore(counts,pigments,paint(counts),prev);revealed=null;updatePaint();}break;
+        case 'gentle':
+          if(solved)return;
+          gentle=!gentle;PlayLevel.sync(pace,0);
+          b.textContent=gentle?'94% に もどす':'85% から';
+          mixFind('.mix-goal').textContent=goalScore()+'% いじょう';
+          updatePaint();break;
+        case 'undo':if(history.length){revision++;beforeUndo=hex(paint(counts));counts=history.pop();const prev=ratios.pop();if(bowl.hasUndo())bowl.undo();else bowl.restore(counts,pigments,paint(counts),prev);revealed=null;updatePaint();}break;
         case 'half':
           remember();counts=counts.map(n=>n/2);bowl.half();revealed=null;
           updatePaint('いろは そのまま、りょうは はんぶん！');break;
@@ -385,6 +400,7 @@
             return;
           }
           beforeUndo=null;const pct=revealed=score(counts,target().c);
+          if(lastAttempt?.version!==revision){previous=lastAttempt;lastAttempt={color,pct,version:revision}}
 
           const result=read(MIX,{}),name=target().name;
           result[name]=Math.max(result[name]||0,pct);store(MIX,result);
@@ -397,7 +413,7 @@
             mission?.react('think');
             updatePaint('にてる '+pct+'% ／ もくひょう '+pass+'%　ヒントも あるよ');return;
           }
-          solved=true;mixFind('[data-pace]')?.remove();
+          solved=true;mixFind('[data-act=gentle]')?.remove();mixFind('[data-pace]')?.remove();
           if(mission){
             updatePaint(pct===100?'ぴったり！':'そっくり！');
             advance=mission.win(pct);return;
@@ -515,6 +531,19 @@
           return '<button data-course="'+n+'" aria-pressed="'+(n===stepIndex)+'"><span class="lesson-art">'+TravelArt.course(n)+'</span><span class="song-title"><b><i>'+(n+1)+'</i>'+(['たかさ','ねいろ','くろい キー'][n-6]||s.title)+'</b><small>'+s.tip+'</small>'+(r?'<em>'+achievement(r)+'</em>':'')+'</span></button>';
         }).join('')+'</div></section>';
       }).join('')+'</div>';
+    const pair=read('asobi-pitch-pair',[]);
+    if(Array.isArray(pair)&&new Set(pair).size===2&&pair.length===2&&pair.every(n=>Number.isInteger(n)&&n>=0&&n<12)){
+      const btn=Playroom.btn(earFind('.song-hill>div'),'♪ '+pair.map(n=>notes[n]).join(' と ')+' を くらべる',()=>{
+        const d=Playroom.dialog('さっきの ２おん'),row=d.querySelector('.play-row'),caption=d.querySelector('p');
+        let target=pick(pair);
+        const listen=()=>{caption.textContent='どっちの おとかな？';sing([target],{})};
+        for(const n of pair)Playroom.btn(row,notes[n]+' / '+letters[n],()=>{
+          if(target===n){caption.textContent='ぴったり！ つぎも きいてみよう';sing([n],{});target=pick(pair)}
+          else{caption.textContent='きみの おと → おてほん';sing([n,target],{})}
+        });
+        Playroom.btn(d,'♪ きく',listen);d.addEventListener('close',stop);listen();
+      });btn.className='garden-help';
+    }
     earFind('.ear-list [aria-pressed=true]')?.scrollIntoView({block:'nearest'});
   }
   function start(n,reviewNotes=[]){
@@ -653,6 +682,7 @@
         b.classList.add('oops');setTimeout(()=>b.classList.remove('oops'),500);
         if(step().kind!=='compare'){
           text('● きみの おと → ◆ おてほん　くらべよう');
+          store('asobi-pitch-pair',[n,expected]);
           sing([n,expected],{reveal:true,voice:q.voice,shift:q.shift,complete(){
             keysDisabled(false);text(step().length>1?(answer.length+1)+'つめから おそう！':'もういちど おしてみよう');
           }});

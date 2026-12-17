@@ -586,14 +586,14 @@ window.createKoro=function(){
     $('#scr-koro').style.setProperty('--biome',themes[zone()]);
   }
   // Store samples of only the newest launch. Never feed them back into physics.
-  let trailBall=null,trace=[],showTrace=false;
+  let trailBall=null,trace=[],previousTrace=[],showTrace=false;
   const trailButton=document.createElement('button');trailButton.id='kr-trace';trailButton.textContent='さっきの みち';
   launch.before(trailButton);
   function toggleTrace(on){showTrace=on;trailButton.setAttribute('aria-pressed',String(on));trailButton.textContent=on?'みちを かくす':'さっきの みち';}
   trailButton.hidden=true;
-  trailButton.onclick=()=>{toggleTrace(!showTrace);if(showTrace){balls=[];trailBall=null;say('はねた ところを みてみよう')}};
+  trailButton.onclick=()=>{toggleTrace(!showTrace);if(showTrace)say('むらさきの みちと くらべよう')};
   function loadStage(m){
-    trace=[];trailBall=null;toggleTrace(false);trailButton.hidden=true;
+    trace=[];previousTrace=[];trailBall=null;toggleTrace(false);trailButton.hidden=true;
     RushStudio.stop();
     cancelDrag();mode=m;balls=[];history=[];ghost=null;acc=0;undoBtn.disabled=true;
     parts=m<0?[]:current().build();spawnPt=m<0?{x:68,y:38}:current().sp();
@@ -674,7 +674,8 @@ window.createKoro=function(){
   function spawnBall(x,y){
     if(mode>=0)balls=[];
     balls.push({x:clamp(x,14,W-14),y:clamp(y,16,FLOOR-16),vx:0,vy:0,r:14,spin:0,warpCd:0,notes:new Set(),trail:[],smile:0});
-    toggleTrace(false);trailBall=balls.at(-1);trace=[];trailButton.hidden=true;
+    if(trace.length>2)previousTrace=trace;
+    trailBall=balls.at(-1);trace=[];toggleTrace(previousTrace.length>2);trailButton.hidden=!previousTrace.length;
     if(balls.length>8)balls.shift();brief();sfx('pop');
   }
   function hitPart(x,y){
@@ -1098,13 +1099,14 @@ window.createKoro=function(){
     if(!W)return;
     scenery();
     if(showTrace){
-      ctx.save();ctx.lineWidth=4;ctx.strokeStyle='#723986';ctx.setLineDash([5,9]);ctx.beginPath();
-      for(let i=0;i<trace.length;i++){
-        const p=trace[i],prev=trace[i-1];
+      const path=previousTrace.length?previousTrace:trace;
+      ctx.save();ctx.globalAlpha=.56;ctx.lineWidth=4;ctx.strokeStyle='#723986';ctx.setLineDash([5,9]);ctx.beginPath();
+      for(let i=0;i<path.length;i++){
+        const p=path[i],prev=path[i-1];
         if(!prev||Math.hypot(prev.x-p.x,prev.y-p.y)>70)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)
       }
       ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffc038';
-      for(const p of trace)if(p.jump){ctx.beginPath();ctx.arc(p.x,p.y,7,0,7);ctx.fill();ctx.stroke()}
+      for(const p of path)if(p.jump){ctx.beginPath();ctx.arc(p.x,p.y,7,0,7);ctx.fill();ctx.stroke()}
       ctx.restore();
     }
     // Show the rail over obstacles it crosses, leaving notes and goals visible.

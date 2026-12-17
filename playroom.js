@@ -47,25 +47,26 @@ const Playroom=(()=>{
     });
     hear();
   }
-  function compare(select){
-    const d=dialog('シ と ツ　ながい せんを みよう');
+  function compare(select,son=false){
+    const pair=son?['ン','ソ']:['シ','ツ'];
+    const d=dialog(son?'ソ と ン　ながい せんを みよう':'シ と ツ　ながい せんを みよう');
     const movie=document.createElement('video');
-    movie.playsInline=true;movie.muted=true;movie.controls=true;movie.src='kana-pair.mp4';
+    movie.playsInline=true;movie.muted=true;movie.controls=true;movie.src=son?'kana-son.mp4':'kana-pair.mp4';
     const row=d.querySelector('.play-row');row.before(movie);
     if(!PREF.calm&&!matchMedia('(prefers-reduced-motion:reduce)').matches)movie.play().catch(()=>{});
     const note=d.querySelector('p');
-    note.textContent='シ は したから ↗　　ツ は うえから ↙';
-    const target=Math.random()<.5?'シ':'ツ';
+    note.textContent=son?'ソ は うえから ↙　　ン は したから ↗':'シ は したから ↗　　ツ は うえから ↙';
+    const target=pair[Math.random()<.5?0:1];
     btn(d,'♪ どっちかな？',()=>{
       movie.pause();speak(target,'ja-JP',.78);
       note.textContent='きこえた もじを えらぼう';
-      if(!PREF.speech)note.textContent=target==='シ'?'したから ↗ は どっち？':'うえから ↙ は どっち？';
+      if(!PREF.speech)note.textContent=target===pair[0]?'したから ↗ は どっち？':'うえから ↙ は どっち？';
       row.replaceChildren();
-      for(const c of ['シ','ツ'])btn(row,c,()=>{
+      for(const c of son?['ソ','ン']:pair)btn(row,c,()=>{
         if(c===target){d.close();select(c)}else note.textContent='ながい せんの むきを くらべよう'
       })
     });
-    for(const c of ['シ','ツ'])btn(row,c+' を かく',()=>{d.close();select(c)});
+    for(const c of son?['ソ','ン']:pair)btn(row,c+' を かく',()=>{d.close();select(c)});
   }
   return {toy,wordPic,dialog,btn,reading,compare};
 })();

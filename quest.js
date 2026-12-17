@@ -76,7 +76,13 @@
      (pace<0?RUSH.taskLevel(t.index)===1||[3,9,31,47].includes(t.index):RUSH.taskLevel(t.index)>=2||[0,1,2,8,11,16,24,32,36,40,44,51,59,62].includes(t.index)):
      pace>0||t.kind==='adventure'));
  }
- function beginRush(){var all=C.shuffled(rushPool()),first=all.pop();start([first],'ひらめきラッシュ',true);run.bag=all;persist();}
+ function beginRush(){var all=C.shuffled(rushPool()),first;
+    let intro=false;
+    try{intro=!localStorage.getItem('asobi-rush-intro-v1')&&!localStorage.getItem('asobi-rush')}catch{}
+    const j=intro?all.findIndex(t=>t.kind==='rush'&&[24,26,29,35,40,49].includes(t.index)):-1;
+    first=j<0?all.pop():all.splice(j,1)[0];
+    try{localStorage.setItem('asobi-rush-intro-v1','1')}catch{}
+    start([first],'ひらめきラッシュ',true);run.bag=all;persist();}
  function replay(){
    const t=run.route[run.index];
    if(run.continuous){run.round++;run.task=null;persist();launch();}

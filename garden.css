@@ -1,0 +1,105 @@
+/* Touch controls, optional prompts and local illustrations */
+#load-help{color:#184c47;background:#fffef4;padding:28px;border:4px solid #a1d4c7;border-radius:22px;max-width:95vw}
+#load-help::backdrop{background:#17343880}
+#scr-home .last-play{position:absolute;left:4%;top:5%;font-weight:bold;background:#14655c;color:white;padding:3px 9px;border-radius:24px;font-size:clamp(11px,1.6vw,16px);z-index:3}
+#ks-modes .stagechip{min-width:48px;min-height:48px;font-size:17px}
+#ks-modes{flex-shrink:0}
+@media(orientation:portrait){#ks-modes{order:8;justify-content:center;width:100%}}
+#ks-visual .ks-blocks{flex-wrap:wrap}
+#ks-visual .ks-blocks .ten-step{background:#12678b;color:white;font-size:18px;width:48px;min-height:45px;padding:2px;border-radius:11px;margin:0}
+#ks-visual .ks-blocks .ten-step:disabled{background:#a9dccd;color:#153e3a;opacity:1}
+#scr-calc #cl-expression{font-size:clamp(16px,2.6vmin,23px);height:36px;color:#d4faff;white-space:nowrap;overflow:auto}
+#scr-calc #cl-quiz:not(:empty){color:#fff8ad;font-size:clamp(18px,2.5vmin,23px)}
+button.garden-help,.song-fold,.trace-extra,.sketch-guide{border:2px solid white;background:#fff0b5;box-shadow:0 3px 0 #d3ac57;color:#59421b;padding:7px 13px;font-weight:bold;border-radius:15px;min-height:46px;font-size:16px}
+#scr-journey button.garden-help{background:#fff1bd;color:#644206;margin:3px 7px}
+.garden-help[hidden],.song-fold[hidden],.trace-extra[hidden]{display:none!important}
+.garden-toy{display:inline-block;vertical-align:middle;background:#fff url('garden-toys.webp') no-repeat;background-size:400% 400%;border-radius:20%;width:76px;height:76px;box-shadow:0 4px 8px #522e1025}
+.garden-land{height:54px;max-width:31vw;flex:1;order:1;border:3px solid white;box-shadow:0 3px 5px #0e514f26;border-radius:21px;background:url(trail-lands.webp);background-size:400% 500%;background-position:var(--vista-x) var(--vista-y)}
+.trail-mission>b:last-of-type{order:2}
+#scr-journey .garden-scene{position:relative;isolation:isolate;width:100%;max-width:none}
+.garden-scene:before{content:'';position:absolute;inset:0;z-index:-1;background-image:url('trail-lands.webp');background-size:400% 500%;background-position:var(--vista-x) var(--vista-y);opacity:.9}
+#scr-journey .garden-scene .trail-mission{max-width:1000px;padding:5px 15px;border-radius:18px;background:#fffdf5f5;box-shadow:0 3px 0 #30584228}
+.garden-scene .trail-mission .garden-land{height:38px;visibility:hidden}
+#scr-journey .garden-scene .trail-question{width:min(90%,820px);padding:clamp(12px,2.5vh,25px);box-shadow:0 6px 0 #d5e4d6,0 12px 25px #1138363b}
+#scr-journey .garden-scene .trail-cue{margin:1.5vh auto}
+#scr-journey .garden-scene .trail-note{background:#fffdf5f5;border-radius:20px;padding:5px 18px}
+#scr-journey .garden-scene .trail-note:empty{visibility:hidden}
+#scr-journey .journey-studio .garden-land{height:36px;max-width:140px;background-size:400% 600%}
+.garden-word{margin-right:18px;vertical-align:middle}
+.garden-word i{width:clamp(80px,14vh,124px);height:clamp(80px,14vh,124px)}
+#scr-journey .garden-scene .trail-ear{width:min(98%,990px)}
+.land-prize{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);font-size:90px;z-index:30;animation:rewardUp 1.25s both;filter:drop-shadow(0 4px 7px #77201847);pointer-events:none}
+.land-prize svg{width:126px;height:126px}.land-prize ellipse{animation:growPetal .55s both}
+@keyframes growPetal{from{ry:2px;cy:0}to{ry:27px;cy:-24px}}
+@keyframes rewardUp{0%{opacity:0;transform:translate(-50%,20%) scale(.4)}35%{opacity:1;transform:translate(-50%,-20%) scale(1.13);filter:drop-shadow(0 0 15px #fff)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
+.stone-bridge{display:flex;font-size:16px;color:white;gap:2px;align-items:end}
+.stone-bridge i{background:#78554c;padding:6px;border:3px solid #ffe4af;border-radius:40% 40% 15% 20%}
+.play-dialog .picture-sum{flex-direction:column;gap:4px;align-items:center}
+.play-dialog .play-row.picture-sum button{padding:2px;margin:2px;min-width:clamp(28px,7.3vw,48px);min-height:42px;font-size:18px;background:#ccedff;color:#205880}
+.play-dialog .picture-sum .take-away{background:#ffe1d7;color:#9e3933}
+.play-dialog .picture-sum button:disabled{opacity:.42}
+.join-blocks{display:flex;justify-content:center;gap:30px;transition:gap .55s;margin:24px auto}
+.join-blocks.joined{gap:0}.join-blocks div{background:#f79c32;font-size:30px;padding:6px 12px;color:white;border-radius:10px}.join-blocks div+div{background:#309ac0}
+.mix-pot .paint-compare:not([hidden]){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px;right:4%;top:6%;font-size:clamp(14px,1.7vw,19px);color:#113d46}
+.mix-pot .paint-compare i{width:clamp(36px,6.5vh,64px);height:clamp(36px,6.5vh,64px)}
+@media(max-height:670px){.mix-pot .paint-compare i{width:30px;height:30px}}
+.trace-extra{position:absolute;top:8%;right:2%;z-index:4}
+.play-dialog .play-row button.large-case{font-size:60px;letter-spacing:5px}
+.kj-word-card .story-move{display:flex;position:absolute;bottom:110%;left:5%;font-size:35px;pointer-events:none;flex-wrap:wrap;background:#fffdfa;border-radius:14px}
+.kj-word-card .story-move span{display:inline-block}
+.play-dialog .play-row button.sketch-choice{display:flex;flex-direction:column;gap:6px;align-items:center;font-size:16px}
+.sketch-guide{position:absolute;top:6px;left:6px;z-index:5}.sketch-guide i{width:52px;height:52px;margin-right:8px}
+#scr-uta .uta-meter-wrap{height:clamp(76px,13vh,125px)}
+#check-mic{width:100%;margin-top:8px}
+#scr-sampler .sample-wave{width:75%;height:26%;pointer-events:none}
+.sample-pad.show-hold:first-child:after{content:'ながおし';position:absolute;bottom:10%;font-size:15px;font-weight:bold;padding:4px 10px;color:#593124;background:#fff5d9;border-radius:18px;animation:holdDemo 2s ease 3 both;pointer-events:none}
+@keyframes holdDemo{0%,100%{opacity:0;transform:scale(1)}25%,70%{opacity:1;transform:scale(.87);box-shadow:0 0 0 8px #fff6}}
+#scr-piano .song-opening,.song-fold{display:none}
+@media(orientation:portrait){
+ #scr-piano .pn-console:before,#scr-piano .pn-songbar.folded{display:none}
+ #scr-piano .song-fold:not([hidden]){display:block;z-index:3}
+ #scr-piano .song-opening:not(:empty){display:block;z-index:2;font-weight:bold;font-size:clamp(18px,3.1vw,27px);padding:6px 14px;color:#fff8bb;text-shadow:0 2px 1px #432345;background:#231539cf;border-radius:18px}
+}
+#shop-body .gacha-stage{position:relative}
+#shop-body .free-preview{position:absolute;bottom:32%;left:calc(100% + 10px);white-space:nowrap;z-index:5;border:4px solid #fff9db;border-radius:24px;background:linear-gradient(#fff29a,#ffbe3e);color:#593016;box-shadow:0 4px 0 #94632e,0 6px 9px #201f2985;padding:12px 18px;font-size:20px;font-weight:900}
+#collection-body .next-sample{display:flex;align-items:center;gap:8px}
+#collection-body .next-sample .exhibit-art{width:34px;height:34px}
+#collection-body .collection-map path[fill="#ffd271"]{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.sample-pad.show-hold:first-child:after,.join-blocks{animation:none;transition:none}}
+body.calm .sample-pad.show-hold:first-child:after,body.calm .join-blocks{animation:none;transition:none}
+
+.play-dialog .play-row.picture-sum>div{display:flex;justify-content:center;flex-wrap:wrap;max-width:100%}
+.play-dialog .picture-sum{gap:1px}
+.play-dialog:has(.picture-sum){max-height:95vh;overflow:auto}
+.play-dialog:has(.picture-sum) p{position:sticky;bottom:0;background:#fffaf0;font-size:20px}
+@media(max-width:780px){
+ #shop-body .gacha-stage .free-preview{left:auto;right:-45%;font-size:16px;padding:10px}
+}
+@media(max-width:680px){
+ #shop-body .gacha-stage .free-preview{left:auto;right:-5px;bottom:1%;font-size:15px;padding:8px}
+}
+#scr-piano .pn-console:before{display:none}
+#scr-katakana .kj-map-head{flex-wrap:wrap}
+#scr-katakana .kj-map-close{order:5}
+#scr-katakana .kj-map-head button:not(.kj-map-close){min-height:44px}
+#scr-journey .pitch-tools{flex-wrap:wrap}
+
+#load-help{margin:auto;text-align:center}#load-help p{margin:15px 0}
+#scr-sampler button.sample-pad{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#scr-sampler button.sample-pad.loaded span{display:block;max-width:95%;text-align:center}
+#scr-sampler .sample-pad.loaded span:before{display:none}
+#scr-sampler button.sample-pad .sample-wave{display:block;position:static;flex:none;height:24%;margin-top:5%}
+#scr-sampler .sample-pad.show-hold:first-child:after{left:50%;margin-left:-43px;width:86px;bottom:8%}
+#shop-body .gacha-stage.spinning .free-preview{display:none}
+.garden-scene .garden-word{display:inline-block}
+#scr-journey .journey-studio .garden-land{background-size:400% 500%}
+#scr-journey .garden-scene:before{background-size:400% 500%}
+#scr-journey .garden-scene .trail-mission .garden-land{visibility:visible;background:none;border:none;box-shadow:none;font-size:16px;line-height:38px;color:#18665b;text-align:center;white-space:nowrap;max-width:35vw;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:840px){#scr-journey .garden-scene .trail-mission .garden-land{display:none}}
+
+.reward-object{line-height:0;border-radius:50%;background:radial-gradient(circle,#fffdf5 42%,#fff9caa0 63%,transparent 71%)}
+.land-prize.reward-object>svg{width:118px;height:118px}
+.crystal-light>svg{animation:crystal .56s alternate 2}
+@keyframes crystal{from{filter:brightness(1)}to{filter:brightness(1.35) drop-shadow(0 0 12px cyan)}}
+.mix-pot:not(.stirring):has(.paint-compare:not([hidden])) .paint-knife{opacity:0}
+#scr-journey .garden-scene .trail-question{position:relative}

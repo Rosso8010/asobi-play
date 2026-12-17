@@ -368,7 +368,18 @@
     toolbar.classList.add('paint-tools');
     const keep=[toolButtons.pen,colorInput,toolButtons.eraser,document.getElementById('oe-undo')];
     keep.forEach(b=>b.classList.add('basic'));
-    toolbar.append(lastPaint,more);more.classList.add('basic');
+    const challenge=button('えの おだい',()=>{
+      const d=Playroom.dialog('なにを かこう？');
+      const row=d.querySelector('.play-row');
+      ['はっぱに かおを かこう','かいがらの おうち','つきに のったら？','ききゅうで どこへ？'].forEach((title,i)=>{
+        const b=Playroom.btn(row,title,()=>{
+          stage.querySelector('.sketch-guide')?.remove();
+          const tag=Playroom.btn(stage,title+' ×',()=>tag.remove());
+          tag.className='sketch-guide';tag.prepend(Garden.toy(12+i));d.close();
+        });
+        b.className='sketch-choice';b.prepend(Garden.toy(12+i))
+      });
+    });challenge.classList.add('basic');toolbar.append(lastPaint,challenge,more);more.classList.add('basic');
     function layout(simple){
       if(simple){if(tool!=='pen'&&tool!=='eraser')toolButtons.pen.click();side.classList.add('hidden')}
       toolbar.classList.toggle('simple',simple);more.textContent=simple?'もっと ＋':'すっきり';
