@@ -64,12 +64,9 @@
 .spark-flag{height:34%;width:5%;left:89%;bottom:40%;border-left:5px solid ivory;filter:drop-shadow(1px 2px 2px #321144aa)}
 .spark-flag:after{content:"";position:absolute;inset:0 0 55%;background:linear-gradient(120deg,#ff7c47,#da2253);clip-path:polygon(0 0,100% 44%,0 100%)}
 .scene-3 .spark-flag{left:88%;bottom:54%;height:21%;width:4%}
-.timber{left:21.8%;width:56.4%;top:32.2%;height:56.4%;background:url(spark-timber.webp) center/100% 100% no-repeat;filter:drop-shadow(0 6px 3px #07194655)}
-.timber[data-size="1"]{clip-path:inset(0 49% 0 0)}
+.timber{inset:0;width:100%;height:100%;filter:drop-shadow(0 5px 3px #07194655)}
 .timber[data-size="0"],.holding .timber,.holding .sample-tag{visibility:hidden}
-#scr-spark:not(.quiet) .timber{animation:plank-in .58s cubic-bezier(.2,.75,.3,1.12) backwards}
-#scr-spark:not(.quiet) .demo .timber{animation-delay:.72s}
-@keyframes plank-in{from{translate:0 95%;opacity:0}}
+#scr-spark .crossing .spark-player svg{animation:none}
 .sample-tag{position:absolute;top:4%;left:2%;color:#fff;background:#143052df;padding:4px 14px;border-radius:22px;font-size:.88em}
 #scr-spark .touch-target{position:absolute;z-index:3;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:pointer;min-width:46px;display:grid;place-items:center;padding:0;border:0;transform:none;background:none;box-shadow:none}
 #scr-spark .touch-target:focus-visible{outline:4px dashed #fff;outline-offset:2px}
@@ -121,3 +118,8 @@ dialog.spark-film{margin:auto;width:min(96vw,1060px);max-height:93vh;overflow:au
 #scr-spark .scene-0 .touch-target.tested span{box-shadow:inset 0 0 0 4px #fff49c,0 6px 0 var(--base),0 0 16px 6px #fff28c}
 #scr-spark .hands .touch-target[aria-pressed=true]{background:transparent;box-shadow:none}
 .spark-film header button,.spark-film footer button{white-space:nowrap}
+
+#scr-spark .lesson-stage{display:block;aspect-ratio:2.5;min-height:0;flex:none;pointer-events:none}
+.lesson-stage .touch-target:after{content:"";position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);width:45%;aspect-ratio:1;border:5px solid white;border-radius:50%;box-shadow:0 0 0 3px #1740497a}
+#scr-spark .lesson-stage.pressed .touch-target span{translate:0 18%;box-shadow:0 0 25px 10px #ffda57}
+.lesson-stage.pressed .touch-target:after{top:50%;background:#ffffff66}

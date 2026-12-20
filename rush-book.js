@@ -52,20 +52,23 @@ const RushBook=(()=>{
    if([37,40,49].includes(index)){
      const egg=index===40,rocket=index===37,total=egg?5:rocket?8:6;
      return game(egg?'たまごを ５かい トントン！':rocket?'８かい おして はっしゃ！':'６かい おして さかせよう',dm=>{
-       let n=0,hold;const holder=make(dm,'div','rb-grow'+(egg?' nest':''));
-       const b=btn('',step);holder.append(b);b.className='rb-grow-btn';
+       let n=0,hold;
+       const holder=make(dm,'div','rb-grow'),b=btn('',step);
+       holder.append(b);b.className='rb-grow-btn';
+       const canvas=make(b,'canvas','tap-toy');
+       canvas.setAttribute('aria-hidden','true');
+       const paint=PlayMotion.growth(canvas,egg?'egg':rocket?'rocket':'flower',total,clock);
        const meter=make(dm,'div','rb-meter');count(0,total);
        function draw(){
-         const key=egg?(n===5?'chick':'egg'):rocket?'rocket':n===6?'flower':n>=3?'bud':'sprout';
-         b.innerHTML=img('book-'+key,egg?'たまご':rocket?'ロケット':'おはな');
-         if(egg&&n&&n<5)b.innerHTML+='<svg viewBox="0 0 100 100"><path d="'+['M48 20 l9 13','l-15 10','l14 12','l-15 10 10 14'].slice(0,n).join(' ')+'" stroke="#865034" stroke-width="2.5" fill="none" stroke-linejoin="round"/></svg>';
+         b.setAttribute('aria-label',(egg?'たまご':rocket?'ロケット':'おはな')+'　'+n+' / '+total);
+         paint(n);
          meter.innerHTML=group(total,i=>'<i class="'+(i<n?'full':'')+'"></i>');
        }
        function step(){
          if(n>=total||clock.isPaused()||!b.isConnected)return;
          n++;count(n,total);draw();
          if(n<total){cue(n);return}
-         b.disabled=true;b.classList.add(rocket?'blast':'born');show(egg?'ひよこが うまれたよ！':rocket?'そらへ しゅっぱつ！':'きれいに さいたね！');win();
+         b.disabled=true;show(egg?'ひよこが うまれたよ！':rocket?'そらへ しゅっぱつ！':'きれいに さいたね！');win();
        }
        if(rocket){
          b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);hold=clock.setTimeout(function pump(){step();if(n<total&&b.isConnected)hold=clock.setTimeout(pump,220)},450)};

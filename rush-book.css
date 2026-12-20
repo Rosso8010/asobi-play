@@ -13,16 +13,10 @@
 @keyframes rb-flick{to{transform:rotate(-39deg) scale(.92,1.07)}}
 @keyframes rb-smoke{to{opacity:0;transform:translate(10px,-60px) scale(1.35)}}
 .rb-grow{display:grid;place-items:center;position:relative;height:min(44vh,53vw);aspect-ratio:1}
-.rb-grow.nest:before{content:'';position:absolute;inset:42% -10% -17%;background:url(rush-art/book-nest.webp) center/contain no-repeat}
 #rush-dom .rb-grow-btn,#rush-dom .rb-wait,#rush-dom .rb-box{position:relative;width:100%;height:100%;padding:0;border:none;background:none;box-shadow:none}
-#rush-dom .rb-grow-btn img,#rush-dom .rb-grow-btn svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.rb-grow-btn img,.rb-wait img{filter:drop-shadow(0 10px 6px #833f2333)}
-#rush-dom .rb-grow-btn:active img{scale:.96}
+.rb-wait img{filter:drop-shadow(0 10px 6px #833f2333)}
 #rush-dom .rb-grow-btn:disabled{opacity:1}
-#rush-dom .rb-grow-btn.blast{animation:rb-blast .85s both}
-#rush-dom .rb-grow-btn.born img{animation:rb-born .5s both}
 @keyframes rb-born{0%{transform:scale(.8)}50%{transform:scale(1.09)}100%{transform:scale(1)}}
-@keyframes rb-blast{15%{transform:translateY(5%)}100%{transform:translateY(-54%) scale(.58);filter:drop-shadow(0 28px 8px #ffb100)}}
 .rb-meter,.rb-pair,.rb-ten,#rb-clue,.rb-pattern{display:flex;align-items:center;justify-content:center;gap:8px}
 .rb-meter,.rb-pair,#rb-clue,.rb-replay,.rb-ready{background:#fffdf2;color:#174548;border-radius:22px;border:2px solid white;padding:10px 17px;box-shadow:0 4px #4f827a66;font-weight:900}
 .rb-meter{margin-top:3vh;z-index:1}
@@ -138,7 +132,6 @@
 #rush-dom[data-task="48"] button{background:none;box-shadow:none;outline:0;border:none}
 #rush-dom[data-task="48"] .rb-mood[aria-label="しょんぼり"]{filter:saturate(.72)}
 #rush-dom .rushbtn:focus-visible{outline:4px solid #294ca4!important}
-.rb-grow-btn.blast:after{content:'';position:absolute;inset:91% 41% -14%;background:linear-gradient(gold,coral);clip-path:polygon(0 0,100% 0,50% 100%)}
 #rush-dom .rushbtn .rb-pattern{min-width:0}
 @media(max-height:650px){#brain-choices.rb-map{width:40vh;height:40vh}.rb-scale img{width:9vh}.rb-scale{font-size:22px;gap:2px}}
 
@@ -178,3 +171,7 @@
 #scr-brain .brain-choices.rb-map{background:#b0e4d5;border-radius:24px;padding:9px}
 #scr-brain .brain-panel:has(.rb-map){background:#fffdf3e6}
 #scr-brain .brain-choices.rb-map button.rb-first{background:#ffe197}
+
+#rush-dom .rb-grow-btn .tap-toy{position:absolute;left:-25%;top:-33.125%;width:150%;height:135%;pointer-events:none;filter:drop-shadow(0 6px 3px #794b3133)}
+#rush-dom .rb-grow-btn:focus:not(:focus-visible){outline:none}
+#rush-dom .rb-grow-btn:focus-visible{outline:3px dashed #1c6274;border-radius:20px}

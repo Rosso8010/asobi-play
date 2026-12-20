@@ -705,6 +705,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <button class="home-card" data-go="ear"><span class="big"></span><span class="card-name">おとあて</span></button>
     <button class="home-card" data-go="kazu"><span class="big">🔢</span><span class="card-name">かずブロック</span><span class="card-sub">かべに ぺたぺた</span></button>
     <button class="home-card" data-go="keisan"><span class="big">💯</span><span class="card-name">けいさん</span><span class="card-sub">もんだいに ちょうせん</span></button>
+    <button class="home-card" data-go="bakery"><span class="big"></span><span class="card-name">おみせやさん</span></button>
     <button class="home-card" data-go="calc"><span class="big">🧮</span><span class="card-name">でんたく</span><span class="card-sub">ド派手に けいさん</span></button>
     <button class="home-card" data-go="koro"><span class="big">⚽</span><span class="card-name">コロコロ</span><span class="card-sub">42ステージ + フリー</span></button>
     <button class="home-card" data-go="abc"><span class="big">🔤</span><span class="card-name">ABC</span><span class="card-sub">なぞって おぼえる</span></button>
@@ -721,6 +722,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
   </div>
 </div>
 
+<div id="scr-bakery" class="screen"></div>
 <div id="scr-journey" class="screen"></div>
 <div id="scr-spark" class="screen"></div>
 <div id="scr-mix" class="screen atelier"></div>
@@ -1119,7 +1121,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     </div>
     <a href="classic/" id="edition-link" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:12px 0;padding:12px 16px;border:2px solid #91cfc1;border-radius:16px;background:#effcf6;color:#115d59;text-decoration:none;text-align:left"><strong style="font-size:17px">旧版で遊ぶ　↗</strong><span style="font-size:13px;line-height:1.5;color:#385661">11月9日版を開きます。星や作品は別々に保存されます。</span></a>
     <div class="settings-actions"><button id="set-update" class="actbtn">🔄 更新を確認</button><button id="settings-close" class="quizbtn">できた</button></div>
-    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.17-crank</div>
+    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.20-bakery</div>
   </div>
 </div>
 <div id="app-update" class="app-update" role="status"><strong>✨ あたらしい「あそびのくに」が じゅんびできたよ</strong><button id="app-update-now">いま きりかえる</button></div>
@@ -1186,6 +1188,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <script src="japan-map.js"></script>
 <script src="clock-game.js"></script>
 <script src="play-stars.js"></script>
+<script src="motion.js"></script>
 <script src="capsule.js"></script>
 <script src="museum.js"></script>
 <link rel="stylesheet" href="rush-book.css">
@@ -1201,7 +1204,10 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <script src="redesign.js"></script>
 <script src="wet-paint.js"></script>
 <script src="atelier.js"></script>
+<link rel="stylesheet" href="bakery.css">
+<script src="bakery.js"></script>
 <script src="play-icons.js"></script>
+<script src="play-guide.js"></script>
 <script src="travel-world.js"></script>
 <script src="journey.js"></script>
 <script src="spark.js"></script>
@@ -1223,7 +1229,7 @@ function rr(ctx,x,y,w,h,r){ // rounded rect path (Safari15 has no ctx.roundRect)
 }
 
 /* ================= global comfort settings ================= */
-var APP_VERSION='2026.12.17-crank';
+var APP_VERSION='2026.12.20-bakery';
 var PREF={sound:true,speech:true,calm:false};
 try{
   var savedPref=JSON.parse(localStorage.getItem('asobi-settings-v1')||'null');
@@ -1358,6 +1364,7 @@ var CONF=(function(){
 /* ================= screens ================= */
 var cur='home';
 var hooks={};
+hooks.bakery=Bakery;
 hooks.journey=Journey;
 hooks.spark=Spark;
 hooks.mix=Atelier.mix;
@@ -1406,7 +1413,7 @@ $$('[data-go]').forEach(function(b){
 });
 document.addEventListener('pointerdown',function(e){
   if(PREF.calm||!e.target||!e.target.closest||!e.target.closest('button'))return;
-  if(e.target.closest('[data-pace],.pace-sheet,.trip-album,.pitch-board,.ks-body,.art-play,.trail-question,.trip-footer,#cl-pad,.flag-book')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(e.target.closest('[data-pace],#scr-bakery,.pace-sheet,.trip-album,.pitch-board,.ks-body,.art-play,.trail-question,.trip-footer,#cl-pad,.flag-book')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var star=document.createElement('i');
   star.className='ui-tap-star';star.style.left=e.clientX+'px';star.style.top=e.clientY+'px';
   document.body.appendChild(star);
@@ -1423,11 +1430,12 @@ $('#set-calm').addEventListener('click',function(){PREF.calm=!PREF.calm;savePref
 
 /* ================= home progress / continue ================= */
 var HOME=(function(){
-  var allowed={journey:1,spark:1,sampler:1,mix:1,ear:1,quest:1,collection:1,shop:1,kazu:1,keisan:1,calc:1,koro:1,abc:1,hiragana:1,katakana:1,kanji:1,oekaki:1,uta:1,piano:1,brain:1,adventure:1,rush:1};
+  var allowed={bakery:1,journey:1,spark:1,sampler:1,mix:1,ear:1,quest:1,collection:1,shop:1,kazu:1,keisan:1,calc:1,koro:1,abc:1,hiragana:1,katakana:1,kanji:1,oekaki:1,uta:1,piano:1,brain:1,adventure:1,rush:1};
   function read(key,fallback){try{var v=localStorage.getItem(key);return v==null?fallback:JSON.parse(v);}catch(e){return fallback;}}
   function count(v){var n=0,k;if(Array.isArray(v)){for(k=0;k<v.length;k++)if(v[k])n++;}else if(v&&typeof v==='object'){for(k in v)if(v[k])n++;}return n;}
   function badge(name){
     var v,n;
+    if(name==='bakery'){n=Number(read('asobi-bakery-v1',{})?.total)||0;return n?n+'にん':'';}
     if(name==='kazu'){n=parseInt(localStorage.getItem('asobi-kazu-clears-v1')||'0',10)||0;return n?'🧩 '+n:'';}
     if(name==='keisan'){n=parseInt(localStorage.getItem('asobi-keisan')||'0',10)||0;return n?'⭐ '+n:'';}
     if(name==='koro'){n=count(read('asobi-clear',[]));return n?'⭐ '+n+'/42':'';}
@@ -3675,7 +3683,7 @@ function makeMoji(cfg){
   var ink=document.createElement('canvas'),ictx=ink.getContext('2d');
   var strokes={},discs=[],selDisc=null,score=0,gameSet=[],comboProgress=0;
   var items=cfg.items,kanjiMode=!!cfg.strokeData,strokePaths=[],strokeSets=[],strokeIndex=0,lastAction=Date.now(),startHint=0;
-  var reduceMotion=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var reduceMotion=PREF.calm||!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var strokeReady=false,strokeEndSeen=false,retryHint=0,autoAdvanceToken=0,strokeSpark=null,completionTapAt=0,phraseCells=[],phraseActive=0;
   var meaningCard=null,meaningTitle=null,meaningSentence=null,completionBtn=kanjiMode?$('#'+cfg.next):null;
   var mapBtn=cfg.map?$('#'+cfg.map):null,mapOverlay=null,mapGrid=null,clearedKanji={},storageKey=cfg.storageKey||'asobi-kanji-cleared-v1',lastIndexKey='';
@@ -3887,15 +3895,51 @@ function makeMoji(cfg){
     }
     if(tab==='trace')drawTrace();
   }
+  // Keep logical progress, even when iPad rotates or Safari changes its toolbar height.
+  var traceScale=0;
   function resize(){
-    W=stage.clientWidth; H=stage.clientHeight;
-    if(!W||!H)return;
-    var d=Math.min(window.devicePixelRatio||1,2);
-    cv.width=W*d; cv.height=H*d;
-    ctx.setTransform(d,0,0,d,0,0);
-    ink.width=W*d; ink.height=H*d;
-    ictx.setTransform(d,0,0,d,0,0);
-    buildMask();
+    const w=stage.clientWidth,h=stage.clientHeight,d=Math.min(window.devicePixelRatio||1,2);
+    if(!w||!h)return;
+    if(w===W&&h===H&&d===traceScale)return;
+    const old=traceScale?{canvas:ink,d:traceScale,g:glyphRect(),cells:phraseCells,active:phraseActive}:null;
+    if(old){
+      strokes={};
+      discs.forEach(b=>{b.x*=w/W;b.y*=h/H});
+      ink=document.createElement('canvas');ictx=ink.getContext('2d');
+    }
+    W=w;H=h;traceScale=d;
+    cv.width=ink.width=W*d;cv.height=ink.height=H*d;
+    ctx.setTransform(d,0,0,d,0,0);ictx.setTransform(d,0,0,d,0,0);
+    if(!old)buildMask();
+    else{
+      function restoreInk(a,b){
+        ictx.drawImage(old.canvas,a.x*old.d,a.y*old.d,a.s*old.d,a.s*old.d,b.x,b.y,b.s,b.s);
+      }
+      if(old.cells.length){
+        // Lines of a name can reflow. Map each glyph to its own new square.
+        buildPhraseGuide();
+        phraseActive=old.active;
+        phraseCells.forEach((cell,i)=>{
+          const before=old.cells[i];
+          restoreInk(before,cell);
+          cell.done=before.done;cell.strokeIndex=before.strokeIndex;cell.nCov=before.nCov;
+          cell.pts=cell.strokeSets[cell.strokeIndex];
+          cell.pts.forEach((p,j)=>p.on=!!before.pts[j]?.on);
+        });
+        const active=phraseCells[phraseActive];
+        if(active){pts=active.pts;nCov=active.nCov}
+      }else{
+        const a=old.g,b=glyphRect(),scale=b.s/a.s;
+        restoreInk(a,b);
+        for(const set of (strokeSets.length?strokeSets:[pts])){
+          for(const p of set){
+            p.x=b.x+(p.x-a.x)*scale;
+            p.y=b.y+(p.y-a.y)*scale;
+          }
+        }
+      }
+      old.canvas.width=old.canvas.height=0;
+    }
     if(tab==='trace')drawTrace();
   }
   function drawPhraseTrace(){
@@ -3914,7 +3958,7 @@ function makeMoji(cfg){
         var p=c.strokeSets[psi][pi],current=active&&psi===c.strokeIndex,passed=psi<c.strokeIndex;
         ctx.fillStyle=p.on||passed?'#54ca7a':current?'rgba(255,164,52,.76)':'rgba(157,139,177,.16)';ctx.beginPath();ctx.arc(p.x,p.y,p.on||passed?3.7:current?2.7:1.6,0,6.29);ctx.fill();
       }
-      if(active&&c.pts.length){var fp=c.pts[0],pulse=1+Math.sin(Date.now()/180)*.12;ctx.save();ctx.shadowColor='#ff8a24';ctx.shadowBlur=17;ctx.fillStyle='#ff9e32';ctx.beginPath();ctx.arc(fp.x,fp.y,14*pulse,0,6.29);ctx.fill();ctx.restore();ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(c.strokeIndex+1),fp.x,fp.y+1);}
+      if(active&&c.pts.length){var fp=c.pts[0],pulse=reduceMotion?1:1+Math.sin(Date.now()/180)*.12;ctx.save();ctx.shadowColor='#ff8a24';ctx.shadowBlur=17;ctx.fillStyle='#ff9e32';ctx.beginPath();ctx.arc(fp.x,fp.y,14*pulse,0,6.29);ctx.fill();ctx.restore();ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(c.strokeIndex+1),fp.x,fp.y+1);}
       if(active&&Date.now()-lastAction>3000&&c.pts.length){
         var guide=Math.floor(((Date.now()-lastAction-3000)%1700)/1700*Math.max(1,c.pts.length-1)),gp=c.pts[guide];
         ctx.save();ctx.shadowColor='#42dcff';ctx.shadowBlur=24;ctx.strokeStyle='#2ac7eb';ctx.lineWidth=5;ctx.beginPath();ctx.arc(gp.x,gp.y,15,0,6.29);ctx.stroke();ctx.restore();
@@ -3956,7 +4000,7 @@ function makeMoji(cfg){
       ctx.beginPath(); ctx.arc(p.x,p.y,p.on?4:kanjiMode?2.2:2.6,0,6.29); ctx.fill();
     }
     if(kanjiMode&&!items[idx].phrase&&!doneFlag&&!strokeReady&&pts.length){
-      var first=pts[0],pulse=1+Math.sin(Date.now()/180)*.14;
+      var first=pts[0],pulse=reduceMotion?1:1+Math.sin(Date.now()/180)*.14;
       ctx.save();ctx.shadowColor='#ff8a24';ctx.shadowBlur=18;ctx.fillStyle=startHint>Date.now()?'#ff4d62':'#ff9e32';
       ctx.beginPath();ctx.arc(first.x,first.y,16*pulse,0,6.29);ctx.fill();ctx.restore();
       ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(strokeIndex+1),first.x,first.y+1);
@@ -3971,7 +4015,7 @@ function makeMoji(cfg){
         ctx.save();ctx.fillStyle='#078e94';for(const p of pts)if(!p.on){ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill()}ctx.restore();
         ctx.fillStyle='#d05e38';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('まだ つづきが あるよ。おわりまで なぞろう!',W/2,H-32);
       }else if(Date.now()-lastAction>3500){
-        var guide=Math.floor(((Date.now()-lastAction-3500)%1500)/1500*Math.max(1,pts.length-1)),gp=pts[guide];
+        var guide=reduceMotion?Math.max(0,pts.findIndex(p=>!p.on)):Math.floor(((Date.now()-lastAction-3500)%1500)/1500*Math.max(1,pts.length-1)),gp=pts[guide];
         ctx.save();ctx.shadowColor='#42dcff';ctx.shadowBlur=24;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gp.x,gp.y,11,0,6.29);ctx.fill();ctx.strokeStyle='#31c8ef';ctx.lineWidth=5;ctx.beginPath();ctx.arc(gp.x,gp.y,16,0,6.29);ctx.stroke();ctx.restore();
         ctx.fillStyle='#2e8ca6';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText('ここから なぞってね',W/2,H-32);
       }
@@ -3990,8 +4034,9 @@ function makeMoji(cfg){
     ctx.fillStyle='#a1937a';
     ctx.fillText('('+(idx+1)+'/'+items.length+')  '+(items[idx].phrase?(doneFlag?'ことばが かけた!':'ことばを ぜんぶ なぞってね'):kanjiMode?(doneFlag?'ぜんぶ かけた!':strokeReady?'この かくが かけた! つぎへ…':(strokeIndex+1)+'かくめ / '+strokePaths.length+'かく  ●から おわりまで'):'ゆびで なぞってね'),16,46);
     var part=strokeReady?1:(pts.length?nCov/pts.length:0),pr=kanjiMode&&strokePaths.length?(strokeIndex+Math.min(1,part))/strokePaths.length:part;
+    if(doneFlag)pr=1;
     ctx.fillStyle='#eee'; rr(ctx,W-190,14,170,20,10); ctx.fill();
-    ctx.fillStyle='#66bb6a'; rr(ctx,W-190,14,170*Math.min(1,kanjiMode?pr:pr/0.8),20,10); ctx.fill();
+    ctx.fillStyle='#66bb6a'; rr(ctx,W-190,14,170*Math.min(1,kanjiMode?pr:pr/coverage(.8)),20,10); ctx.fill();
     if(doneFlag){
       ctx.font='60px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText('💮',W-90,90);
@@ -4304,7 +4349,7 @@ function makeMoji(cfg){
   }else $('#'+cfg.next).addEventListener('click',function(){nav(1);});
   $('#'+cfg.say).addEventListener('click',function(){sfx('click'); speakItem();});
   return {
-    enter:function(){resize();updateMeaning();syncCompletionCTA();},
+    enter:function(){reduceMotion=PREF.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;resize();updateMeaning();syncCompletionCTA();},
     tick:function(dt){
       if(tab==='game'&&W){gameTick(dt); drawGame();}
       else if(tab==='trace'&&W&&!doneFlag&&(kanjiMode||items[idx].phrase)&&Date.now()-lastAction>3000)drawTrace();
@@ -4705,7 +4750,7 @@ var RUSH=(function(){
       $('#rush-bar-lbl').textContent='じっくりで OK!';
     }
     if(!QUEST.active('rush')&&el*1000>SKIP_MS)$('#rush-skip').classList.remove('hidden');
-    if(busy)return;
+    if(busy){if(g&&g.finishFrame){ctx.clearRect(0,0,W,H);g.finishFrame()}return;}
     ctx.clearRect(0,0,W,H);
     if(g&&g.tick&&mounted&&!busy)g.tick(PREF.calm?dt*.78:dt);
   }
@@ -4849,33 +4894,59 @@ var RUSH=(function(){
     }};
   }
   // ドラッグ系 (canvas)
+  function roadGame(){
+    let x,drag=false,offset=0,wonAt=null;
+    const scale=()=>Math.min(1.22,W/508,H/255);
+    function paint(){
+      if(x==null)x=W*.21;
+      PlayMotion.car(ctx,W,H,x,drag,wonAt===null?null:clock.now()-wonAt,PlayMotion.still());
+    }
+    function move(x0){
+      if(!drag)return;
+      x=clamp(x0-offset,W*.17,W*.79);
+      if(x+41*scale()>=W*.79){
+        drag=false;wonAt=clock.now();win();
+      }
+    }
+    return {instr:'くるまを ゴールまで はしらせて！',tick:paint,finishFrame:paint,
+      reflow(sx){drag=false;if(x!=null)x*=sx},
+      onDown(px,py){
+        if(x==null)x=W*.21;
+        if(Math.abs(px-x)<=Math.max(65,76*scale())&&Math.abs(py-H*.56+9*scale())<64){
+          drag=true;offset=px-x;RushStudio.cue('pick')
+        }
+      },onMove:move,onUp(px){move(px);drag=false},onCancel(){drag=false}};
+  }
   function dragGame(instr,itemKey,targetKey){
+    const animal=PlayMotion.animals(ctx);let arrived=false,distance=0;
     var it={x:0,y:0},tg={x:0,y:0},drag=false,init=false;
     return {instr:instr,
       reflow(){drag=false;init=false;},onCancel:function(){drag=false;init=false;},
       tick:function(){
         if(!init){it={x:W*.21,y:H*.56};tg={x:W*.79,y:H*(itemKey==='butterfly'?.36:.56)};init=true;}
-        if(itemKey==='car'){
-          ctx.fillStyle='#506273';ctx.fillRect(W*.12,tg.y+23,W*.76,32);
-          ctx.fillStyle='#fff9bc';for(let p=W*.14;p<W*.86;p+=36)ctx.fillRect(p,tg.y+37,22,5);
-        }
-        if(!drag){
+        if(!drag&&!arrived){
           ctx.save();ctx.strokeStyle='#456c82';ctx.setLineDash([4,11]);ctx.lineCap='round';ctx.lineWidth=4;
           ctx.beginPath();ctx.moveTo(it.x,it.y);ctx.lineTo(tg.x,tg.y);ctx.stroke();ctx.restore();
         }
         drawStamp(targetKey,tg.x,tg.y,targetKey==='house'?164:126,0);
         if(targetKey==='house')drawStamp('hen',tg.x-62,tg.y+28,90,0);
-        drawStamp(itemKey,it.x,it.y,drag?104:94,itemKey==='butterfly'&&drag?Math.sin(clock.now()/66)*.25:drag?-.08:0);
+        if(itemKey==='butterfly')animal.wings(it.x,it.y,clock.now(),0,drag?1.25:1.14,drag?-.12:0);
+        else if(itemKey==='chick'){
+          const step=drag&&!animal.quiet?distance/12:0;
+          animal.chick(it.x,it.y-4*Math.abs(Math.sin(step)),step,arrived,1.03);
+        }else drawStamp(itemKey,it.x,it.y,drag?104:94,drag?-.08:0);
       },
       onDown:function(x,y){if(Math.abs(x-it.x)<62&&Math.abs(y-it.y)<62){drag=true;RushStudio.cue('pick');}},
-      onMove:function(x,y){if(drag){it.x=x; it.y=y;}},
+      onMove:function(x,y){if(drag){distance+=Math.hypot(x-it.x,y-it.y);it.x=x;it.y=y;}},
       onUp:function(){
         if(!drag)return;
         drag=false;
         var dx=it.x-tg.x,dy=it.y-tg.y;
-        if(dx*dx+dy*dy<70*70){it.x=tg.x; it.y=tg.y-25;this.tick(0);
-          if(itemKey==='car'){ctx.fillStyle='#ff714f';ctx.fillRect(tg.x-65,tg.y+18,130,7)}
-          if(itemKey==='butterfly'){drawStamp('flower',tg.x,tg.y+24,158,0);drawStamp('butterfly',tg.x,tg.y-53,86,-.2)}
+        if(dx*dx+dy*dy<70*70){
+          arrived=true;it.x=tg.x;it.y=tg.y-25;
+          if(itemKey==='butterfly')it.y=tg.y-53;
+          if(itemKey==='chick'){it.x=tg.x+18;it.y=tg.y+31}
+          ctx.clearRect(0,0,W,H);this.tick(0);
           win();}else{it.x=W*.21;it.y=H*.56;}
       }};
   }
@@ -5065,22 +5136,22 @@ var RUSH=(function(){
   {lvl:1,make:function(){var n=ri(3,4);
      var items=[]; for(var i=0;i<n;i++)items.push({label:stampHtml('balloon'),good:true});
      return tapAll('ふうせんを ぜんぶ わって!',items,n);}},
-   {lvl:1,make:function(){var holes=[],mi=0,ph=0,init=false;
+   {lvl:1,make:function(){var holes=[],mi=0,ph=0,init=false;const animal=PlayMotion.animals(ctx);
      return {instr:'もぐらを タップ！',reflow(){init=false;},
        tick:function(dt){
          if(!init){holes=[{x:W*0.25,y:H*0.65},{x:W*0.5,y:H*0.65},{x:W*0.75,y:H*0.65}]; init=true;}
          ph+=dt;
          if(ph>2){ph=0; mi=ri(0,2);}
          var up=Math.max(0,Math.sin(ph/2*Math.PI*2))*54;
-        for(var i2=0;i2<3;i2++){
-          if(i2===mi&&up>8)drawStamp('mole',holes[i2].x,holes[i2].y-up+12,96,0);
-          drawStamp('hole',holes[i2].x,holes[i2].y+27,122+(i2===mi&&ph<.3?14:0),0);
-         }
+         for(var i2=0;i2<3;i2++)animal.mole(holes[i2].x,holes[i2].y,i2===mi?up:0,clock.now());
+       },
+       finishFrame(){
+         for(let i=0;i<3;i++)animal.mole(holes[i].x,holes[i].y,i===mi?54:0,clock.now(),i===mi);
        },
        onDown:function(x,y){
          var up=Math.max(0,Math.sin(ph/2*Math.PI*2))*54;
          var h2=holes[mi];
-         if(h2&&up>8){var dx=x-h2.x,dy=y-(h2.y-up+12); if(dx*dx+dy*dy<58*58){win(); return;}}
+         if(h2&&up>8){var dx=x-h2.x,dy=y-(h2.y+Math.min(8,62-1.78*up)); if(dx*dx+dy*dy<58*58){win(); return;}}
          RushStudio.cue('try');
        }};}},
    {lvl:1,make:function(){var bx=0,ap={x:0,y:-40},init=false;
@@ -5102,7 +5173,7 @@ var RUSH=(function(){
        onMove:function(x){bx=clamp(x,40,W-40);}};}},
    {lvl:1,make:bookGame},
    {lvl:1,make:function(){return trashArtGame();}},
-   {lvl:1,make:function(){var f={x:100,y:100,vx:150,vy:120},init=false,t2=0,trail=null;
+   {lvl:1,make:function(){var f={x:100,y:100,vx:150,vy:120},init=false,t2=0,trail=null;const animal=PlayMotion.animals(ctx);
      return {instr:'ハエを つかまえて!',
        tick:function(dt){
          if(!init){f.x=W/2; f.y=H/2; init=true;}
@@ -5113,35 +5184,55 @@ var RUSH=(function(){
          if(f.x<40||f.x>W-40)f.vx*=-1;
          if(f.y<40||f.y>H-40)f.vy*=-1;
          f.x=clamp(f.x,40,W-40); f.y=clamp(f.y,40,H-40);
-        drawStamp('fly',f.x,f.y,82,Math.atan2(f.vy,f.vx)*.1);
+        animal.wings(f.x,f.y,clock.now(),-1,1.15,Math.atan2(f.vx,Math.abs(f.vy)+1)*.32);
        },
-       onDown:function(x,y){var dx=x-f.x,dy=y-f.y; if(dx*dx+dy*dy<56*56)win(); else {trail={x,y,t:clock.now()};RushStudio.cue('try')}}};}},
+       onDown:function(x,y){var dx=x-f.x,dy=y-f.y; if(dx*dx+dy*dy<56*56){animal.shine(f.x+25,f.y-16,18);win();} else {trail={x,y,t:clock.now()};RushStudio.cue('try')}}};}},
    {lvl:1,make:bookGame},
-   {lvl:1,make:function(){return dragGame('くるまを ゴールまで はしらせて!','car','flag');}},
+   {lvl:1,make:roadGame},
    {lvl:1,make:function(){return dragGame('ボールを かごに はこぼう!','ball','basket');}},
-   {lvl:1,make:function(){var bs=[],net={x:0,y:0},init=false;
+   {lvl:1,make:function(){
+     const bugs=[],caught=[],net={x:0,y:0},art=PlayMotion.animals(ctx);
+     let init=false;
+     function paint(){
+       const now=clock.now();
+       for(const b of bugs)art.wings(b.x,b.y,now,b.id,1.07,b.vx*.0017);
+       const pending=caught.some(b=>now-b.start<260);
+       art.net(net.x,net.y,pending);
+       caught.forEach((b,i)=>{
+         const f=art.quiet?1:clamp((now-b.start)/580,0,1);
+         const u=clamp((f-.38)/.62,0,1),drop=clamp(f/.38,0,1);
+         const x=b.x+(b.scoopX-b.x)*drop,y=b.y+(b.scoopY-b.y)*drop;
+         art.wings(x+(50+67*i-x)*u,y+(48-y)*u-40*Math.sin(u*Math.PI),now,b.id,.91-.16*u);
+         if(f<1)art.shine(b.scoopX+22,b.scoopY-38,14*(1-f))
+       });
+     }
      return {instr:'あみで ちょうちょを ３びき つかまえよう！',
-       reflow(sx,sy){for(const it of [...bs,net]){it.x*=sx;it.y*=sy;}},
-       tick:function(dt){
-        if(!init){RushStudio.progress(0,3);for(var i=0;i<3;i++)bs.push({x:ri(60,W-60),y:ri(60,H-60),vx:ri(-120,120),vy:ri(-90,90)});net={x:W*.5,y:H*.78};init=true;}
-        bs.forEach(function(b){
-           b.x+=b.vx*dt; b.y+=b.vy*dt;
-           if(b.x<40||b.x>W-40)b.vx*=-1;
-           if(b.y<40||b.y>H-40)b.vy*=-1;
-           b.x=clamp(b.x,40,W-40); b.y=clamp(b.y,40,H-40);
-          drawStamp('butterfly',b.x,b.y,76,Math.sin((b.x+b.y)/70)*.12);
-        });
-        for(let i=0;i<3-bs.length;i++)drawStamp('butterfly',48+i*60,44,58,0);
-        drawStamp('net',net.x,net.y,132,-.2);
-       },
-       onDown:function(x,y){
-        net.x=x;net.y=Math.max(36,y-30);
-        for(var i=0;i<bs.length;i++){
-           var dx=net.x-bs[i].x,dy=net.y-bs[i].y;
-           if(dx*dx+dy*dy<55*55){bs.splice(i,1);RushStudio.progress(3-bs.length,3);if(!bs.length)win();else RushStudio.cue('pick',3-bs.length); return;}
-        }
-       },
-       onMove:function(x,y){this.onDown(x,y);}};}},
+       reflow(sx,sy){for(const it of [...bugs,net,...caught]){it.x*=sx;it.y*=sy}for(const b of caught){b.scoopX*=sx;b.scoopY*=sy}},
+       tick(dt){
+         if(!init){
+           RushStudio.progress(0,3);
+           for(let i=0;i<3;i++)bugs.push({id:i,x:W*(.2+i*.3),y:H*(.35+i%2*.18),vx:ri(49,95)*(i===1?-1:1),vy:ri(-58,58)});
+           net.x=W*.5;net.y=H*.72;init=true;
+         }
+         for(const b of bugs){
+           b.x+=b.vx*dt;b.y+=(b.vy+(art.quiet?0:24*Math.sin(clock.now()*.002+b.id)))*dt;
+           if(b.x<44||b.x>W-44)b.vx*=-1;
+           if(b.y<46||b.y>H-40)b.vy*=-1;
+           b.x=clamp(b.x,44,W-44);b.y=clamp(b.y,46,H-40);
+         }
+         paint()
+       },finishFrame:paint,
+       onDown(x,y){
+         net.x=x;net.y=Math.max(33,y-18);
+         const i=bugs.findIndex(b=>(net.x-b.x)**2+(net.y-b.y)**2<55*55);
+         if(i<0)return;
+         const b=bugs.splice(i,1)[0];
+         caught.push({...b,scoopX:net.x-10,scoopY:net.y+39,start:clock.now()});
+         RushStudio.progress(caught.length,3);
+         if(!bugs.length)win();else RushStudio.cue('pick',caught.length)
+       },onMove(x,y){this.onDown(x,y)}
+     };
+   }},
    {lvl:1,make:function(){var n=4;
      var items=[]; for(var i=0;i<n;i++)items.push({label:stampHtml('star'),good:true});
      return tapAll('ほしを ぜんぶ あつめて!',items,n);}},
@@ -5889,9 +5980,22 @@ function onResize(){
   else if(cur==='rush')RUSH.resize();
 }
 syncAppViewport();
-window.addEventListener('resize',function(){syncAppViewport();setTimeout(onResize,60);});
-if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){syncAppViewport();setTimeout(onResize,60);});
-window.addEventListener('orientationchange',function(){syncAppViewport();setTimeout(onResize,300);});
+let resizeWork=0,viewportWidth=innerWidth+'px',viewportHeight=innerHeight+'px',viewportScale=devicePixelRatio;
+function queueViewport(){
+  syncAppViewport();
+  clearTimeout(resizeWork);
+  resizeWork=setTimeout(()=>{
+    const w=document.documentElement.style.getPropertyValue('--app-width');
+    const h=document.documentElement.style.getPropertyValue('--app-height');
+    if(w===viewportWidth&&h===viewportHeight&&devicePixelRatio===viewportScale)return;
+    viewportWidth=w;viewportHeight=h;viewportScale=devicePixelRatio;
+    onResize();
+  },90);
+}
+window.addEventListener('resize',queueViewport);
+window.visualViewport?.addEventListener('resize',queueViewport);
+window.addEventListener('orientationchange',()=>setTimeout(queueViewport,300));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)RushStudio.stop()});
 
 // オフライン対応 (HTTPSで開いたときだけ Service Worker を登録)
 if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:'){

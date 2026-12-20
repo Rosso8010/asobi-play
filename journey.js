@@ -429,49 +429,28 @@
   function discovery(host,id,replay=false){
     stopDiscovery();
     const scene=document.createElement('div'),kind=TravelWorld.worlds[id%20][7];
-    const calm=reduced(),custom=avatar||accessories().color;
+    const calm=reduced(),outfit=accessories();
     scene.className='discovery '+kind+(calm?' still':'')+(replay?' encore':'');
     scene.setAttribute('aria-hidden','true');
-    scene.innerHTML=landscape(id)+(calm?'':'<video muted playsinline preload="auto" poster="./chest-v1.webp" src="./gift-v1.mp4"></video>')+
-      '<span class="actor'+(custom?'':' plush')+'">'+(custom?portrait():'')+'</span>'+
-      '<span class="find-prize">'+TravelWorld.medal(id)+'</span>'+Array.from({length:9},(_,i)=>'<i style="--turn:'+i*40+'deg;--lag:'+(i%3)*.08+'s"></i>').join('');
+    scene.innerHTML=landscape(id)+'<canvas class="treasure-stage"></canvas>'+
+      (avatar?'<span class="actor">'+portrait()+'</span>':'')+
+      '<span class="find-prize">'+TravelWorld.medal(id)+'</span>';
     if(replay)host.querySelector(".album-window").after(scene);else host.appendChild(scene);
-    const actor=scene.querySelector('.actor'),movie=scene.querySelector('video');
-    let closed=false,shown=false,timeout,dismiss;
+    let shown=false,dismiss;
     function reveal(){
-      if(closed||shown||!scene.isConnected)return;
-      shown=true;
-      scene.classList.add('revealed');
-      if(custom)TravelArt.react(actor,'joy');
-      if(screen.classList.contains('active')&&(replay?host.closest('dialog[open]'):!screen.querySelector('dialog[open]')))treasureSound(id,accessories().notes,!replay&&PREF.speech ? .25 :1);
+      if(shown)return;
+      shown=true;scene.classList.add('revealed');
+      if(screen.classList.contains('active')&&(replay?host.closest('dialog[open]'):!screen.querySelector('dialog[open]')))treasureSound(id,outfit.notes,!replay&&PREF.speech ? .25 :1);
     }
-    function finish(){
-      if(closed)return;
-      clearTimeout(timeout);reveal();scene.classList.add('landed');
-      movie?.pause();
-    }
+    const cancel=PlayMotion.chest(scene,outfit.color,reveal,calm);
     function close(){
-      if(closed)return;
-      closed=true;clearTimeout(timeout);clearTimeout(dismiss);
-      if(movie){movie.pause();movie.removeAttribute('src');movie.load();}
-      scene.remove();stopDiscovery=()=>{};
+      cancel();clearTimeout(dismiss);scene.remove();stopDiscovery=()=>{};
     }
     stopDiscovery=close;
     if(!replay){
       scene.addEventListener('click',close,{once:true});
       dismiss=setTimeout(close,calm?3250:4750);
     }
-    if(!movie){finish();return;}
-    // Playback never gates a reward. A stalled decoder also gets the final picture.
-    movie.muted=true;
-    movie.ontimeupdate=()=>{
-      if(!scene.isConnected){close();return;}
-      if(movie.currentTime>=.79)reveal();
-      if(movie.currentTime>=2.55)finish();
-    };
-    movie.onended=movie.onerror=finish;
-    timeout=setTimeout(finish,3250);
-    movie.play().catch(finish);
   }
   const stamps=chapter=>state.trip.slice(chapter*10,chapter*10+10).filter(Boolean).length;
   function album(selected){
@@ -550,7 +529,9 @@
     }
     render(0);dlg.showModal();
   }
+  let trailOwl;
   function stop(){
+    trailOwl?.rest();trailOwl=null;
     stopDiscovery();
     cancelAnimationFrame(travelFrame);resizeTrip?.disconnect();resizeTrip=null;
     if(window.CONF?.clear)CONF.clear();
@@ -663,7 +644,8 @@
       let split=v<0;
       const seq=Array.from({length:size},()=>pool[r(pool.length)]);let n=0;
       box.classList.add('trail-ear');
-      box.innerHTML='<h2></h2><div class="echo-road"><i class="plush music"></i><div class="echo-slots"></div></div><div class="pitch-tools">'+make('listen','♪ きく','class="travel-go"')+make('part','１おんずつ')+make('tips','★ きくコツ','class="trail-coach"')+make('aid','おてほん')+'</div>'+Atelier.keyboard(pool,false,'data-tone');
+      box.innerHTML='<h2></h2><div class="echo-road"><canvas class="echo-owl" aria-hidden="true"></canvas><div class="echo-slots"></div></div><div class="pitch-tools">'+make('listen','♪ きく','class="travel-go"')+make('part','１おんずつ')+make('tips','★ きくコツ','class="trail-coach"')+make('aid','おてほん')+'</div>'+Atelier.keyboard(pool,false,'data-tone');
+      const owl=PlayMotion.owl(box.querySelector('.echo-owl'));
       const buttons=[...box.querySelectorAll('[data-tone]')];
       const key=k=>buttons.find(b=>+b.dataset.tone===k);
       const label=k=>key(k).dataset.syllable;
@@ -685,7 +667,7 @@
       const part=find('[data-j=part]'),listen=find('[data-j=listen]');
       function slots(mood=1){
         box.querySelector('h2').textContent=split||copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう';
-        box.querySelector('.plush').style.backgroundPosition=mood*50+'% 50%';
+        if(mood===1)owl.wait();
         box.querySelector('.echo-slots').innerHTML=seq.map((k,j)=>'<b class="'+(j<n?'ok':j===n?'now':'')+'">'+(j<n?'✓ '+label(k):j+1)+'</b>').join('');
         part.textContent=split?'まとめて':'１おんずつ';
         part.setAttribute('aria-pressed',String(split));
@@ -713,8 +695,10 @@
           const c=ac();await c.resume();if(token!==serial)return;
           if(c.state!=='running')return reveal();
           sound=c.createGain();sound.connect(c.destination);
+          const startAt=c.currentTime+.05;
+          trailOwl=owl;owl.sing(c,startAt,.63,notes.length);
           notes.forEach((k,j)=>{
-            Atelier.instrument(c,sound,k,'keys',c.currentTime+.05+.63*j);
+            Atelier.instrument(c,sound,k,'keys',startAt+.63*j);
             if(split||copy||miss!=null){
               setTimeout(()=>{if(token===serial)key(k).classList.add('sung')},50+j*630);
               if(notes.length>1)setTimeout(()=>{if(token===serial)key(k).classList.remove('sung')},565+j*630);

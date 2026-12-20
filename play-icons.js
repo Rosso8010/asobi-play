@@ -79,13 +79,14 @@
     piano:g(88,76,-6,rect(-58,-29,116,62,10,lilac)+Array.from({length:7},(_,i)=>rect(-51+i*15,-21,13,46,3,white,'none')).join('')+[1,2,4,5,6].map(i=>rect(-56+i*15,-21,9,26,2,ink,'none')).join(''))+note(74,32,.88,pink,9)+note(114,28,.6,blue,15),
     sampler:g(90,61,8,rect(-46,-48,92,96,14,ink)+Array.from({length:9},(_,i)=>rect(-37+i%3*26,-37+(i/3|0)*26,22,22,6,[coral,sun,jade,blue,lilac,pink,jade,pink,sun][i],'none')).join('')+line('M-32-32h5m21 26h5m21 27h5','#fffa',3)),
     quest:g(88,54,-9,rect(-15,22,30,27,7,ink)+line('M-11 35H11',white,3)+path('M-15 26C-16 8-37 11-37-14A37 37 0 0 1 37-14C37 10 17 8 15 26Z',sun,white)+face(0,-9,1.15)+line('M-25-23Q-20-33-10-35','#fff8c2',6))+line('M29 19l10 10m107-10l-9 10M26 57l13-2m101-1l13 5','#f79923',6),
+    bakery:g(95,60,-4,rect(-40,-42,77,74,11,jade)+rect(-29,-33,54,22,5,'#e7fff4','none')+text(-1,-17,'¥ 120',ink,16)+rect(-50,19,100,27,8,'#148977')+line('M-15 31H15',white,5)+[-23,-1,21].map(x=>ball(x,5,6,sun)).join(''))+g(49,72,-24,rect(-28,-22,56,46,17,'#ffad4c')+line('M-12-17v10M0-17v10M12-17v10','#fff6c9',5)+face(0,3,.82))+ball(136,88,18,sun,white)+text(136,95,'¥','#784719',20),
     shop:rect(50,59,80,49,12,coral)+ball(90,44,38,'#cbfbfc',white)+toyBall(71,47,12,jade)+toyBall(92,60,14,sun)+toyBall(110,46,11,lilac)+toyBall(90,33,13,pink)+rect(57,10,66,13,6,coral)+ball(90,89,14,white)+line('M82 93l16-8',ink,6),
     collection:rect(36,91,108,14,4,blue)+[49,76,103,130].map(x=>rect(x-8,48,16,44,4,'#ffe4a8')).join('')+path('M28 49L90 12 152 49Z',lilac,white)+star(90,33,.5),
   };
   window.addEventListener('DOMContentLoaded',()=>{
     const tiles=Array.from(document.querySelectorAll('.home-grid .home-card'));
-    const order=['journey','spark','mix','oekaki','ear','piano','uta','sampler','kazu','keisan','calc','koro','quest','shop','abc','hiragana','katakana','kanji','collection'];
-    const colors=['#9fe6ed','#b5efce','#ffdab3','#ffd6de','#cfcbff','#d3ddff','#ffe0ef','#c6f1e6','#ffebac','#c9f0e6','#cce5ff','#ffd7c3','#ffe69d','#ffdbeb','#c7e7ff','#ffdcde','#e4defc','#c6f0e7','#ebdbff'];
+    const order=['journey','spark','mix','oekaki','ear','piano','uta','sampler','kazu','keisan','calc','bakery','koro','quest','shop','abc','hiragana','katakana','kanji','collection'];
+    const colors=['#9fe6ed','#b5efce','#ffdab3','#ffd6de','#cfcbff','#d3ddff','#ffe0ef','#c6f1e6','#ffebac','#c9f0e6','#cce5ff','#ffe4aa','#ffd7c3','#ffe69d','#ffdbeb','#c7e7ff','#ffdcde','#e4defc','#c6f0e7','#ebdbff'];
     order.forEach((id,i)=>{
       const tile=tiles.find(t=>t.dataset.go===id),art=tile.querySelector('.big');
       tile.style.setProperty('--paper',colors[i]);

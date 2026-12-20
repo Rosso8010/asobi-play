@@ -280,27 +280,13 @@ body .screen .topbar button.pace-button{background:#effbf6!important;border-colo
 .album-window .mystery:after{content:"？";position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(42px,8vh,87px);color:#685279}
 .trip-map>.discovery{position:absolute;z-index:5;width:min(93%,60vh,615px);left:50%;top:53%;transform:translate(-50%,-50%)}
 #scr-journey .trip-map .souvenir,#scr-journey .trip-prize{z-index:6}
-.panorama,.discovery video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;overflow:hidden;pointer-events:none}
-.discovery video{transition:opacity .55s}
-.discovery.landed video{opacity:0}
-.discovery .actor,.find-prize{position:absolute;display:block;opacity:0;width:28%;bottom:4%;left:6%;transform-origin:50% 92%;filter:drop-shadow(0 4px 5px #1c2f5b59);transition:left .6s,bottom .6s,width .6s}
-.discovery .actor{aspect-ratio:1}
-.actor.plush{mask-image:radial-gradient(ellipse,#000 60%,transparent 73%);background:url("./pals-v1.webp") 100% 100% / 200% 200%}
-.discovery .actor>svg,.discovery .actor img,.find-prize>svg{display:block;width:100%;height:100%;object-fit:contain}
-.discovery .find-prize{left:36%;bottom:45%;filter:drop-shadow(0 0 8px #fff9b6) drop-shadow(0 3px 4px #5d352283)}
-.discovery.revealed .actor,.discovery.revealed .find-prize{opacity:1}
-.discovery.revealed .actor{animation:gift-leap .9s both}
-.discovery.revealed .find-prize{animation:gift-rise .72s both}
-.discovery.landed .find-prize{left:46%;width:40%;bottom:12%}
-.discovery.landed .actor{left:12%;bottom:11%;width:33%}
-.discovery.revealed i{position:absolute;top:32%;left:48%;width:4%;aspect-ratio:1;background:#fffac4;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:dust 1s calc(.2s + var(--lag)) both}
+.panorama,.treasure-stage{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.discovery .actor,.discovery .find-prize{position:absolute;display:block;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 5px #1c2f5b59)}
+.discovery .actor{width:28%;height:auto;aspect-ratio:1}
+.discovery .actor img,.discovery .find-prize>svg{display:block;width:100%;height:auto;object-fit:contain}
+.discovery .find-prize{opacity:0;filter:drop-shadow(0 0 8px #fff9b6) drop-shadow(0 3px 4px #5d352283)}
 .playing>.album-window{display:none}
 .trip-album footer{flex-wrap:wrap}
-@keyframes gift-leap{0%{opacity:0;transform:translateY(50%)}50%{transform:translateY(-19%) rotate(9deg)}75%{transform:rotate(-6deg)}}
-@keyframes gift-rise{0%{opacity:0;transform:translateY(75%) scale(.15)}66%{transform:translateY(-5%) scale(1.06) rotate(8deg)}}
-@keyframes dust{0%{opacity:0;transform:rotate(var(--turn)) translateY(-165%) scale(.2)}38%{opacity:1}100%{opacity:0;transform:rotate(var(--turn)) translateY(-575%) scale(1.3)}}
-.discovery.still,.discovery.still *{animation:none!important;transition:none!important}.discovery.still i{display:none}
-@media(prefers-reduced-motion:reduce){.discovery,.discovery *{animation:none!important;transition:none!important}.discovery i{display:none}}
 
 .hero-picker button.open-dresser{width:100%;margin:12px auto 2px;background:#147467;border-color:#147467;color:white}
 .dialog.keepsakes,.hero-picker.keepsakes{background:linear-gradient(#e3f6ff,#fff9e9);padding-bottom:0}
@@ -338,3 +324,5 @@ dialog.hero-picker.kana-host{max-height:min(92vh,calc(var(--app-height,100vh) - 
  .hero-picker.kana-host .star-form{top:-12px}
  .hero-picker.kana-host .star-form button{padding-inline:10px}
 }
+
+.echo-road .echo-owl{width:clamp(58px,10vh,96px);height:auto;aspect-ratio:1;flex:none}

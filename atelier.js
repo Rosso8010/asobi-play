@@ -451,6 +451,7 @@
   }
   // Listening garden. Pitch names describe C4..B4; all timbres share A4 = 440 Hz.
   let listened=0,stepIndex=0,round=0,clean=0,plan=[],q,answer=[],wrong=false,help=false,done=false,heard=false;
+  let owlActor;
   let mode='quiz',marks=[],retry=[],lastErrors=[],review=false,voiceBus=null,epoch=0,timers=[];
   const step=()=>steps[stepIndex],earFind=s=>get(earRoot,s);
   const text=t=>{const m=earFind('.ear-msg');if(m)m.textContent=t;};
@@ -458,7 +459,7 @@
     RushStudio.stop();epoch++;
     timers.forEach(clearTimeout);timers=[];
     if(voiceBus){try{voiceBus.disconnect();}catch(_){}voiceBus=null;}
-    earRoot.classList.remove('singing');
+    earRoot.classList.remove('singing');owlActor?.rest();
     const cue=earFind('[data-act=strategy]');if(cue)cue.disabled=false;
     earRoot.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
   }
@@ -490,6 +491,7 @@
       const bus=ctx.createGain();bus.connect(ctx.destination);voiceBus=bus;
       const t=ctx.currentTime+.04,beat=mode==='practice'?.67:[.87,.67,.49][PlayLevel.value('ear')+1];
       earRoot.classList.add('singing');
+      owlActor?.sing(ctx,t,beat,seq.length);
       seq.forEach((n,i)=>{
         instrument(ctx,bus,n+shift,voice,t+i*beat);
         if(reveal){
@@ -515,7 +517,7 @@
     return header('おとあて',(mode==='practice'?'':PlayLevel.button('ear'))+action('levels','コース')+action('practice',mode==='practice'?'もんだいへ':'おとを ならす'));
   }
   function menu(){
-    stop();mode='menu';
+    stop();owlActor=null;mode='menu';
     const records=stats().records;
     const achievement=r=>{
       if(!r)return '';
@@ -591,7 +593,7 @@
       <h2>${practice?'おとを ならそう':s.title}</h2></div>
       <div class="ear-progress">${practice?'':Array.from({length:5},(_,i)=>`<i class="${marks[i]|| (i===round?'now':'')}">★</i>`).join('')+' '+(round+1)+'/5'}</div></div>
       <div class="sky">
-        <div class="bird" aria-hidden="true"></div>
+        <canvas class="bird" aria-hidden="true"></canvas>
         <div class="song"><h3>${practice?'すきな おとを おしてね':s.kind==='copy'&&PlayLevel.value('ear')>0?'ひかりなしで おとを さがそう':s.tip}</h3>
           <div class="beats"></div>
           ${practice?action('scale','▶ ぜんぶ きく','listen'):action('listen','▶ おとを きく','listen')}
@@ -600,6 +602,7 @@
       <div class="ear-msg" role="status"></div>
       <div class="keyboard">${keyboard(practice?all:s.keys,compare)}</div>
       <div class="ear-tools"></div></div>`;
+    owlActor=PlayMotion.owl(earFind('.bird'));
     if(practice){text('１つずつ きいて おぼえよう');earFind('.ear-tools').innerHTML=action('practice','もんだいへ →','primary');return;}
     keysDisabled(!heard||done);
     updateEar();
@@ -620,6 +623,7 @@
     if(pace<0&&!done&&step().kind!=='copy'){help=true;reveal=true;}
     sing(q.seq,{reveal:(reveal||step().kind==='copy'&&pace<=0||done)&&step().kind!=='compare',shift:q.shift,voice:q.voice,complete(){
       heard=true;keysDisabled(done);updateEar();
+      if(!done)owlActor?.wait();
       if(!done)text(step().kind==='compare'?(reveal?'はじめは '+notes[q.seq[0]]+'、つぎは '+notes[q.seq[1]]:'２つめの おとは？'):
         (answer.length?(answer.length+1)+'つめから おそう！':step().length>1?'きこえた じゅんに おそう':'おなじ おとを おそう'));
     }});
@@ -629,6 +633,7 @@
     lastErrors.push(step().kind==='compare'?q.seq.at(-1):q.answers[answer.length]??q.seq[0]);
   }
   function cheerEar(){
+    owlActor?.cheer();
     if(wrong||help)Coach.speak(Coach.praise({retry:wrong,help}));
     else ModeCoach.praise(q.answers.length>1?'yayEcho':'yayEar');
   }
@@ -660,13 +665,14 @@
     const breakdown=[[clean,'ひとりで １かいめに'],[5-clean-listened,'ききなおし・ヒントで できた'],[listened,'こたえを きいた']]
       .filter(([n])=>n).map(([n,label])=>label+' '+n+'もん').join('　・　');
     earRoot.innerHTML=header('おとあて',action('levels','コース'))+`<div class="art-play ear-end">
-      <div class="bird" aria-hidden="true"></div>
+      <canvas class="bird" aria-hidden="true"></canvas>
       <h2>５もん おしまい！</h2>
       <strong>${listened===5?'５もん きいたね！':(5-listened)+'もん できた！'}</strong>
       <p>${breakdown}</p>
       <p>${misses.length?'もういちど きいてみよう　'+misses.map(n=>notes[n]).join('・'):'ぜんぶ できたね！'}</p>
       <div class="ear-tools">${action('again','もう１かい')+action('home','おしまい')+(misses.length?action('one','１おんだけ')+action('review','ふくしゅう',pass?'':'primary'):'')+(pass?action('advance','つぎの コース →','primary'):'')}</div>
       ${Number(record().best)?'<p>ヒントなしで １かいめに できた ベスト '+Number(record().best)+' / 5</p>':''}</div>`;
+    owlActor=PlayMotion.owl(earFind('.bird'));owlActor?.cheer();
   }
   earRoot.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;

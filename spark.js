@@ -33,7 +33,8 @@
    return {secret,seq:'',log:[],demo:n===0,raised:n===0?2:0,won:false,paths:new Set(),x:0,y:1,
      msg:['ふたつ いっしょに おしたら、はしが でたよ。',PlayLevel.value('spark')<0?'花を ひとつずつ おせるよ。':'ゆびを ２ほん つかってみよう。',PlayLevel.value('spark')>0?'３つの いろを １かいずつ つかおう。':'ふたつ えらんで「ためす」を おそう。','↑ と ↓ は １こずつ、→ は ３こ つかえるよ。'][n]};
  }
- function stop(){RushStudio.stop();document.querySelector('.spark-film[open]')?.close();clearHeld();clearTimeout(job);paused=false;}
+ let cancelBridge=()=>{};
+ function stop(){cancelBridge();RushStudio.stop();document.querySelector('.spark-film[open]')?.close();clearHeld();clearTimeout(job);paused=false;}
  function record(seq,result){
    const s=sessions[level];
    s.log=s.log.filter(r=>r.seq!==seq);
@@ -48,7 +49,7 @@
    const flag='<span class="spark-flag" aria-hidden="true"></span>';
    const scenery=route?flag:night?
      '<div class="lamp"><div class="flame"></div></div>':
-     '<div class="timber" data-size="'+s.raised+'"></div>'+flag;
+     '<canvas class="timber" aria-hidden="true" data-size="'+s.raised+'"></canvas>'+flag;
    const glints=Array.from({length:16},(_,i)=>'<i style="--x:'+(i*41%97)+'%;--y:'+(12+i*29%78)+'%;--t:'+(-i*.23)+'s"></i>').join('');
    return '<div class="spark-scene scene-'+level+' '+(s.demo?'demo':s.won?'won':s.lit?'lit-once':'')+'">'+scenery+
      '<div class="spark-player">'+TravelArt.star+'</div><div class="glints">'+glints+'</div>'+controls+
@@ -59,7 +60,8 @@
    player.style.left=(level===3?16.3+x*22.45:level===1?8:x?83:15)+'%';
    player.style.top=(level===3?13+y*31:level===1?27:46)+'%';
  }
- function render(){
+ function render(crossing=false,keep=false){
+   cancelBridge();
    const s=sessions[level],route=level===3,solo=level<2;
    clearHeld();
    const options=solo?'':(route?'udr':'abc').split('').map(k=>{
@@ -70,7 +72,7 @@
    const seq=solo?'':'<div class="spark-slots">'+Array.from({length:route?5:PlayLevel.value('spark')>0?3:2},(_,i)=>button('slot',s.seq[i]?label(s.seq[i]):i+1,'data-index="'+i+'" aria-label="'+(i+1)+'ばん '+(s.seq[i]?names[s.seq[i]]+' を はずす':'から')+'" '+(s.seq[i]?'':'disabled'))).join('')+button('undo','↶','aria-label="ひとつ もどす"')+'</div>';
    const log=level===0?['a','b','ab'].map(k=>{
       const item=s.log.find(r=>r.seq===k);
-      return '<span class="lab-photo">'+brief(k)+' '+(!item?'？':'<i class="'+(item.result==='わたれた'?'with-bridge':'')+'"></i>'+item.result)+'</span>';
+      return '<span class="lab-photo">'+brief(k)+' '+(!item?'？':'<i class="'+(item.result==='はしが でた'?'with-bridge':'')+'"></i>'+item.result)+'</span>';
    }).join(''):route&&s.paths.size?[...s.paths].map(keys=>'<span>✓ '+brief(keys)+'</span>').join(''):s.log.map(row=>'<span>'+brief(row.seq)+'　'+row.result+'</span>').join('');
    const tabs=titles.map((t,i)=>button('level',(i+1)+'　'+t,'data-index="'+i+'" aria-pressed="'+(i===level)+'"')).join('');
    ui.classList.toggle('quiet',calm());
@@ -86,17 +88,69 @@
      (solo?button('assist',latch?'１本ゆび ✓':'１本ゆび','aria-pressed="'+latch+'"'):'')+
      ((s.won||level===0&&s.discovered)&&level<3?button('next','つぎの めんへ','class="spark-run"'):'')+'</footer></div>';
    find('[data-pace]').disabled=paused;
+   if(!route&&!s.demo&&level!==1&&s.won&&!crossing)s.x=1;
    Journey.showNames();move(s.x,s.y);
-   TravelArt.react(find('.spark-player'),s.won?'joy':s.demo||s.lit||s.raised===1?'idea':s.log.length||s.seq?'think':'watch');
+   const player=find('.spark-player');
+   TravelArt.react(player,crossing?'watch':s.won?'joy':s.demo||s.lit||s.raised===1?'idea':s.log.length||s.seq?'think':'watch');
+   if(!route&&level!==1&&s.raised){
+     const canvas=find('.timber'),msg=find('.spark-message');
+     if(crossing){
+       msg.classList.remove('success');msg.textContent='はしが でた！';
+       find('.spark-scene').classList.add('crossing');
+     }
+     cancelBridge=PlayMotion.bridge(canvas,player,s.raised,crossing,s.demo,calm()||!crossing&&(s.won||keep),()=>{
+       if(!crossing)return;
+       s.x=1;
+       find('.spark-scene').classList.remove('crossing');
+       TravelArt.react(player,'joy');
+       msg.classList.add('success');msg.replaceChildren(elSuccess(),document.createTextNode(s.msg));
+       celebrate(s);
+     },keep&&crossing);
+   }
+ }
+ function elSuccess(){
+   const mark=document.createElement('strong');mark.textContent='✓ わたれた！';return mark;
  }
  function say(msg){
    TravelArt.react(find('.spark-player'),'idea');
    const el=find('.spark-message');
    el.classList.remove('success');el.textContent=msg;
  }
+ function bridgeLesson(){
+   const film=document.createElement('dialog');
+   film.className='spark-film';film.setAttribute('aria-label','はしの おてほん');
+   film.innerHTML='<header>ふたつの スイッチを いっしょに おそう<button>とじる</button></header>'+
+     '<div class="spark-scene scene-0 lesson-stage" aria-hidden="true"><canvas class="timber"></canvas><span class="spark-flag"></span>'+
+     '<div class="spark-player">'+TravelArt.star+'</div><div class="touch-target key-a"><span></span></div><div class="touch-target key-b"><span></span></div></div>'+
+     '<footer><p role="status"></p><button>↻ もういちど</button></footer>';
+   ui.append(film);
+   const stage=film.querySelector('.lesson-stage'),canvas=stage.querySelector('canvas'),player=stage.querySelector('.spark-player'),msg=film.querySelector('p'),again=film.querySelector('footer button');
+   let cancel=()=>{},id;
+   function showDemo(){
+     cancel();clearTimeout(id);
+     canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+     player.style.left='15%';player.style.top='46%';
+     TravelArt.react(player,'watch');
+     stage.classList.remove('pressed');
+     msg.textContent='白い わっかに ゆびを おいてね。';
+     const press=()=>{
+       stage.classList.add('pressed');
+       msg.textContent='ふたつを いっしょに おすと…';
+       cancel=PlayMotion.bridge(canvas,player,2,true,false,calm(),()=>{
+         TravelArt.react(player,'joy');msg.textContent='はしが つながって わたれたね！'
+       })
+     };
+     if(calm())press();else id=setTimeout(press,840)
+   }
+   again.onclick=showDemo;
+   film.querySelector('header button').onclick=()=>film.close();
+   film.onclose=()=>{clearTimeout(id);cancel();film.remove()};
+   film.showModal();showDemo();
+ }
  // A local Blob lets Safari seek without byte-range requests to an offline cache.
  async function demoVideo(){
    if(level>1||document.querySelector('.spark-film[open]'))return;
+   if(level===0)return bridgeLesson();
    const film=document.createElement('dialog');
    film.className='spark-film';film.setAttribute('aria-label','ゆびの おてほん');
    film.innerHTML='<header>ゆびを おく ところを みてね<button>とじる</button></header><video muted playsinline></video><footer><p role="status">よみこみちゅう…</p><button disabled>▶ みる</button></footer>';
@@ -118,7 +172,7 @@
    },{once:true});
    film.showModal();
    try{
-     const response=await fetch('spark-demo'+level+'.mp4');
+     const response=await fetch('spark-demo1.mp4');
      if(!response.ok)throw Error('demo unavailable');
      const clip=await response.arrayBuffer();
      if(!film.open)return;
@@ -132,11 +186,6 @@
  function celebrate(s){
    ModeCoach.praise(level===3?'yayRoute':level===1?'yayLight':'yayLab');
    sfx('yay');
-   if(level!==1&&level!==3){
-     s.x=1;
-     const player=find('.spark-player');move(1,1);
-     if(!calm()&&player.animate)player.animate([{left:'15%'},{left:'83%'}],{duration:1450,delay:600,fill:'backwards',easing:'ease-in-out'});
-   }
  }
  function experiment(k){
    const s=sessions[level],night=level===1,both=k==='ab';
@@ -147,7 +196,7 @@
    if(level===0&&s.won)s.discovered=true;
    s.raised=s.won?2:0;
    s.lit=night&&both;
-   const effect=night?(s.lit?'ついた':'くらいまま'):(s.won?'わたれた':'でない');
+   const effect=night?(s.lit?'ついた':'くらいまま'):(s.won?'はしが でた':'でない');
    record(k,effect);
    s.msg=night?(both?'あかりが ついたよ！':'花が ひとつ ひかったね。もうひとつは？'):
      both?'ふたつで はしが でた！ ひとつなら？':s.won?'ひとつでも はしが でたね！':'はしは まだ みずの なか。ほかの おしかたは？';
@@ -157,9 +206,9 @@
      else s.msg+='　'+(s.secret==='a'?'あか':'あお')+' だけでも わたれるね！';
    }
    if(hard&&both&&!s.won)s.msg=night?'１かい ともったよ！ あと １かい！':'こんどは ひとつだけ おしてみよう。';
-   render();
+   render(!night&&s.won);
    for(const color of k)find('.key-'+color).classList.add('tested');
-   if(s.won)celebrate(s);
+   if(night&&s.won)celebrate(s);
  }
  // An experiment starts when a target is held. Different contact IDs must
  // overlap on different targets. A solo trial is scored only on release.
@@ -175,6 +224,7 @@
  }
  function down(id,k){
    if(held.has(id)||[...held.values()].includes(k))return;
+   cancelBridge();if(level===0)move(0,1);
    held.set(id,k);sfx('pop');
    find('.key-'+k).setAttribute('aria-pressed','true');
    if(held.size===2){experiment('ab');return;}
@@ -215,6 +265,7 @@
    if(!s.seq){say('まずは ひとつ えらんでね。');return;}
    s.x=0;s.y=1;s.won=false;
    if(!route){
+     const extend=s.raised===1;
      s.raised=progress(s.seq,s.secret);
      const hard=PlayLevel.value('spark')>0;
      const last='abc'.split('').find(k=>!s.secret.includes(k));
@@ -223,7 +274,7 @@
      record(s.seq,['そのまま','はんぶん','つながった'][s.raised]);
      s.msg=['はしは まだ みずの なか。はじめの いろを かえてみる？','はんぶん でたよ！ ２ばんめは どうする？','ふたつの はしが つながった！'][s.raised];
      if(hard&&!s.won&&s.seq.startsWith(s.secret))s.msg='２こ あってるよ！ のこりの いろは？';
-     render();if(s.won)celebrate(s);return;
+     render(s.won,extend);return;
    }
    const {path,reason}=trace(s.seq);
    let step=0;
@@ -270,7 +321,7 @@
    if(k==='hint'){
      const last=level===2&&PlayLevel.value('spark')>0&&s.seq.startsWith(s.secret);
      ModeCoach.tip('lab',level===1&&latch?4:last?5:level,say);
-     if(level<2)find('.spark-message').insertAdjacentHTML('beforeend',' '+button('watch','▶ どうがで みる'));
+     if(level<2)find('.spark-message').insertAdjacentHTML('beforeend',' '+button('watch',level===0?'▶ うごきを みる':'▶ どうがで みる'));
      return;
    }
    if(k==='reset'||k==='again'){
@@ -288,9 +339,10 @@
    else if(k==='slot')s.seq=s.seq.slice(0,n)+s.seq.slice(n+1);
    else if(s.seq.length<(level===2?PlayLevel.value('spark')>0?3:2:5))s.seq+=k;
    else{say('かえたい ところを おすと、はずせるよ。');return;}
-   s.raised=0;s.x=0;s.y=1;s.won=false;
+   const keep=level===2&&s.raised===1&&s.seq[0]===s.secret[0];
+   s.raised=keep?1:0;s.x=0;s.y=1;s.won=false;
    s.msg=s.seq?'ならべた ところを おすと、はずせるよ。':'どれから ためす？';
-   render();
+   render(false,keep);
  });
  PlayLevel.on('spark',v=>{
    stop();latch=v<0&&level===1;

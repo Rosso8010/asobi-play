@@ -66,12 +66,8 @@
 .ear-progress .now{color:#786ac9}
 .ear-progress .past{color:#e28a22}
 #scr-ear .sky{width:100%;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:min(30vh,320px);border-radius:30px;padding:20px;overflow:hidden}
-.bird{width:min(36%,28vh,290px);aspect-ratio:1;background:url("./pals-v1.webp") 0 0 /200% 200%;filter:drop-shadow(0 6px 4px #28234b33)}
-.bird{mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent),linear-gradient(transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
+.bird{display:block;width:min(36%,28vh,290px);height:auto;aspect-ratio:1;filter:drop-shadow(0 6px 4px #28234b33)}
 .sky .bird{margin-right:2vw}
-.ear-end .bird{background-position:0 100%}
-.singing .bird{background-position:100% 0;animation:bird-song .54s ease-in-out infinite alternate}
-@keyframes bird-song{to{transform:translateY(-7%) rotate(5deg)}}
 .song{display:grid;justify-items:center;gap:clamp(9px,1.9vh,20px)}
 .song h3{font-size:clamp(16px,2vw,24px);text-align:center}
 #scr-ear .listen{background:#ffe089;color:#42305c;min-width:182px;box-shadow:0 5px 0 #c68541;min-height:56px}
@@ -226,12 +222,10 @@ body.calm .atelier *,body.calm .pick{animation:none!important;transition:none!im
 #scr-home .home-grid .home-progress{font-size:11px;padding:2px 5px;top:3px;right:2px;background:#fffef3;color:#584723;border:0}
 
 #scr-home.home-portrait .home-grid{--slots:8;--rows:5}
-#scr-home:not(.home-portrait) .home-grid .home-card:nth-child(16),#scr-home.home-portrait .home-grid .home-card:nth-child(17){grid-column:2/span 2!important}
 #scr-home.home-portrait .home-grid .card-name{font-size:clamp(14px,2.2vw,23px)!important}
 @media(max-width:600px) and (orientation:portrait){
  #scr-home.home-portrait .home-grid{--slots:8;--rows:5;gap:6px!important}
  #scr-home.home-portrait .home-grid .home-card:nth-child(n){grid-column:span 2!important}
- #scr-home.home-portrait .home-grid .home-card:nth-child(17){grid-column:2/span 2!important}
  #scr-home.home-portrait .home-grid .card-name{font-size:clamp(10px,3.1vw,14px)!important}
 }
 @media(max-height:560px){
@@ -360,3 +354,33 @@ body.calm .atelier *,body.calm .pick{animation:none!important;transition:none!im
 @media(max-width:970px){#scr-ear .ear-list{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}#scr-ear .ear-list button{justify-content:start;padding-inline:10px}.song-title b{font-size:17px}.lesson-art{width:74px}}
 @media(max-width:580px){#scr-ear .ear-menu{padding-inline:7px}.song-hill{min-height:29vw;padding:10px}.song-hill:before{background-size:88% auto}.song-hill>div{width:50%}.song-hill h2{font-size:21px}.song-hill p{font-size:13px}.grove{padding-inline:7px}#scr-ear .ear-list button{flex-direction:column;text-align:center;padding:7px 4px}.lesson-art{width:71px}.song-title b{font-size:15px}.song-title i{vertical-align:1px}.grove h3{font-size:16px}}
 
+
+/* Spoken library */
+#scr-home .home-sub{display:none!important}
+#scr-home .home-brand{justify-content:flex-start!important;padding-right:139px!important}
+.guide-launch,.guide-book button{line-height:1.25;font-family:inherit;font-weight:700;font-size:clamp(15px,1.8vw,20px);padding:7px 14px;min-height:48px;min-width:48px;border:2px solid #c2dbd7;background:white;border-radius:16px;color:#1a5d58;box-shadow:0 3px 0 #2b534b19}
+.guide-launch{margin-left:auto;flex:none}
+.guide-book{width:min(94%,810px);max-height:94%;max-height:min(94%,92dvh);overflow:auto;overscroll-behavior:contain;margin:auto;padding:clamp(10px,2vh,22px);background:#fffdf4;border:4px solid white;border-radius:28px;color:#214244;box-shadow:0 10px 60px #15274730}
+.guide-book::backdrop{background:#13273f9c}
+.guide-book header,.guide-do,.guide-detail{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.guide-book header{font-size:clamp(19px,2.8vw,27px)}
+.guide-detail{margin-block:9px;justify-content:flex-start;background:#e1f2e9;padding:10px;border-radius:18px;min-height:clamp(110px,17vh,158px)}
+.guide-detail div{flex:none;width:24%}
+.guide-book svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 1px #001d3430)}
+.guide-book h2{font-size:clamp(19px,2.6vw,26px);margin-bottom:3px}
+.guide-book p{font-size:clamp(16px,2vw,22px);line-height:1.55;min-height:3.1em}
+.guide-do button{flex:1}
+.guide-do button:last-child{background:#136e62;color:white;border-color:#105a50}
+.guide-icons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:15px}
+.guide-icons button{min-width:0;padding:2px;background:var(--tint);height:clamp(50px,10vh,99px);border:2px solid white}
+.guide-icons button[aria-pressed=true]{border-color:#157869;outline:2px solid #157869}
+@media(orientation:portrait){.guide-icons{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:640px),(max-height:480px){
+ #scr-home .home-brand{gap:4px;padding-right:104px!important}
+ #scr-home .home-title{font-size:clamp(14px,4vw,20px)!important;gap:4px}
+ .guide-launch{font-size:13px;min-height:40px;padding:4px 7px;border-radius:13px}
+ .guide-book .guide-do button{font-size:14px;padding:6px}
+ .guide-icons button{height:clamp(48px,8vh,75px)}
+ .guide-icons{gap:4px}
+}
+@media(max-width:435px){#scr-home .home-title img{display:none}#scr-home .home-brand{padding-right:96px!important}}

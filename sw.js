@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v140-crank-20261217' + self.registration.scope;
+var CACHE = 'asobi-v142-bakery-20261220' + self.registration.scope;
 var ASSETS = [
   './garden-toys.webp','./garden.js','./garden.css','./trail-lands.webp','./kana-son.mp4',
   './playroom.css','./playroom.js','./play-toys.webp','./music-toys.webp','./kana-pair.mp4','./words-one.webp','./words-two.webp',
@@ -8,13 +8,13 @@ var ASSETS = [
   './rush-book.js','./rush-book.css','./rush-art/five.mp4','./rush-art/window.webp',
   './rush-art/book-bud.webp','./rush-art/book-cake.webp','./rush-art/book-chick.webp','./rush-art/book-egg.webp','./rush-art/book-flower.webp','./rush-art/book-nest.webp','./rush-art/book-rocket.webp','./rush-art/book-ruby.webp','./rush-art/book-sprout.webp',
   './koro.js','./koro.css','./koro-worlds.webp','./koro-smile.webp',
-  './songbook-v1.webp','./duet-v1.webp','./pals-v1.webp','./charms-v1.webp',
-  './vistas-v1.webp','./chest-v1.webp','./gift-v1.mp4',
+  './songbook-v1.webp','./duet-v1.webp','./charms-v1.webp',
+  './vistas-v1.webp',
   './',
   './index.html',
   './audio/capsule-roll.mp3', './audio/capsule-open.mp3',
   './audio/paint-drop.mp3', './audio/paint-rub.mp3', './audio/paint-wash.mp3', './audio/paint-score.mp3',
-  './spark-demo0.mp4','./spark-demo1.mp4',
+  './spark-demo1.mp4',
   './spark-forest.webp','./spark-timber.webp','./spark-glade.webp','./spark-sky.webp',
   './spark.js', './spark.css', './travel-world.js', './journey.js', './journey.css', './play-icons.js', './wet-paint.js', './atelier.js', './atelier.css', './world-core.js',
   './play-stars.js',
@@ -30,7 +30,7 @@ var ASSETS = [
   './museum.css',
   './museum-room.webp',
   './museum-skeleton.webp',
-  './capsule.js',
+  './capsule.js','./motion.js','./bakery.css','./bakery.js','./play-guide.js','./audio/guide-v1.bin','./audio/bakery-v1.bin',
   './museum-planets.webp',
   './museum-fossils.webp',
   './quest.css',
