@@ -42,8 +42,8 @@ const Fine=(()=>{
     const open=el('button','area-open','＋ ちほうを おおきく');open.onclick=()=>zoom(2);host.before(open);
     host.addEventListener('click',e=>{
       const p=e.target.closest('path[data-pref]');if(!p)return;
-      const r=p.getBoundingClientRect(),pref=JAPAN_MAP.find(x=>x.id===p.dataset.pref);
-      if(pref&&(Math.min(r.width,r.height)<52||[2,4].includes(area(pref.code)))){
+      const pref=JAPAN_MAP.find(x=>x.id===p.dataset.pref);
+      if(pref){
         e.stopPropagation();zoom(area(pref.code),pref.id)
       }
     },true);
@@ -71,8 +71,22 @@ const Fine=(()=>{
         }
       }
     }
-    node.tabIndex=done?0:-1;node.setAttribute('aria-disabled',String(!done));node.setAttribute('aria-label',item.word+' を きく');
-    node.onclick=()=>{if(!done)return;if(mode==='kanji')read();else speak(item.word.split(' … ').pop(),mode==='abc'?'en-US':'ja-JP',.84)};
+    const apple=mode==='kanji'&&item.ch==='一';
+    node.tabIndex=done||apple?0:-1;node.setAttribute('aria-disabled',String(!done&&!apple));node.setAttribute('aria-label',item.word+' を きく');
+    node.onclick=()=>{
+      if(apple){
+        const {row,msg}=panel('りんごを かぞえよう');
+        let n=0;
+        for(const name of ['ひとつ','ふたつ','みっつ']){
+          const b=button(row,'🍎',()=>{
+            b.disabled=true;b.textContent='🍎 '+['一','二','三'][n]+'つ';
+            const word=['ひとつ','ふたつ','みっつ'][n++];
+            msg.textContent='りんごが '+word;speak(msg.textContent,'ja-JP',.84);
+          });b.setAttribute('aria-label','りんご');
+        }
+        return;
+      }
+      if(!done)return;if(mode==='kanji')read();else speak(item.word.split(' … ').pop(),mode==='abc'?'en-US':'ja-JP',.84)};
   }
   function letters(ch,i,word){
     const {row,msg,d}=panel('「'+ch+'」の こもじは どっち？');row.append(Playroom.wordPic(i));
@@ -144,7 +158,23 @@ const Fine=(()=>{
       formula.textContent=a+' ＋ '+b+'　→　'+(a+moved)+' ＋ '+(b-moved);
       msg.textContent=moved===need?goal+' ＋ '+rem+' に なった！ あわせると？':b+' から '+moved+'こ うつしたよ';
     }
-    r.onclick=move;draw()
+    r.onclick=move;draw();
+    const split=button(row.parentElement,'もうひとつの やりかた　＋10 ずつ',()=>{
+      const {row:rail,msg:question}=panel('10 ずつ たしてみよう');
+      const tens=Math.floor(b/10)*10;
+      let add=0;
+      const track=el('div','tens-road');rail.before(track);
+      const next=button(rail,'＋10',()=>{add+=Math.min(10,b-add);paint();sfx('pop')});
+      const prev=button(rail,'↶ もどす',()=>{add=add>tens?tens:add-10;paint()});
+      function paint(){
+        track.replaceChildren();
+        for(let i=0;i<=tens;i+=10)track.append(el('b',i<=add?'lit':'',i<=add?a+i:'？'));
+        next.textContent=add>=tens?'＋'+b%10:'＋10';
+        next.hidden=add===b;prev.disabled=!add;
+        question.textContent=a+' ＋ '+add+' ＝ '+(a+add)+'　あと '+(b-add);
+      }
+      paint();
+    });
   }
   function receipt(host,a,op,b,result,apply){
     host.hidden=false;host.textContent='↶ '+a+' '+op+' '+b+' ＝ '+result;

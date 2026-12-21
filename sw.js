@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v147-discover-20261221' + self.registration.scope;
+var CACHE = 'asobi-v148-retry-20261221' + self.registration.scope;
 var ASSETS = [
   './play-lab.js','./play-lab.css',
   './garden-toys.webp','./garden.js','./garden.css','./trail-lands.webp','./kana-son.mp4',

@@ -291,13 +291,24 @@ window.createKoro=function(){
   meter.className='kr-meter';
   meter.innerHTML='<b>レール</b><span class="kr-tape" role="meter" aria-label="のこりの レール" aria-valuemin="0"><i></i></span><strong></strong>';
   stage.after(meter);
+  const ruler=document.createElement('button');
+  ruler.type='button';ruler.textContent='ものさし';
+  try{ruler.setAttribute('aria-pressed',localStorage.getItem('asobi-koro-ruler')==='1')}catch{}
+  ruler.onclick=()=>{
+    const on=ruler.getAttribute('aria-pressed')!=='true';
+    ruler.setAttribute('aria-pressed',on);
+    try{localStorage.setItem('asobi-koro-ruler',on?'1':'0')}catch{}
+    if(on)setTool('rail');
+  };
+  meter.append(ruler);
+  let clueNote=null,showDrop=false;
   const tape=meter.querySelector('.kr-tape'),fill=tape.firstChild,amount=meter.querySelector('strong');
   function gauge(){
     const cap=allowance(mode),rest=cap-used()-(drag?.distance||0);
     const remaining=Math.max(0,Math.floor(rest+.000001));
     const free=mode<0,over=rest<-.000001;
     meter.classList.toggle('low',!free&&rest<cap*.2);
-    meter.classList.toggle('free',free);
+    meter.classList.toggle('free',free);ruler.hidden=free;
     amount.textContent=free?'∞ つかいほうだい':over?'あと '+Math.ceil(-rest)+' けそう':'のこり '+remaining+' / '+cap;
     tape.setAttribute('aria-valuemax',free?1:cap);
     tape.setAttribute('aria-valuenow',free?1:remaining);
@@ -616,10 +627,26 @@ window.createKoro=function(){
     say(launch.disabled?'まえの レールが ながいよ。けして みじかく しよう':score+guide);
   }
   function hint(){
+    if(mode>=railStart&&clueNote&&(mode!==52||showDrop)){
+      clueNote=null;showDrop=false;brief();return;
+    }
+    if(mode>=railStart&&trailBall){
+      const missed=notes().find(p=>!trailBall.notes.has(p));
+      if(missed){
+        showDrop=clueNote===missed&&!showDrop;
+        clueNote=missed;
+        const tip=showDrop?current().hint:'この おんぷに とどくかな？';
+        say(tip);RushStudio.say(tip);return;
+      }
+    }
     if(tool==='rail'&&mode>=0&&allowance(mode)-used()<1){
       const msg='レールが ないよ。せんを けすと また ひけるよ';say(msg);RushStudio.say(msg);return;
     }
-    if(mode>=railStart){say(current().hint);RushStudio.say(current().hint);return;}
+    if(mode>=railStart){
+      showDrop=!!clueNote&&mode===52;clueNote=notes()[0];
+      const tip=showDrop?'おんぷの うえから おちて みよう':current().hint;
+      say(tip);RushStudio.say(tip);return;
+    }
     if(tool==='rail'){
       if(mode<0)ModeCoach.tip('roll',0,say);
       else{const clue='レールを けすと、そのぶん また ひけるよ';say(clue);RushStudio.say(clue)}
@@ -646,12 +673,12 @@ window.createKoro=function(){
   function showBook(page){
     const tile=i=>'<button data-kr-mode="'+i+'" class="'+(cleared[i]?'won ':'')+(mode===i?'here':'')+'"><b>'+(i+1)+'</b><span>'+STAGE_TITLES[i]+'<small>レール '+allowance(i)+'</small></span>'+(cleared[i]?'<i>⚑</i>':'')+'</button>';
     const group=(z,from,to)=>'<section style="--zone:'+themes[z]+'"><h3 class="world'+z+'"><span>'+zones[z]+'</span></h3><div>'+STAGES.slice(from,to).map((_,i)=>tile(i+from)).join('')+'</div></section>';
-    map.innerHTML='<header><strong>コロコロ　⚑ '+clearedStageCount()+' / '+STAGES.length+'</strong><button data-close>とじる</button></header>'+
+    map.innerHTML='<header><strong>コロコロ　⚑ '+clearedStageCount()+' / '+STAGES.length+'</strong>'+(mode<0&&!clearedStageCount()?'<button data-kr-mode="0">🔴 １から</button><button data-kr-mode="42">〰️ レール 43から</button>':'')+'<button data-close>とじる</button></header>'+
       '<nav><button data-kr-mode="-1">じゆう ∞</button>'+['1 〜 26','27 〜 42','レール 43 〜 '+STAGES.length].map((s,j)=>'<button data-book="'+j+'" aria-pressed="'+(page===j)+'">'+s+'</button>').join('')+'</nav>'+
       '<main>'+zones.map((_,z)=>{const first=(page===2?railStart:newStart)+4*z;return page?group(z,first,first+4):group(z,z*7,Math.min(z*7+7,newStart))}).join('')+'</main>';
     if(!map.open)map.showModal();map.scrollTop=0;
   }
-  krMapBtn.onclick=()=>{cancelDrag();showBook(mode>=railStart?2:mode<0||hasLevel()?1:0);};
+  krMapBtn.onclick=()=>{cancelDrag();showBook(mode>=railStart?2:hasLevel()?1:0);};
   map.onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-book'))return showBook(+b.dataset.book);
@@ -711,7 +738,7 @@ window.createKoro=function(){
     ctx.restore();
   }
   function loadStage(m){
-    resetReplay();
+    resetReplay();clueNote=null;showDrop=false;
     trace=[];previousTrace=[];trailBall=null;toggleTrace(false);trailButton.hidden=true;
     RushStudio.stop();
     cancelDrag();mode=m;balls=[];history=[];ghost=null;acc=0;undoBtn.disabled=true;
@@ -798,7 +825,7 @@ window.createKoro=function(){
     if(mode>=0)balls=[];
     balls.push({x:clamp(x,14,W-14),y:clamp(y,16,FLOOR-16),vx:0,vy:0,r:14,spin:0,warpCd:0,notes:new Set(),trail:[],smile:0});
     if(trace.length>2)previousTrace=trace;
-    trailBall=balls.at(-1);trace=[];toggleTrace(previousTrace.length>2);trailButton.hidden=!previousTrace.length;
+    clueNote=null;showDrop=false;trailBall=balls.at(-1);trace=[];toggleTrace(previousTrace.length>2);trailButton.hidden=!previousTrace.length;
     if(balls.length>8)balls.shift();brief();sfx('pop');
   }
   function hitPart(x,y){
@@ -1258,12 +1285,32 @@ window.createKoro=function(){
       if(mode>=0&&pts.length>=4){
         const n=Math.max(0,Math.floor(drag.available-drag.distance+.000001));
         const x=clamp(pts.at(-2),48,W-48),y=pts.at(-1)<77?pts.at(-1)+54:pts.at(-1)-47;
+        if(n&&ruler.getAttribute('aria-pressed')==='true'){
+          const len=Math.min(n,W-12),start=clamp(x-len/2,6,W-len-6),top=y+23;
+          ctx.save();ctx.fillStyle='#fff4c4';ctx.strokeStyle='#794f23';ctx.lineWidth=1.8;
+          ctx.fillRect(start,top,len,14);ctx.strokeRect(start,top,len,14);ctx.fillStyle='#794f23';
+          for(let i=10;i<len;i+=10)ctx.fillRect(start+i,top,1.8,i%50?5:11);
+          ctx.restore();
+        }
         ctx.save();ctx.fillStyle=n?'#064b47':'#913615';ctx.strokeStyle='#fff';ctx.lineWidth=3;
         rr(ctx,x-42,y-19,84,38,17);ctx.fill();ctx.stroke();
         ctx.fillStyle='white';ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='bold 23px sans-serif';ctx.fillText(n,x,y+1);ctx.restore();
       }
     }
     for(const p of parts)if(p.t===N||p.t==='star'||p.t==='goal')drawPiece(p);
+    if(clueNote&&parts.includes(clueNote)){
+      ctx.save();ctx.translate(clueNote.x+22,clueNote.y+22);ctx.strokeStyle='#fff';ctx.lineWidth=9;
+      ctx.beginPath();ctx.arc(0,0,29,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle='#ec8216';ctx.lineWidth=5;ctx.stroke();
+      if(showDrop&&mode===52){
+        ctx.strokeStyle='#087193';ctx.lineCap='round';
+        for(let j=0;j<3;j++){
+          const dy=-86+j*17+(PREF.calm?0:performance.now()/75%15);
+          ctx.beginPath();ctx.moveTo(-8,dy);ctx.lineTo(0,dy+6);ctx.lineTo(8,dy);ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
     if(!balls.length)face(ctx,spawnPt.x,Math.max(22,spawnPt.y),22);
     if(ghost&&ghost.t!=='tramp'){
       const d=dims(ghost.t);

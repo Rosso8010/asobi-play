@@ -18,8 +18,8 @@ const PlayWords=(()=>{
 })();
 
 const PlayLab=(()=>{
-  function myWord(it,ink,g,dpr,play){
-    const word=it.word.split('…').pop().trim();
+  function myWord(it,ink,g,dpr,play,abc=-1){
+    let word=it.word.split('…').pop().trim();
     const i=word.indexOf(it.ch);
     if(i<0)return play();
     const d=Playroom.dialog('じぶんの もじで よもう');
@@ -33,11 +33,35 @@ const PlayLab=(()=>{
       const custom=!!letter.firstElementChild;
       letter.replaceChildren(custom?it.ch:c);toggle.textContent=custom?'じぶんの もじ':'おてほん'
     });
-    Playroom.btn(d,'♪ よむ',()=>speak(word,'ja-JP',.85));
+    if(abc>=0){
+      Playroom.btn(d,'♪ '+it.ch,()=>speak(it.ch,'en-US',.78));
+      Playroom.btn(d,'♪ '+word,()=>speak(word,'en-US',.78));
+      Playroom.btn(d,'こもじを さがそう',()=>{d.close();Fine.letters(it.ch,abc,word)});
+    }else{
+      const more=({
+        あ:['あめ','あし'],い:['いす','いし'],う:['うみ','うし'],え:['えき','えだ'],お:['おに','おと'],
+        か:['かに','かめ'],き:['きりん','きく'],く:['くま','くも'],け:['けいと','たけ'],こ:['こま','こい'],
+        さ:['さくら','さる'],し:['しか','しお'],す:['すず','すし'],せ:['せみ','ふうせん'],そ:['そば','そり'],
+        た:['たこ','たまご'],ち:['ちず','いちご'],つ:['つみき','くつ'],て:['てがみ','てんとうむし'],と:['とり','とら'],
+        な:['なし','さかな'],に:['にわ','かに'],ぬ:['いぬ','たぬき'],ね:['ねずみ','きつね'],の:['のり','きのこ'],
+        は:['はし','はと'],ひ:['ひまわり','ひよこ'],ふ:['ふね','ふく'],へ:['へや','へそ'],ほ:['ほたる','ほん'],
+        ま:['まめ','くま'],み:['みみ','みず'],む:['むぎ','けむり'],め:['めだか','あめ'],も:['もり','くも'],
+        や:['やぎ','やさい'],ゆ:['ゆび','ゆめ'],よ:['よる','ひよこ'],
+        ら:['らっぱ','そら'],り:['りす','とり'],る:['さる','かえる'],れ:['れんげ','れんこん'],ろ:['ろうそく','いろ'],
+        わ:['わた','わかめ'],を:['てを あらう','えを かく'],ん:['りんご','みかん']
+      })[it.ch]||[];
+      if(more.length){
+        const choices=document.createElement('div');choices.className='try-words';row.after(choices);
+        for(const text of new Set([word,...more]))Playroom.btn(choices,text,()=>{
+          word=text;const pos=word.indexOf(it.ch);row.replaceChildren(word.slice(0,pos),letter,word.slice(pos+1));speak(word,'ja-JP',.85);
+        });
+      }
+      Playroom.btn(d,'♪ よむ',()=>speak(word,'ja-JP',.85));
+    }
     Playroom.btn(d,'よんで あそぶ →',()=>{d.close();play()});
   }
   function sign(d,target,playLast){
-    const msg=d.querySelector('p'),word='シツ'.includes(target)?'シャツとアイス':'ソーダとパン';
+    const msg=d.querySelector('p'),word='シツ'.includes(target)?'シャツとアイス':'メロンパンとソーダ';
     const sign=document.createElement('div');sign.className='lab-sign';
     const start=Playroom.btn(d,'かんばんで さがす',()=>{
       start.remove();d.append(sign);
@@ -45,7 +69,9 @@ const PlayLab=(()=>{
       for(const ch of word){
         const b=Playroom.btn(sign,ch,()=>{
           if(ch===target){
-            b.classList.add('found');sfx('yay');msg.textContent='みつけた！　'+ch;
+            b.classList.add('found');sfx('yay');msg.textContent='みつけた！　'+ch;playLast[ch]();
+            const path=d.querySelectorAll('.pair-path svg path[stroke="#0a816e"]')[Object.keys(playLast).indexOf(ch)];
+            if(path)traceLast(d,path);
             sign.querySelectorAll('button').forEach(x=>x.disabled=true);
           }else{
             msg.textContent='「'+target+'」の さいごの せんを みよう';
@@ -54,6 +80,29 @@ const PlayLab=(()=>{
         });
       }
     });
+  }
+  function traceLast(d,path){
+    const svg=path.closest('svg').cloneNode(true);
+    d.append(svg);
+    const guide=svg.querySelector('[stroke="#0a816e"]'),length=guide.getTotalLength();
+    svg.classList.add('bread-stroke');svg.setAttribute('aria-label','さいごの せんを なぞろう');
+    const ink=guide.cloneNode(true);ink.setAttribute('stroke','#ef7a32');ink.style.strokeDasharray=length;ink.style.strokeDashoffset=length;svg.append(ink);
+    let progress=0;
+    const msg=d.querySelector('p');msg.textContent='● から さいごの せんを なぞろう';
+    function draw(e){
+      const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      const at=guide.getPointAtLength(progress);
+      if(Math.hypot(at.x-pt.x,at.y-pt.y)>17)return;
+      while(progress<length){
+        const p=guide.getPointAtLength(progress+1);
+        if(Math.hypot(p.x-pt.x,p.y-pt.y)>9)break;
+        progress++;
+      }
+      ink.style.strokeDashoffset=Math.max(0,length-progress);
+      if(progress>=length-2){msg.textContent='かんばんの もじが かけたね！';sfx('yay');svg.onpointermove=svg.onpointerdown=null;}
+    }
+    svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);draw(e)};
+    svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))draw(e)};
   }
   return {myWord,sign};
 })();

@@ -522,3 +522,15 @@
 
 .bk-goods .bk-past>svg svg{position:static;width:revert;height:revert}
 #scr-bakery .bk-repeat{font-size:.9em;text-wrap:balance}
+
+.resume-buns svg{width:84px;height:65px}
+.bk-wallet{position:relative}
+.bk-purse{position:absolute;right:4%;top:0;transform:translateY(-68%);display:flex;align-items:center;pointer-events:none;z-index:2}
+.bk-purse svg{width:55px;height:44px}
+.bk-purse b{background:#fff2b5;color:#713311;border-radius:14px;padding:5px 9px;box-shadow:0 2px 4px #6334}
+@media(prefers-reduced-motion:no-preference){body:not(.calm) .bk-purse b{animation:bk-extra .85s ease-out}}
+@keyframes bk-extra{0%{transform:translate(-50px,4px) scale(.4);opacity:0}55%{transform:translateY(-16px)}100%{transform:none}}
+
+#scr-bakery .resume-buns ~ .bk-actions .bk-primary{flex-grow:1}
+#scr-bakery .resume-buns ~ .bk-actions [data-act=fresh]{word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:550px){#scr-bakery .resume-buns ~ .bk-actions{flex-direction:column;gap:10px}}

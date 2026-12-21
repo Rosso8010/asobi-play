@@ -123,6 +123,13 @@
      (solo?button('assist',latch?'１本ゆび ✓':'１本ゆび','aria-pressed="'+latch+'"'):'')+
      ((s.won||level===0&&s.discovered)&&level<4?button('next','つぎの めんへ','class="spark-run"'):'')+'</footer></div>';
    find('[data-pace]').disabled=paused;
+   if(route&&s.lastPath){
+     s.lastPath.slice(1).forEach(([x,y],i)=>{
+       const mark=document.createElement('span');mark.className='sky-step';
+       mark.textContent=i+1;mark.style.left=(16.3+x*22.45)+'%';mark.style.top=(13+y*31)+'%';
+       find('.spark-scene').append(mark);
+     });
+   }
    if(!route&&!s.demo&&level<3&&level!==1&&s.won&&!crossing)s.x=1;
    Journey.showNames();move(s.x,s.y);
    const player=find('.spark-player');
@@ -336,7 +343,7 @@
        s.msg=goal?(s.paths.size===2?'おなじ やじるしで、ふたつの みちを みつけたね！':'とうちゃく！ おなじ やじるしで べつの みちも あるよ。'):
          reason==='short'?'ここまで きたよ。つぎは どっち？':path.length+'こめで '+result+'に ついたよ。そこを かえてみる？';
        if(goal&&!s.won)s.msg='ひとつめの みち！ ちがう みちも ためそう。';
-       record(s.seq,result);render();if(s.won)celebrate(s);
+       s.lastPath=path;record(s.seq,result);render();if(s.won)celebrate(s);
        if(!goal&&reason!=='short')ui.querySelectorAll('[data-s=slot]')[path.length-1]?.classList.add('current');
      },calm()?0:380);
    };tick();

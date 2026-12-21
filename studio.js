@@ -399,7 +399,20 @@
       const specific={mix:3,smudge:4,blur:5};
       ModeCoach.tip('art',specific[tool]??(idea++%3),note);
     };
-    document.getElementById('oe-save').addEventListener('click',function(){saveWork().then(function(){note('✓ さくひんてんに保存しました');if(cur==='oekaki')ModeCoach.praise('yayArt');}).catch(function(e){note(e.message);});});
+    document.getElementById('oe-save').addEventListener('click',function(){saveWork().then(function(work){note('✓ さくひんてんに保存しました');if(cur==='oekaki'){
+        ModeCoach.praise('yayArt');
+        try{
+          if(!localStorage.getItem('asobi-first-art-tour')){
+            const {d,msg,row}=Fine.panel('ほぞん できたよ！');
+            const image=document.createElement('img');image.src=work.img;image.className='saved-picture';image.alt='ほぞんした え';row.before(image);
+            msg.textContent='「さくひん」で また かけるよ。カードに すると「カードちょう」に ならぶよ';
+            Playroom.btn(row,'さくひん',()=>{d.close();show('gallery')});
+            Playroom.btn(row,'カードにする',()=>{d.close();cardBtn.click()});
+            Playroom.btn(row,'カードちょう',()=>{d.close();bookBtn.click()});
+            localStorage.setItem('asobi-first-art-tour','1');
+          }
+        }catch{}
+      }}).catch(function(e){note(e.message);});});
     var cardGlowTimer;
     function queueCardGlow(){
       clearTimeout(cardGlowTimer);

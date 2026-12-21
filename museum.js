@@ -36,12 +36,49 @@
    setTimeout(()=>sky.remove(),1300);
  }
  function reveal(container,result){var info=itemFor(result.id);if(!info.item)return;var card=el('section','capsule-reveal');card.appendChild(el('span','discovery-kicker',info.item.rare?'✦ レア発見！ ✦':'あたらしい はっけん！'));card.appendChild(Fine.shelf(sprite(info.item,info.series)));card.appendChild(el('h2','',info.item.name));if(info.item.reading)card.appendChild(el('p','',info.item.reading));card.appendChild(el('p','','ミュージアムに保存しました'));card.appendChild(button('展示を見に行く',function(){selected=info.series;arrival=result.id;show('collection');},'museum-primary'));card.appendChild(button('台にもどる',shop));container.replaceChildren(card);container.scrollTop=0;if(!animated())card.classList.add('quiet-crank');burst(card,info.item.rare);}
+ function dayIndex(){
+   const d=new Date();
+   return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+ }
+ function dailySample(series,offset=0){
+   const items=list(series);
+   return items[(dayIndex()+offset)%items.length];
+ }
+ function feature(item,series){
+   if(series==='japan'){
+     const points=JAPAN_MAP.find(p=>p.id===item.id).rings.flat();
+     const size=k=>Math.max(...points.map(v=>v[k]))-Math.min(...points.map(v=>v[k]));
+     return size(0)>size(1)*1.2?'よこに ながいね':size(1)>size(0)*1.2?'たてに ながいね':'たてと よこの ながさが にているね';
+   }
+   if(series==='planet')return 'たいようから '+(item.index+1)+'ばんめだよ';
+   if(series==='fossil')return ['くちの かたちを みよう','ほねが ならんでいるね','さきが ほそいね','うしろの あしだね','まえの あしだね','からだを ささえるよ'][item.index];
+   return (series==='kanji'?'よみかたは ':'じゅうにしの ')+item.reading;
+ }
  function preview(parent,series,target,trySpin){
    const pane=el('dialog','look-pair'),status=el('strong','','みほん　・　おなじ かたちは どれ？');
    const example=sprite(target,series),row=el('div','look-picks');
    status.setAttribute('role','status');
    if(trySpin)pane.append(el('strong','sample-ribbon','☆ おためし ・ みほん'));pane.append(status,example,row,el('small','','れんしゅうだよ。星も もちものも かわらないよ。'),button('とじる',()=>pane.close()));
-   const alt=list(series).find(x=>x.id!==target.id);
+   const options=list(series).filter(x=>x.id!==target.id);
+   const matchKey='asobi-look-'+series;
+   let wins=0;
+   try{wins=Number(localStorage.getItem(matchKey))||0}catch{}
+   const profile=item=>{
+     if(series==='japan'){
+       const p=JAPAN_MAP.find(p=>p.id===item.id).rings.flat();
+       const extent=i=>Math.max(...p.map(x=>x[i]))-Math.min(...p.map(x=>x[i]));
+       return Math.log(extent(0)/extent(1));
+     }
+     if(series==='kanji')return KANJI_STROKES[item.name]?.length||1;
+     if(series==='planet')return [1,2,2,1,4,5,3,3][item.index];
+     return options.indexOf(item);
+   };
+   if(['japan','kanji','planet'].includes(series)){
+     const pivot=profile(target);
+     options.sort((a,b)=>Math.abs(profile(a)-pivot)-Math.abs(profile(b)-pivot));
+     if(wins<3)options.reverse();
+   }
+   const alt=options[(dayIndex()+wins)%Math.min(options.length,wins<3?3:2)];
    (Math.random()<.5?[alt,target]:[target,alt]).forEach(item=>{
      const pick=button('',()=>{
        const ok=item.id===target.id;
@@ -49,6 +86,10 @@
        pick.disabled=true;sfx(ok?'yay':'pop');
        if(ok){
           row.querySelectorAll('button').forEach(x=>x.disabled=true);
+          try{localStorage.setItem(matchKey,String(wins+1))}catch{}
+          const clue=feature(target,series);
+          status.textContent+='　'+clue;
+          speak((target.reading||target.name)+'。'+clue,'ja-JP',.85);
           if(trySpin)pane.append(button('みほんを みにいく →',()=>{pane.close();show('collection')},'museum-primary'));
         }
      });
@@ -100,6 +141,12 @@
      const earn=el('div','crank-earn');
      earn.append(button('冒険へ　１章 ★５',()=>show('journey')),button('いろまぜへ　初回 ★２',()=>show('mix')));
      controls.append(earn);
+   }
+   if(!complete){
+     const stars=el('progress','star-progress');
+     stars.max=price;stars.value=Math.min(price,s.stars);
+     stars.setAttribute('aria-label','ガチャに つかえる ほし '+s.stars+' / '+price);
+     text.append(stars);
    }
    panel.append(target,meter,text,controls);
    const links=el('div','crank-links');
@@ -153,14 +200,15 @@
        if(!alive())return;
        player.stop();machine=null;clearTimeout(priceTimer);StudioSound.leave();sfx('yay');
        if(trial){
-         shop();preview(b,series,items[series==='planet'?5:0],true);
+         shop();preview(b,series,dailySample(series),true);
        }else reveal(b,result);
      }
    }
  }
- function collection(drawMap,playMap){var b=document.getElementById('collection-body');b.innerHTML='';b.classList.add('museum-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}b.appendChild(el('h1','','はっけん ミュージアム'));b.appendChild(el('p','museum-welcome','あつめた ものを かざろう！'));tabs(b,function(){collection(drawMap,playMap);});var items=list(selected),found=items.filter(function(i){return owned(s,i.id);});b.appendChild(el('p','museum-count','▣ '+found.length+' / '+items.length+' 展示品'));const focus=arrival;arrival=null;const sample=found.find(i=>i.id===focus)||found[0]||items[selected==='planet'?5:0];
+ function collection(drawMap,playMap){var b=document.getElementById('collection-body');b.innerHTML='';b.classList.add('museum-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}b.appendChild(el('h1','','はっけん ミュージアム'));b.appendChild(el('p','museum-welcome','あつめた ものを かざろう！'));tabs(b,function(){collection(drawMap,playMap);});var items=list(selected),found=items.filter(function(i){return owned(s,i.id);});b.appendChild(el('p','museum-count','▣ '+found.length+' / '+items.length+' 展示品'));const focus=arrival;arrival=null;const sample=found.find(i=>i.id===focus)||found[0]||dailySample(selected);
  const shelf=el('div','star-pouch '+(found.length?'my-piece':'sample-piece'));shelf.append(sprite(sample,selected),el('strong','',(found.length?'じぶんの てんじ':'きょうの みほん')+'　'+sample.name),
- button('くらべる',()=>preview(b,selected,sample)),button('ガチャポンへ',()=>show('shop')));
+ button('くらべる',()=>preview(b,selected,sample)),button('きのう',()=>preview(b,selected,dailySample(selected,-1))),button('ガチャポンへ',()=>show('shop')));
+ if(found.length)shelf.append(button('きょうの みほん',()=>preview(b,selected,dailySample(selected))));
  const clue=items.find(t=>!owned(s,t.id));
  if(clue&&found.length){
    const next=button('みほん　'+clue.name,()=>preview(b,selected,clue),'next-sample');

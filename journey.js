@@ -253,7 +253,8 @@
         ${banner}
       </div>
       <div class="trip-footer">${make('hero',hero()+'<span data-star-name></span> ✎','class="hero-button" aria-label="主人公をえらぶ"')}
-       ${state.later.length?make('flags','⚑ あとで '+state.later.length,'class="flags"'):'<span class="position-tip">←　ゆびで 地図を うごかそう　→</span>'}
+       ${state.later.length?make('flags','⚑ あとで '+state.later.length,'class="flags"'):''}
+       <span class="position-tip">この章　あと ${state.trip.slice(base,base+10).filter(x=>!x).length}もん　↔</span>
        ${make('resume',preview?'ステージ '+(next+1)+' へ':next<0?'もういちど':frontier<0?'はたを えらぶ':celebration?'つぎへ →':next===0?'しゅっぱつ →':resumeLabel(route[next%10],next+1),'class="travel-go"')}
       </div>
       <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>
@@ -320,7 +321,10 @@
     try{old=JSON.parse(localStorage.getItem(saveKey))||{};}catch(_){}
     const safe=(x,n)=>Array.from({length:n},(_,i)=>x?.[i]===true);
     const trip=safe(old.trip,1000);
-    state={date,trip,moves:{...old.moves},later:progress(trip,old.later).later,daily:grades.map((_,i)=>safe(date===old.date?old.daily?.[i]:null,10))};
+    // Snapshot daily difficulty separately from newly acquired skills.
+    const high={ear:old.high?.ear===true,mix:old.high?.mix===true};
+    const today=date===old.date&&old.todayLevel?old.todayLevel:high;
+    state={date,trip,high,todayLevel:{ear:today.ear===true,mix:today.mix===true},moves:{...old.moves},later:progress(trip,old.later).later,daily:grades.map((_,i)=>safe(date===old.date?old.daily?.[i]:null,10))};
   }
   function save(){
     badSave=false;
@@ -573,17 +577,19 @@
   function react(mood){
     TravelArt.react(find('.topbar .trip-hero'),mood);
   }
-  function start(i,v=0,short=false){
+  function start(i,v=0,short=null){
     let retried=false,usedHelp=false;
     if(grade>=0&&date!==calendar()){map();return;}
     stop();finished=false;at=page*10+i;task=route[i];
     const {kind,seed}=task,r=rng(seed),key='trip-'+kind;
     lastMove=null;
     let {d,tier}=task;
-    const offer=grade===3&&d===2&&!completed()[at]&&!v;
+    const auto=grade===3&&!v;
+    const offer=auto&&d===2;
+    if(auto&&state.date===date)save();
     const land=grade<0?page%20:(i+Number(date.split('-')[2]))%20;
     task.land=land;
-    delete task.answerCount;
+    delete task.answerCount;delete task.challenge;
     if(!v)PlayLevel.reset(key);
     if(kind!=='mix'&&v){
       d=v<0?0:Math.min(2,d+1);
@@ -651,7 +657,9 @@
     }
     if(kind==='ear'){
       const soundSpec=soundLevel(task.tier,task.d);
-      const {pool,length:size,copy}=short?{...soundSpec,length:2}:v<0?{...soundSpec,copy:true}:v>0?{...soundSpec,length:soundSpec.length+1,copy:false}:soundSpec;
+      if(offer&&short===null)short=!state.todayLevel.ear;
+      if(auto&&d===1&&!state.todayLevel.ear)soundSpec.pool=[0,4,7];
+      const {pool,length:size,copy}=short?{...soundSpec,length:2}:v<0?{...soundSpec,copy:true}:v>0?{...soundSpec,length:grade===3&&d===2&&!state.todayLevel.ear?3:soundSpec.length+1,copy:false}:soundSpec;
       let split=v<0;
       const seq=Array.from({length:size},()=>pool[r(pool.length)]);let n=0;
       box.classList.add('trail-ear');
@@ -672,7 +680,7 @@
       }
       setTips();
       if(offer){
-        const two=Playroom.btn(box.querySelector('.pitch-tools'),short?'３おん に もどす':'２おん から',()=>start(i,0,!short));
+        const two=Playroom.btn(box.querySelector('.pitch-tools'),short?'３おん に チャレンジ':'２おん から',()=>start(i,0,!short));
         two.className='garden-help';
       }
       const part=find('[data-j=part]'),listen=find('[data-j=listen]');
@@ -746,6 +754,7 @@
         b.classList.remove('sung');
         n++;slots(n===size?2:1);
         if(n===size){
+          if(size>=2&&!copy)task.challenge={kind:'ear',ready:!demonstrated&&!split&&!retried&&!usedHelp};
           box.querySelectorAll('button').forEach(x=>x.disabled=true);
           win(demonstrated?'yayCopy':praiseFor(size>1?'yayEcho':copy?'yayCopy':'yayEar'));return;
         }
@@ -757,6 +766,8 @@
     if(kind==='mix'){
       const mission=paintLevel(tier,d);
       mission.offer=offer;
+      mission.gentle=offer&&!state.todayLevel.mix;
+      if(auto&&!state.todayLevel.mix&&d<2)mission.pass=[75,82][d];
       mission.index=r(tier===0?3:Atelier.kit.recipes[mission.level].length);
       const body=find('.journey-body');
       body.className='atelier journey-studio';
@@ -768,7 +779,7 @@
           if(mood==='think')retried=true;
           react(mood);
         },
-        win(pct){return win(pct===100?'yayExact':praiseFor('yayMix'),pct+'%！',true);}
+        win(pct){if(d>0)task.challenge={kind:'mix',ready:pct>=85&&!usedHelp};return win(pct===100?'yayExact':praiseFor('yayMix'),pct+'%！',true);}
       });return;
     }
     let list,correct,cue,ask,say;
@@ -778,7 +789,11 @@
       correct=list[r(list.length)];const m=KANJI_MEANINGS[correct];
       ask=m.sentence.replace('['+correct+']','□');
       say=m.sentence.replace('['+correct+']',m.reading);cue=(d<2?m.symbol+' ':'')+m.reading;
-      if(tier<=1){ask='おなじ かんじは？';cue=correct+'　'+m.reading;say=m.reading;}
+      if(tier<=1){
+        ask='おなじ かんじは？';
+        say=WORLD_CORE.kanji.find(([ch])=>ch===correct)?.[1]||say;
+        cue=correct+'　'+say;
+      }
     }else if(kind==='abc'){
       list=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
       const words='Apple Bear Cat Dog Egg Fish Grape Hat Ice Juice King Lion Moon Nose Orange Panda Queen Rabbit Star Tiger Umbrella Violin Whale Xylophone Yacht Zebra'.split(' ');
@@ -814,6 +829,11 @@
     }
     choose(ask,cue,[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)],correct,praise,say,kind==='abc'?'en-US':'ja-JP');
     if(kind==='hiragana'||kind==='katakana')Garden.word(box.querySelector('.trail-cue'),say,d);
+    if(kind==='kanji'&&tier<=1){
+      const m=KANJI_MEANINGS[correct];
+      const sample=m.sentence.replace('['+correct+']',m.reading);
+      Playroom.btn(box,'♪ '+m.symbol+' '+sample,()=>speak(sample,'ja-JP',.8)).className='garden-help';
+    }
     if(kind==='kanji'&&d===2){
       const symbol=KANJI_MEANINGS[correct].symbol;
       const showPic=Playroom.btn(box,'えの ヒント',()=>{showPic.textContent=symbol;usedHelp=true});
@@ -829,6 +849,7 @@
     if(finished)return;finished=true;stop();
     if(grade>=0&&calendar()!==date){map();return;}
     if(!badSave)read();
+    if(task.challenge)state.high[task.challenge.kind]=task.challenge.ready;
     const marks=completed(),first=!marks[at];marks[at]=true;
     if(grade<0){delete state.moves[at];state.later=state.later.filter(id=>id!==at)}
     save();

@@ -75,8 +75,13 @@ const Garden=(()=>{
    const d=Playroom.dialog('５を ふたつに わけよう'),row=d.querySelector('.play-row'),msg=d.querySelector('p');
    const strip=document.createElement('div');strip.className='five-strip';row.before(strip);
    let cut=2,together=false;
+   const overlay=Playroom.btn(row,'５を かさねる',()=>{
+     strip.classList.toggle('five-match');
+     overlay.textContent=strip.classList.contains('five-match')?'５を かくす':'５を かさねる';
+   });
    const join=Playroom.btn(row,'くっつける',()=>{together=!together;draw();sfx(together?'star':'pop')});
    function draw(){
+     overlay.hidden=!together;strip.classList.remove('five-match');overlay.textContent='５を かさねる';
      strip.classList.toggle('apart',!together);strip.replaceChildren();
      for(let i=0;i<5;i++){
        const tile=Playroom.btn(strip,'●',()=>{cut=i===4?4:i+1;together=false;draw();sfx('pop')});
