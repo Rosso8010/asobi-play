@@ -181,7 +181,7 @@
     const prefix=mission?'trip-':'';
     const target=()=>recipes[level]?.[index];
     const mixFind=s=>get(mixRoot,s);
-    let bowl=null,revealed=null,beforeUndo=null,previous=null,lastAttempt=null,gentle=false,revision=0;
+    let requested=null,bowl=null,revealed=null,beforeUndo=null,previous=null,lastAttempt=null,gentle=false,revision=0;
     const levels=['はじめて','やさしい','むずかしい','めいじん','いろずかん','じゆう'];
     const needsPair=()=>mission?!!mission.pair:level===0;
     const pace=mission?'trip-mix':'mix';
@@ -307,16 +307,43 @@
           compare.innerHTML='<i style="background-color:'+hex(paint(t.c))+'"></i>みほん <i style="background-color:'+previous.color+'"></i>まえ '+previous.pct+'% <i style="background-color:'+hex(paint(counts))+'"></i>いま '+revealed+'% ('+(diff>0?'＋':'')+diff+') '+Fine.diff(counts,previous.counts,names,pigments.map(c=>hex(c)));
         }
       }
+      const short=needsPair()&&counts.filter(Boolean).length<2;
+      if(needsPair())mixFind('.swatch-label strong').textContent='いろ '+Math.min(2,counts.filter(Boolean).length)+'/2'+(mission?'':'　もくひょう '+goalScore()+'%');
       const badge=mixFind('.mix-percent');
       badge.hidden=revealed===null;badge.classList.toggle('met',solved);
       if(revealed!==null)badge.setAttribute('aria-label','にている どあい '+revealed+'パーセント');
       else badge.removeAttribute('aria-label');
-      badge.textContent=revealed===null?'':revealed+'%';
+      badge.textContent=revealed===null?'':(short?'おためし ':'')+revealed+'%';
       mixFind('.mix-msg').textContent=(crowded&&(!msg||msg.includes('１しょく'))?remedy:msg)||(needsPair()&&counts.filter(Boolean).length<2?(num?'もう １しょく えらぼう':'２しょく えらんで まぜよう'):!num?'えのぐを えらんでね':!ready?'ゆびで くるくる！':t?'おなじ いろに なったかな？':'どんな いろが できたかな？');
       mixRoot.querySelectorAll('[data-pigment]').forEach(b=>{
         const i=+b.dataset.pigment;
         b.classList.remove('suggest');b.lastChild.textContent=amount(counts[i]);b.disabled=solved||num>23;
       });
+      mixFind('.mix-revisit')?.remove();
+      if(previous&&revealed!==null&&!short&&!beforeUndo){
+        const old=previous.counts.slice(),now=counts.slice();
+        const replayBtn=Playroom.btn(pot.parentElement,'▶ くらべる',()=>{
+          const d=Playroom.dialog('どの １てきが きいたかな？'),row=d.querySelector('.play-row'),msg=d.querySelector('p');
+          const stages=[old.slice()];
+          now.forEach((n,i)=>{
+            while(old[i]!==n&&stages.length<60){
+              old[i]+=Math.sign(n-old[i])*Math.min(1,Math.abs(n-old[i]));
+              stages.push(old.slice())
+            }
+          });
+          let cursor=0;
+          const sw=document.createElement('div');sw.className='mix-replay';row.before(sw);
+          const back=Playroom.btn(row,'↶ まえ',()=>{cursor--;showStep()});
+          const next=Playroom.btn(row,'１てき →',()=>{cursor++;showStep()});
+          function showStep(){
+            const c=stages[cursor];
+            sw.style.background=hex(paint(c));sw.textContent=score(c,t.c)+'%';
+            msg.textContent=(cursor===0?'まえ':cursor===stages.length-1?'いま':'ためし')+'　'+c.map((n,i)=>n?names[i]+amount(n):'').filter(Boolean).join(' ・ ');
+            back.disabled=!cursor;next.disabled=cursor===stages.length-1;
+          }
+          showStep()
+        });replayBtn.className='mix-revisit';
+      }
       const restore=mixFind('[data-act=prior]');restore.hidden=solved||!previous||revealed===null;
       for(const k of ['draw','check','undo','clear','keep','hint']){
         const b=mixFind('[data-act='+k+']');
@@ -418,15 +445,15 @@
             return;
           }
           beforeUndo=null;const pct=revealed=score(counts,target().c);
+          if(needsPair()&&counts.filter(Boolean).length<2){
+            mission?.react('think');updatePaint('あと １しょく！ ２しょくで きろくするよ');return;
+          }
           if(lastAttempt?.version!==revision){previous=lastAttempt;lastAttempt={color,pct,version:revision,counts:counts.slice()}}
 
           const result=read(MIX,{}),name=target().name;
           result[name]=Math.max(result[name]||0,pct);store(MIX,result);
           mixFind('.mix-best').textContent='ベスト '+result[name]+'%';
           const pass=goalScore();
-          if(needsPair()&&counts.filter(Boolean).length<2){
-            mission?.react('think');updatePaint('もう １しょく いれて まぜよう！');return;
-          }
           if(pct<pass){
             mission?.react('think');
             updatePaint('にてる '+pct+'% ／ もくひょう '+pass+'%　ヒントも あるよ');return;
@@ -444,7 +471,9 @@
         }
       }
     });
-    return {open:newPaint,adjustPaint,refreshGoal(){mixFind('.mix-goal').textContent=goalScore()+'% いじょう';},enter(){StudioSound.preload();if(!mixFind('.art-play'))newPaint(level,index);
+    return {open:newPaint,request(l,i){requested=[l,i]},adjustPaint,refreshGoal(){mixFind('.mix-goal').textContent=goalScore()+'% いじょう';},enter(){StudioSound.preload();
+      if(requested){const [l,i]=requested;requested=null;newPaint(l,i)}
+      else if(!mixFind('.art-play'))newPaint(level,index);
       if(!mission&&!solved&&sum(counts)){
         const d=Playroom.dialog('おさらに '+sum(counts)+'てき のこっているよ'),row=d.querySelector('.play-row');
         Playroom.btn(row,'つづきから',()=>d.close());
@@ -638,10 +667,10 @@
     const s=step();
     earFind('.beats').innerHTML=q.answers.map((n,i)=>`<span class="${answer[i]!=null?'on':''}">${answer[i]!=null?pitchLabel(n):'？'}</span>`).join('');
     earFind('[data-act=listen]').textContent=heard?'▶ もういちど':'▶ おとを きく';
-    earFind('.ear-tools').innerHTML=done?action('octaves','♪ '+notes[q.seq.at(-1)]+'を くらべる')+action('next',round===4?'けっかを みる':'つぎへ →','primary'):
+    earFind('.ear-tools').innerHTML=done?((skipped||lit||help||step().kind==='copy')?action('same-note','ひかりなしで １おん'):'')+action('octaves','♪ '+notes[q.seq.at(-1)]+'を くらべる')+action('next',round===4?'けっかを みる':'つぎへ →','primary'):
       action('strategy','★ きくコツ')+(s.kind!=='copy'||PlayLevel.value('ear')>0?action('hint',s.kind==='compare'?'おとの なまえ':'ひかる ヒント'):'')+action('pass','こたえを きく');
     if(!done)text(heard?'おなじ おとを おそう':'「おとを きく」を おしてね');
-    if(done)text((wrong||help?'おぼえたね！ ':'せいかい！ ')+q.answers.map(pitchLabel).join(' → '));
+    if(done)text((skipped?'いっしょに きいたね！ ':wrong||help?'やりとげたね！ ':'せいかい！ ')+q.answers.map(pitchLabel).join(' → '));
   }
   function listen(reveal=false){
     updateEar();
@@ -756,18 +785,19 @@
     }
     if(a==='next'){if(!done)return;if(++round===5)finishSet();else next();return;}
     if(a==='again')return start(stepIndex);
-    if(a==='try-ear'||a==='one'){
-      const wanted=a==='try-ear'?pick(step().keys):lastErrors[0],other=white.find(k=>k!==wanted);
+    if(a==='try-ear'||a==='one'||a==='same-note'){
+      const wanted=a==='same-note'?q.seq.at(-1):a==='try-ear'?pick(step().keys):lastErrors[0],other=white.find(k=>k!==wanted);
       if(wanted==null)return;
       const d=Playroom.dialog('もう１かい　おなじ おとは？');
+      const play=seq=>sing(seq,a==='same-note'?{shift:q.shift,voice:q.voice,reveal:false}:{});
       const row=d.querySelector('.play-row'),note=d.querySelector('p');
       d.addEventListener('close',()=>stop());
       for(const k of shuffle([wanted,other]))Playroom.btn(row,notes[k]+' '+letters[k],()=>{
         note.textContent=k===wanted?'できた！　'+notes[k]:'きみの おと → おてほん';
-        sing(k===wanted?[wanted]:[k,wanted]);
+        play(k===wanted?[wanted]:[k,wanted]);
         if(k===wanted)row.querySelectorAll('button').forEach(b=>b.disabled=true);
       });
-      Playroom.btn(d,'♪ きく',()=>sing([wanted]));sing([wanted]);return
+      Playroom.btn(d,'♪ きく',()=>play([wanted]));play([wanted]);return
     }
     if(a==='review')return start(stepIndex,lastErrors);
     if(a==='advance')return start(Math.min(stepIndex+1,steps.length-1));

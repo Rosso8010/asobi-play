@@ -106,12 +106,13 @@
    const k=page%20,j=Math.floor(page/20);
    return {name:finishes[j]+objects[k],story:stories[k],title:title(page),series:j};
  }
- function medal(page){
+ function medal(page,outline=false){
    const k=page%20,j=Math.floor(page/20);
    const [rim,shade,lace]=[['#ffcf50','#b96323','#ff795a'],['#ffb590','#c25265','#e44a81'],['#ff8263','#9b4265','#ffdc69'],['#b2c9ff','#50518c','#787bde'],['#78eadb','#147b98','#96a2ff']][j];
    const rows=[0,282,560,818,1122],cols=[0,282,554,836,1109,1402],x=k%5,y=Math.floor(k/5);
    const cut=[cols[x]+1,rows[y]+1,cols[x+1]-cols[x]-2,rows[y+1]-rows[y]-2].join(' ');
    const toy='<svg x="-39" y="-39" width="78" height="78" overflow="hidden" viewBox="'+cut+'"><image width="1402" height="1122" href="./charms-v1.webp"/></svg>';
+   if(outline)return '<svg viewBox="-40 -40 80 80" aria-hidden="true">'+toy+'</svg>';
    const border=many(12,i=>g(0,0,1,circ(0,-44,2,'#fff9'),i*30));
    const pin=[circ(0,0,5,white),g(0,0,.7,shine(white)),p('M0-6L6 0L0 6L-6 0Z',white),circ(0,0,6,white)+circ(3,-2,5,shade),many(5,i=>g(0,0,1,circ(0,-4,3,white),72*i))][j];
    return '<svg class="charm" viewBox="-62 -60 124 132" aria-hidden="true">'+

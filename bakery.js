@@ -23,8 +23,9 @@ const BakeryTill=(()=>{
     const first=index===0;
     let product=first?[0,2,2,0,1,0][level-1]:pick([0,1,2,3,4]);
     if(previous&&previous[0]===product)product=(product+1)%5;
-    const ids=level===6?[[0,1],[3,4],[0,0,2],[2,3],[1,1],[0,4],[2,2,3]][index%7]:[product];
-    if(previous&&level===6&&same(previous,ids))ids[0]=(ids[0]+1)%5;
+    const addFruit=previous&&previous.length<3;
+    const ids=addFruit?[...previous,2]:level===6?[[0,1],[3,4],[0,0,2],[2,3],[1,1],[0,4],[2,2,3]][index%7]:[product];
+    if(previous&&!addFruit&&level===6&&same(previous,ids))ids[0]=(ids[0]+1)%5;
     const items=ids.map(i=>menu[i]),total=sum(items);
     let payment,extra=0;
     if(level<=2)payment=total+[0,-1,1][kind]*(level===1?10:pick([10,20,30]));
@@ -34,8 +35,9 @@ const BakeryTill=(()=>{
       payment=[100,90,100,150,150][product];extra=kind===1?total-payment:product===0?100:50;
     }
     if(level===6)payment=[500,total-50,1000,total][index<4?index:pick([0,1,2,3])];
+    if(addFruit){payment=level===1?total:Math.ceil(total/100)*100;extra=0}
     if(payment<total&&!extra)extra=level===6&&index>3&&Math.random()<.5?100:total-payment;
-    const cash=split(payment,level===1?[10]:[1,5,10,50,100,500,1000]);
+    const cash=split(payment,level===1&&!addFruit?[10]:[1,5,10,50,100,500,1000]);
     const shelf=[...new Set(ids)];
     if((shelf.length<2||style==='full')&&(ids.includes(3)||ids.includes(4)))shelf.push(...[3,4].filter(n=>!shelf.includes(n)));
     for(const n of [0,1,2,3,4])if(!shelf.includes(n)&&shelf.length<(style==='easy'?2:5))shelf.push(n);
@@ -337,7 +339,7 @@ const Bakery=(()=>{
         return btn('bun:'+n,bread(n),'bk-stock-bun','data-slot="'+s+'" aria-label="'+breads[n]+' '+position+'の パン '+q.menu[n]+'えん"');
       }).join('');
       return '<div class="bk-bin" data-rack="'+n+'" role="group" tabindex="0" data-zone="rack" aria-label="'+breads[n]+'の かご　のこり '+(3-qty(q.selected,n))+'こ">'+
-        '<div class="bk-basket">'+breadBasket()+stock+'</div><span class="bk-tag">'+breads[n]+'<b>'+q.menu[n]+'えん</b></span></div>';
+        '<div class="bk-basket">'+breadBasket()+stock+'</div><span class="bk-tag">'+(NextPlay.tag(n)||breads[n])+'<b>'+q.menu[n]+'えん</b></span></div>';
   }
   function tongs(n){
     return bread(n)+svg(path('M24 100L74 19Q80 9 86 19L136 100','none','#754537',12)+
@@ -473,7 +475,7 @@ const Bakery=(()=>{
     return html+(n===1000?'<i class="bk-clip"></i>':'');
   }
   const key='asobi-bakery-v1';
-  let root,stats,q,hint,caption,voice,guest,count,drag,skipIndex,dialog,waitUntil=0;
+  let root,stats,q,hint,caption,voice,guest,drag,skipIndex,dialog,waitUntil=0;
   const btn=(cmd,label,kind='',attr='')=>`<button type="button" class="${kind}" data-act="${cmd}" ${attr}>${label}</button>`;
   const find=s=>root.querySelector(s);
   const yen=n=>`<strong>${n}</strong><small>えん</small>`;
@@ -520,7 +522,7 @@ const Bakery=(()=>{
       case 'change':return btn('undo','↶ １まい もどす','',q.tray.length?'':'disabled')+
         btn('pay','おつりを かくにん ✓','bk-primary',q.tray.length?'':'disabled');
       case 'hand':return '';
-      case 'done':return btn('next',count%3?'つぎの おきゃくさん →':'あと さんにん むかえる →','bk-primary')+(['till','play'].includes(q.style)?'':btn('regular','おなじ こが また くる','bk-repeat'));
+      case 'done':return btn('next',stats.total%3?'つぎの おきゃくさん →':'あと さんにん むかえる →','bk-primary')+(['till','play'].includes(q.style)?'':btn('regular','おなじ こが また くる','bk-repeat'));
     }
   }
   // The customer is always on the left and the cashier is always on the right.
@@ -598,7 +600,7 @@ const Bakery=(()=>{
   }
   function controls(done,open,cash){
     const machine=cash||['compare','total','ask'].includes(q.phase);
-    const heading=done&&!(count%3)?PlayWords.people(count)+'に わたせたね！':title();
+    const heading=done&&!(stats.total%3)?'スタンプ ３こ！ ★１':title();
     const help=btn('repeat','♪ きく','',PREF.speech?'':'hidden')+
       '<h2>'+(machine?registerFace():heading)+'</h2>'+(open&&q.phase!=='order'?btn('hint',q.phase==='change'&&hint>=2?'おてほん':'ヒント','bk-hint'):'');
     return '<div class="bk-panel'+(machine?' bk-machine':'')+'"><div class="bk-help">'+help+'</div>'+
@@ -623,6 +625,7 @@ const Bakery=(()=>{
     if(cash)find('.bk-body').scrollTop=prev;
   }
   function regularOrder(){
+    if(q.ids.length===q.previous.length+1&&q.ids.at(-1)===2)return 'まえの パンに いちごパンを １こ たしてね！';
     return 'こんどは '+q.ids.map(id=>breads[id]).join(' と ')+'を ください！';
   }
   function next(skip=false,regular=false){
@@ -910,9 +913,10 @@ const Bakery=(()=>{
     hint=0;
     if(q.phase==='done'){
       if(stats.day!==new Date().toDateString()){stats.day=new Date().toDateString();stats.today=0}
-      count++;stats.today++;stats.total++;stats.steps[q.level-1]++;save();skipIndex=0;
-      voice='yay'+(count%3===0?6:count%5===0?5:q.added?q.returned.length?3:1:q.returned.length?2:0);
-      if(count%3===0)PLAY_STARS.event('bakery');
+      stats.today++;stats.total++;stats.steps[q.level-1]++;save();skipIndex=0;
+      voice='yay'+(stats.total%3===0?6:stats.total%5===0?5:q.added?q.returned.length?3:1:q.returned.length?2:0);
+      if(stats.total%3===0)PLAY_STARS.earn('bakery','guest-'+stats.total,1);
+      try{localStorage.setItem('bakery-slip',JSON.stringify({total:q.total,paid:sum(q.paid)}))}catch{}
       chime('paper');chime('printer',calm()?0:.42);
     }else{
       voice=prompt();
@@ -952,7 +956,7 @@ const Bakery=(()=>{
       '<div class="bk-ident"><span>'+stamp+'</span><span>No. '+String(stats.total).padStart(4,'0')+'</span></div>'+
       '<hr>'+lineItems+'<hr>'+row('ごうけい　'+q.ids.length+'こ',q.total,'bk-due')+
       row('もらった おかね',sum(q.paid))+row('おつり',sum(q.returned))+
-      '<div class="bk-bars" aria-hidden="true"></div><small>ありがとうございました</small></div></div></section>';
+      '<div class="bk-marks">'+[0,1,2].map(n=>'<i class="'+(n<((stats.total-1)%3+1)?'ink':'')+'">'+bread(1)+'</i>').join('')+'<b>３こで ★１</b></div><small>ありがとうございました</small></div></div></section>';
   }
   function sheet(close){
     cancelDrag();releaseHeld();RushStudio.stop();stylePick=stats.style;
@@ -1138,7 +1142,7 @@ const Bakery=(()=>{
       if(e.key==='Escape')releaseHeld();
       if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-zone]')){e.preventDefault();activate(e.target)}
     };
-    held=null;blockClickUntil=0;count=skipIndex=waitUntil=0;guest=Math.floor(Math.random()*4);
+    held=null;blockClickUntil=0;skipIndex=waitUntil=0;guest=Math.floor(Math.random()*4);
     if(!resumeOrder(data?.order))next();
   }
   function resumeOrder(draft){

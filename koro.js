@@ -670,8 +670,20 @@ window.createKoro=function(){
   map.className='koro-book';map.setAttribute('aria-label','コースえらび');
   document.body.appendChild(map);
   function clearedStageCount(){return STAGES.filter((_,i)=>cleared[i]).length;}
+  function littleCourse(i){
+    const stage=STAGES[i],s=stage.sp();
+    const drawing=stage.build().map(p=>{
+      const {w,h}=dims(p.t);
+      if(p.t==='star')return '<circle fill="#f4ad23" stroke="#99611f" stroke-width="12" cx="'+(p.x+26)+'" cy="'+(p.y+26)+'" r="44"/>';
+      if(p.t==='tramp')return '<path stroke="#ad4a77" stroke-width="25" d="M'+p.x+' '+p.y+'L'+p.x2+' '+p.y2+'"/>';
+      if(p.t==='rail')return '<polyline fill="none" stroke="#178f87" stroke-width="22" points="'+p.pts.join(' ')+'"/>';
+      const path=p.t==='rampL'?'M0 0L116 116H0Z':p.t==='rampR'?'M116 0V116H0Z':p.t==='fan'?'M42 -110L-16 -38H20V20H64V-38H100Z':'M0 0H'+w+'V'+Math.max(h,32)+'H0Z';
+      return '<path fill="'+(p.t==='fan'?'#449bec':'#318a80')+'" transform="translate('+p.x+' '+p.y+')" d="'+path+'"/>';
+    }).join('');
+    return '<svg aria-hidden="true" class="preview-course" viewBox="-15 -20 990 585"><rect x="0" y="510" width="960" height="26" fill="#94ccb0"/>'+drawing+'<circle fill="#ee4f46" cx="'+s.x+'" cy="'+s.y+'" r="40"/></svg>'
+  }
   function showBook(page){
-    const tile=i=>'<button data-kr-mode="'+i+'" class="'+(cleared[i]?'won ':'')+(mode===i?'here':'')+'"><b>'+(i+1)+'</b><span>'+STAGE_TITLES[i]+'<small>レール '+allowance(i)+'</small></span>'+(cleared[i]?'<i>⚑</i>':'')+'</button>';
+    const tile=i=>'<button data-kr-mode="'+i+'" class="'+(cleared[i]?'won ':'')+(mode===i?'here':'')+'"><b>'+(i+1)+'</b>'+littleCourse(i)+'<span>'+STAGE_TITLES[i]+'<small>レール '+allowance(i)+'</small></span>'+(cleared[i]?'<i>⚑</i>':'')+'</button>';
     const group=(z,from,to)=>'<section style="--zone:'+themes[z]+'"><h3 class="world'+z+'"><span>'+zones[z]+'</span></h3><div>'+STAGES.slice(from,to).map((_,i)=>tile(i+from)).join('')+'</div></section>';
     map.innerHTML='<header><strong>コロコロ　⚑ '+clearedStageCount()+' / '+STAGES.length+'</strong>'+(mode<0&&!clearedStageCount()?'<button data-kr-mode="0">🔴 １から</button><button data-kr-mode="42">〰️ レール 43から</button>':'')+'<button data-close>とじる</button></header>'+
       '<nav><button data-kr-mode="-1">じゆう ∞</button>'+['1 〜 26','27 〜 42','レール 43 〜 '+STAGES.length].map((s,j)=>'<button data-book="'+j+'" aria-pressed="'+(page===j)+'">'+s+'</button>').join('')+'</nav>'+
@@ -703,7 +715,7 @@ window.createKoro=function(){
   const compare=document.createElement('button');
   compare.id='kr-compare';compare.hidden=true;compare.textContent='▶ くらべる';
   meter.append(compare);
-  let replay=null,fork=-1;
+  let replay=null,fork=-1,lastLayout=[],changedPart=null;
   function resetReplay(){
     replay=null;fork=-1;compare.hidden=true;compare.textContent='▶ くらべる';
   }
@@ -717,12 +729,21 @@ window.createKoro=function(){
     if(fork<0)return;
     cancelDrag();
     replay={from:Math.max(0,fork-14),to:Math.min(Math.max(trace.length,previousTrace.length)-1,fork+24),time:0};
-    compare.textContent='もどる';say('むらさきの てんせんは まえ。みどりは いま');
+    compare.textContent='もどる';say(changedPart?'オレンジは かえた ところ。むらさきは まえ、みどりは いま':'むらさきの てんせんは まえ。みどりは いま');
   };
   function compareDraw(){
     const {from,to,time}=replay;
     const at=PREF.calm?to:Math.min(to,from+Math.floor(time*12));
     ctx.save();ctx.fillStyle='#fffdf4ba';ctx.fillRect(0,0,W,H);
+    if(changedPart){
+      const p=changedPart;
+      ctx.save();ctx.strokeStyle='#ea6a11';ctx.lineCap='round';ctx.lineWidth=8;
+      if(p.pts||p.x2!=null){
+        const pts=p.pts||[p.x,p.y,p.x2,p.y2];
+        ctx.beginPath();ctx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);ctx.stroke();
+      }else{const size=dims(p.t);rr(ctx,p.x-6,p.y-6,size.w+12,size.h+12,12);ctx.stroke()}
+      ctx.restore();
+    }
     for(const [samples,col,dash] of [[previousTrace,'#783bba',[10,8]],[trace,'#007964',[]]]){
       const last=Math.min(at,samples.length-1),p=samples[last],q=samples[Math.min(fork,samples.length-1)];
       ctx.strokeStyle=col;ctx.lineWidth=6;ctx.lineCap='round';ctx.setLineDash(dash);ctx.beginPath();
@@ -738,7 +759,7 @@ window.createKoro=function(){
     ctx.restore();
   }
   function loadStage(m){
-    resetReplay();clueNote=null;showDrop=false;
+    resetReplay();lastLayout=[];changedPart=null;clueNote=null;showDrop=false;
     trace=[];previousTrace=[];trailBall=null;toggleTrace(false);trailButton.hidden=true;
     RushStudio.stop();
     cancelDrag();mode=m;balls=[];history=[];ghost=null;acc=0;undoBtn.disabled=true;
@@ -824,7 +845,14 @@ window.createKoro=function(){
     resetReplay();
     if(mode>=0)balls=[];
     balls.push({x:clamp(x,14,W-14),y:clamp(y,16,FLOOR-16),vx:0,vy:0,r:14,spin:0,warpCd:0,notes:new Set(),trail:[],smile:0});
-    if(trace.length>2)previousTrace=trace;
+    const layout=parts.filter(p=>!p.locked).map(({t,x,y,x2,y2,pts})=>({t,x,y,x2,y2,pts:pts?.slice()}));
+    if(trace.length>2){
+      previousTrace=trace;
+      const diff=(a,b)=>a.filter(p=>!b.some(v=>JSON.stringify(v)===JSON.stringify(p)));
+      const added=diff(layout,lastLayout),gone=diff(lastLayout,layout);
+      changedPart=added.length<=1&&gone.length<=1?(added[0]||gone[0]):null;
+    }
+    lastLayout=layout;
     clueNote=null;showDrop=false;trailBall=balls.at(-1);trace=[];toggleTrace(previousTrace.length>2);trailButton.hidden=!previousTrace.length;
     if(balls.length>8)balls.shift();brief();sfx('pop');
   }

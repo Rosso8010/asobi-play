@@ -196,7 +196,7 @@
     }
     function brush(a,b){var x=current().canvas.getContext('2d');x.save();if(tool==='stamp'){if(lastStamp&&Math.hypot(b.x-lastStamp.x,b.y-lastStamp.y)<Math.max(30,size*2)){x.restore();return;}x.globalAlpha=opacity;x.font=Math.max(32,size*3)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(stamp,b.x,b.y);lastStamp=b;x.restore();return;}x.lineCap='round';x.lineJoin='round';x.lineWidth=size;x.globalAlpha=opacity;x.strokeStyle=color;x.fillStyle=color;if(tool==='rainbow'){x.strokeStyle=x.fillStyle='hsl('+((Date.now()/8)%360)+',80%,60%)';}if(tool==='eraser')x.globalCompositeOperation='destination-out';if(tool==='mix'){
         x.restore();
-        var radius=Math.max(10,Math.round(size)),distance=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.max(1,Math.ceil(distance/Math.max(2,radius*.5)));
+        var radius=Math.max(18,Math.round(size)),distance=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.max(1,Math.ceil(distance/Math.max(2,radius*.5)));
         for(var step=1;step<=steps;step++)mixAt(x,a.x+(b.x-a.x)*step/steps,a.y+(b.y-a.y)*step/steps,radius);
         return;
       }
@@ -235,22 +235,39 @@
       if(w<1||h<1)return;
       const src=mixSource.data,stride=Math.max(1,Math.floor(r/9));
       const samples=new Map(),rr=r*r;
-      let first=-1,varied=false;
+      let first=-1;
       for(let y=top;y<top+h;y+=stride)for(let x=left;x<left+w;x+=stride){
         const d2=((x+.5-cx)**2+(y+.5-cy)**2)/rr,i=(y*WIDTH+x)*4;
         if(d2>=1||src[i+3]<10)continue;
         const key=(src[i]<<16)|(src[i+1]<<8)|src[i+2];
-        if(first<0)first=key;
-        if(Math.max(Math.abs((first>>16)-src[i]),Math.abs(((first>>8)&255)-src[i+1]),Math.abs((first&255)-src[i+2]))>10)varied=true;
         samples.set(key,(samples.get(key)||0)+src[i+3]*(1-d2));
       }
-      if(!samples.size){mixSource.ink=null;return;}
+      // Carry the first pigment across a gap. Do not mark bare paper.
+      if(!samples.size)return;
+      const m=mixSource;
+      // Ignore low-coverage fringe colours created by canvas antialiasing.
+      let mass=0,dominant=first,big=0;
+      for(const [key,w] of samples){mass+=w;if(w>big){dominant=key;big=w}}
+      first=dominant;
+      const apart=(a,b)=>Math.max(Math.abs((a>>16)-(b>>16)),Math.abs((a>>8&255)-(b>>8&255)),Math.abs((a&255)-(b&255)))>14;
+      let secondary=0;
+      for(const [key,w] of samples)if(apart(key,first))secondary+=w;
+      // A grazing contact shouldn't replace a strong mix with nearly pure paint.
+      let varied=secondary>mass*.12;
+      if(!varied&&m.pick!=null){
+        if(apart(first,m.pick)&&(m.second==null||apart(first,m.second)||m.carry<.08)){
+          samples.clear();samples.set(first,1);samples.set(m.pick,1);m.second=first;
+          varied=true;
+        }
+      }
+      if(m.pick==null)m.pick=first;
       if(varied){
         const fresh=Atelier.blendPixels(samples);
-        mixSource.ink=mixSource.ink?fresh.map((v,k)=>v*.74+mixSource.ink[k]*.26):fresh;
+        const alpha=Math.min(.72,secondary/mass||.72);
+        m.ink=m.ink?fresh.map((v,k)=>v*alpha+m.ink[k]*(1-alpha)):fresh;
         mixSource.carry=1;
       }else{
-        mixSource.carry*=.64;
+        mixSource.carry*=.93;
         if(!mixSource.ink||mixSource.carry<.08)return;
       }
       const patch=ctx.getImageData(left,top,w,h),dst=patch.data;
@@ -262,14 +279,15 @@
         const edge=Math.min(1,(1-d2)*1.55);
         const strength=edge*edge*(3-2*edge)*opacity*mixSource.carry;
         const empty=!dst[j+3];
+        if(strength<=0)continue;
         for(let k=0;k<3;k++){
           const base=empty?src[i+k]:dst[j+k];
           dst[j+k]=base+(mixSource.ink[k]-base)*(empty?1:strength);
         }
-        if(empty)dst[j+3]=Math.round(src[i+3]*strength);
+        if(dst[j+3]<src[i+3])dst[j+3]+=Math.round((src[i+3]-dst[j+3])*strength);
       }
       ctx.putImageData(patch,left,top);
-      mixSource.changed=true;
+      mixSource.changed=true;mixSource.lastInk=m.ink;
     }
     function bucket(p){var src=composite().getContext('2d').getImageData(0,0,WIDTH,HEIGHT).data,x=current().canvas.getContext('2d'),dest=x.getImageData(0,0,WIDTH,HEIGHT),data=dest.data,seed=Math.floor(p.y)*WIDTH+Math.floor(p.x),base=Array.prototype.slice.call(src,seed*4,seed*4+4),seen=new Uint8Array(WIDTH*HEIGHT),queue=new Int32Array(WIDTH*HEIGHT),head=0,tail=1,n=parseInt(color.slice(1),16),rgb=[n>>16,(n>>8)&255,n&255];queue[0]=seed;seen[seed]=1;
       function visit(i){if(seen[i])return;seen[i]=1;var j=i*4;if(Math.abs(src[j]-base[0])+Math.abs(src[j+1]-base[1])+Math.abs(src[j+2]-base[2])<80)queue[tail++]=i;}
@@ -289,9 +307,15 @@
           remember();drawGeometry(current().canvas.getContext('2d'),pointer.shape,pointer.start,finish);edited=true;
         }
       }
+      if(pointer.beforeMix&&mixSource&&e.type==='pointerup')brush(pointer.p,point(e));
+      if(pointer.beforeMix&&mixSource?.changed){
+        const result=Atelier.kit.hex(mixSource.lastInk.map(Math.round));
+        chip(result);note('まざったよ！ 「まぜた いろ」で つかえるよ');
+        try{localStorage.setItem('asobi-last-mixed',result)}catch{}
+      }
       if(pointer.beforeMix&&mixSource&&!mixSource.changed){
         history=pointer.beforeMix.history;future=pointer.beforeMix.future;updateButtons();
-        edited=false;note('２つの いろの さかいめを なぞってね');
+        edited=false;note('２つの いろを かいて つなぐように なぞってね');
       }
       pointer=null;mixSource=null;if(edited){changed();}else render();}
     view.addEventListener('pointerup',end);view.addEventListener('pointercancel',end);view.addEventListener('lostpointercapture',end);
@@ -299,7 +323,7 @@
     var toolExample=document.createElement('canvas');toolExample.width=178;toolExample.height=25;toolExample.hidden=true;
     const strip=document.createElement('div');strip.className='studio-tool-strip';
     strip.append(toolLabel,toolExample);toolbar.before(strip);
-    var toolHint={line:'はしから はしへ ドラッグ',circle:'まんなかから 外へ ドラッグ',shapeStamp:'図形をえらんで 紙をタップ',blur:'せんの ふちを なでる',smudge:'いろを そとへ ひっぱる',mix:'２つの いろの さかいめを なぞる'};
+    var toolHint={line:'はしから はしへ ドラッグ',circle:'まんなかから 外へ ドラッグ',shapeStamp:'図形をえらんで 紙をタップ',blur:'せんの ふちを なでる',smudge:'いろを そとへ ひっぱる',mix:'いろから いろへ ゆびで くるくる'};
     function explainTool(label){
       var hint=toolHint[tool];toolLabel.textContent=label+(hint?' · '+hint:' 選択中');
       var hasExample=tool==='blur'||tool==='smudge'||tool==='mix';
@@ -329,10 +353,10 @@
     function extraTool(id,label){var b=button(label,function(){commitSelection();tool=id;Object.keys(toolButtons).forEach(function(k){toolButtons[k].setAttribute('aria-pressed',k===tool?'true':'false');});explainTool(label);note(label);});toolButtons[id]=b;b.setAttribute('aria-pressed','false');side.appendChild(b);return b;}
     extraTool('rainbow','🌈 にじいろペン');extraTool('stamp','★ スタンプ');
     var stamps=document.createElement('details'),summary=document.createElement('summary');summary.textContent='スタンプをえらぶ';stamps.appendChild(summary);Array.from('🐶🐱🐭🐰🦊🐻🐼🐸🐵🐥🦁🐮🐷🐨🦄🐟🐬🐙🦋🐞🦖🦕🌸🌷🌻🍀🌈⭐🌙☀️☁️⛄❄️🔥🍎🍌🍓🍉🍦🍩🍰🍭🚗🚌🚒🚂✈️🚀⛵⚽🏀🎈🎁🎀🎵🎹🥁👑💎💖✨😀😆😍😺🤖👻').forEach(function(ch){stamps.appendChild(button(ch,function(){stamp=ch;toolButtons.stamp.click();}));});side.appendChild(stamps);
-    var colorInput=document.createElement('input');colorInput.type='color';colorInput.value=color;colorInput.setAttribute('aria-label','いろ');colorInput.addEventListener('input',function(){color=colorInput.value;});toolbar.appendChild(colorInput);
+    var colorInput=document.createElement('input');colorInput.type='color';colorInput.value=color;colorInput.setAttribute('aria-label','いろ');colorInput.addEventListener('input',function(){color=colorInput.value;if(tool==='mix')toolButtons.pen.click();});toolbar.appendChild(colorInput);
     toolButtons.pen.after(colorInput);
     const effects=document.createElement('div');
-    effects.className='studio-effects';
+    effects.className='studio-effects basic';
     effects.setAttribute('role','group');
     effects.setAttribute('aria-label','ぬった いろを かえる');
     effects.append(toolButtons.mix,toolButtons.blur,toolButtons.smudge);
@@ -381,7 +405,7 @@
       });
     });challenge.classList.add('basic');toolbar.append(lastPaint,challenge,more);more.classList.add('basic');
     function layout(simple){
-      if(simple){if(tool!=='pen'&&tool!=='eraser')toolButtons.pen.click();side.classList.add('hidden')}
+      if(simple){if(!['pen','eraser','mix'].includes(tool))toolButtons.pen.click();side.classList.add('hidden')}
       toolbar.classList.toggle('simple',simple);more.textContent=simple?'もっと ＋':'すっきり';
       more.setAttribute('aria-expanded',String(!simple));
       try{localStorage.setItem('asobi-draw-layout',simple?'simple':'all')}catch{}

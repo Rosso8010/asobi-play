@@ -6,7 +6,35 @@
  function state(){return C.read(localStorage);}
  function parent(){try{return state().parent;}catch(e){return{range:'mixed',ops:['add','sub','mul','div'],brain:2,priority:true,hint:'step',mob:true,session:10,lock:true};}}
  function notify(text){var e=document.getElementById('quest-message');if(e)e.textContent=text;}
- function persist(){if(run)localStorage.setItem('asobi-quest-run-v1',JSON.stringify(run));}
+ const resumeKey='asobi-quest-run-v1';
+ let seed=0;
+ function random(){
+   if(!active||!run?.continuous)return Math.random();
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   return seed/4294967296;
+ }
+ function persist(){
+   if(!run?.continuous)return;
+   try{localStorage.setItem(resumeKey,JSON.stringify(run));return true}catch{return false}
+ }
+ function homeEntry(){
+   if(document.querySelector('.quest-modal'))return;
+   let saved;
+   try{saved=JSON.parse(localStorage.getItem(resumeKey))}catch{}
+   const all=catalogue(),find=t=>all.find(x=>x.key===t?.key),game=find(saved?.route?.[0]);
+   if(!saved?.continuous||!game||typeof saved.id!=='string'||!Number.isSafeInteger(saved.round)||saved.round<0)return beginRush();
+   const solved=saved.lastAward===saved.id+':'+saved.round;
+   heading('ひらめきラッシュ','');updateBar();bar.querySelector('.quest-progress').textContent='つづきから';
+   const d=modal('どこから あそぶ？',solved?'つぎの もんだいへ':game.name+' を はじめから');
+   d.box.classList.add('rush-continue');
+   const picture=el('div','rb-icon');
+   picture.innerHTML=solved?TravelArt.friend('joy'):RushBook.badge(all.indexOf(game));d.box.prepend(picture);
+   d.box.append(btn((saved.round+(solved?2:1))+'もんめから',()=>{
+      d.close();sessionStart=Date.now();stopTimers();
+      run={...saved,route:[game],index:0,bag:Array.isArray(saved.bag)?saved.bag.map(find).filter(Boolean):[]};
+      if(solved){active=true;paused=false;advance()}else launch()
+   },'quest-primary'),btn('あたらしく',()=>{d.close();beginRush()}),btn('ホームへ',()=>{d.close();show('home')}));
+ }
  function record(kind){if(!active||!run||won)return;try{C.update(localStorage,function(s){var key=run.route[run.index].kind,st=s.stats[key]||{tries:0,hints:0,clears:0};st[kind]=(st[kind]||0)+1;s.stats[key]=st;});}catch(e){notify(e.message);}}
  function stopTimers(){if(timer){clearTimeout(timer);timer=null;}Object.keys(clocks).forEach(function(k){clocks[k].reset();});}
  function heading(title,copy){body.classList.remove('rush-celebrate','rush-menu');body.innerHTML='';body.scrollTop=0;body.appendChild(el('h1','',title));if(copy)body.appendChild(el('p','quest-instruction',copy));}
@@ -48,11 +76,13 @@
    d.box.appendChild(btn('もう５こ',()=>exit(true),'quest-primary'));
    d.box.appendChild(btn('きょうは おしまい',()=>exit(false)));
  }
- function pause(){if(!active||paused)return;paused=true;pausedAt=Date.now();Object.keys(clocks).forEach(function(k){clocks[k].pause();});RushStudio.stop();RushStudio.quiet();var d=modal('一時停止','再開すると、止めたところから続きます。');overlay=d;if(run&&run.continuous){d.box.insertAdjacentHTML('beforeend',PlayLevel.button('rush'));var rest=btn('',function(){},'rush-break-toggle');setupSpeed(d.box);setupBreak(rest);d.box.appendChild(rest);}d.box.appendChild(btn('▶ 再開',function(){d.close();overlay=null;sessionStart+=Date.now()-pausedAt;paused=false;Object.keys(clocks).forEach(function(k){clocks[k].resume();});if(run&&!won)gesture(run.route[run.index],true);}));if(run)d.box.appendChild(btn('ゲームを えらぶ',function(){d.close();overlay=null;paused=false;active=false;engine=null;stopTimers();document.body.classList.remove('quest-playing');window.QUEST.menu('library');}));
+ function pause(){if(!active||paused)return;paused=true;pausedAt=Date.now();Object.keys(clocks).forEach(function(k){clocks[k].pause();});RushStudio.stop();RushStudio.quiet();var d=modal('一時停止','再開すると、止めたところから続きます。');overlay=d;if(run&&run.continuous){
+   if(run.discovery){const card=el('div','run-photo');card.innerHTML='<span class="rb-icon">'+RushBook.badge(catalogue().findIndex(t=>t.key===run.discoveryKey))+'</span>';card.append(document.createTextNode('できた！ '+run.discovery));d.box.append(card)}
+   d.box.insertAdjacentHTML('beforeend',PlayLevel.button('rush'));var rest=btn('',function(){},'rush-break-toggle');setupSpeed(d.box);setupBreak(rest);d.box.appendChild(rest);}d.box.appendChild(btn('▶ 再開',function(){d.close();overlay=null;sessionStart+=Date.now()-pausedAt;paused=false;Object.keys(clocks).forEach(function(k){clocks[k].resume();});if(run&&!won)gesture(run.route[run.index],true);}));if(run)d.box.appendChild(btn('ゲームを えらぶ',function(){d.close();overlay=null;paused=false;active=false;engine=null;stopTimers();document.body.classList.remove('quest-playing');window.QUEST.menu('library');}));
  d.box.appendChild(btn('ホームへ',function(){d.close();overlay=null;paused=false;leaveRun();}));}
- function back(){if(!active){show('home');return;}pause();if(overlay){var p=overlay.box.querySelector('p');p.textContent='星はそのまま。いつでも続きが遊べるよ。';}}
+ function back(){if(!active){show('home');return;}pause();if(overlay){var p=overlay.box.querySelector('p');p.textContent=run?.continuous&&persist()?(won?'つぎの もんだいから あそべるよ':'ホームに もどっても この もんだいの はじめから あそべるよ'):'ここで さいかい できるよ';}}
  function leaveRun(){persist();active=false;engine=null;stopTimers();document.body.classList.remove('quest-playing');show('home');}
- function finish(explanation,hold=0){if(!active||!run||won)return;won=true;var token=run.id+':'+(run.continuous?run.round:run.index);try{var s=C.reward(localStorage,token,1,run.route[run.index].kind);if(run.continuous&&run.lastAward!==token)run.clears=(run.clears||0)+1;run.lastAward=token;persist();
+ function finish(explanation,hold=0){if(!active||!run||won)return;won=true;var token=run.id+':'+(run.continuous?run.round:run.index);try{var s=C.reward(localStorage,token,1,run.route[run.index].kind);if(run.continuous&&run.lastAward!==token)run.clears=(run.clears||0)+1;run.lastAward=token;run.discovery=run.route[run.index].name;run.discoveryKey=run.route[run.index].key;persist();
    const present=()=>{stopTimers();renderResult(explanation,s.stars)};
    if(hold){updateLegacyBars();clocks.quest.setTimeout(present,hold)}else present();
  }catch(e){won=false;notify('星を保存できません。'+e.message);var b=btn('保存を再試行',function(){b.remove();finish(explanation);});body.appendChild(b);}}
@@ -100,7 +130,9 @@
    document.addEventListener('pointerdown',skip,true);
    clocks.quest.setTimeout(skip,3400);
  }
- function launch(){if(!run||run.index>=run.route.length){lobby();return;}stopTimers();active=true;won=false;paused=false;var task=run.route[run.index];engine=task.kind;RushBook.remember(task);document.body.classList.add('quest-playing');var minutes=parent().session;if(minutes>0){clocks.quest.setTimeout(function(){if(!active)return;sessionStart=Date.now();pause();if(overlay)overlay.box.querySelector('p').textContent='設定した利用時間の目安になりました。再開するか、コース選択へ戻るか選べます。';},Math.max(1000,minutes*60000-(Date.now()-sessionStart)));}if(['brain','rush','adventure'].indexOf(engine)>=0){show(engine);var module=engine==='brain'?BRAIN:engine==='rush'?RUSH:ADVENTURE;module.questStart(task.index||0,PlayLevel.value('rush')===0?parent().brain:2+PlayLevel.value('rush'));updateLegacyBars();gesture(task);return;}show('quest');renderTask();gesture(task);}
+ function launch(){if(!run||run.index>=run.route.length){lobby();return;}stopTimers();active=true;won=false;paused=false;var task=run.route[run.index];engine=task.kind;
+ if(run.seedRound!==run.round){run.seedRound=run.round;run.taskPace=PlayLevel.value('rush');run.seed=Math.random()*4294967296>>>0;run.difficulty=PlayLevel.value('rush')===0?parent().brain:2+PlayLevel.value('rush');persist()}
+ seed=run.seed;RushBook.remember(task);document.body.classList.add('quest-playing');var minutes=parent().session;if(minutes>0){clocks.quest.setTimeout(function(){if(!active)return;sessionStart=Date.now();pause();if(overlay)overlay.box.querySelector('p').textContent='設定した利用時間の目安になりました。再開するか、コース選択へ戻るか選べます。';},Math.max(1000,minutes*60000-(Date.now()-sessionStart)));}if(['brain','rush','adventure'].indexOf(engine)>=0){show(engine);seed=run.seed;var module=engine==='brain'?BRAIN:engine==='rush'?RUSH:ADVENTURE;module.questStart(task.index||0,run.difficulty);updateLegacyBars();gesture(task);return;}show('quest');renderTask();gesture(task);}
  function start(route,label,continuous){if(route.some(function(t){return t.kind==='stop'||t.kind==='traffic'||t.kind==='adventure'&&t.index===3;})){beginRush();return;}sessionStart=Date.now();stopTimers();run={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),route:route,index:0,step:0,label:label,continuous:!!continuous,round:0,bag:[],started:Date.now(),lastAward:null};persist();launch();}
  function guide(text){if(window.speak)speak(text,'ja-JP',.9);}
  function catalogue(){var a=[];RUSH.questGames().forEach(function(name,i){a.push({kind:'rush',index:i,name:name,key:'rush:'+i});});BRAIN.questGames().forEach(function(game,i){a.push({kind:'brain',index:i,name:game.n,key:'brain:'+i});});['ジュエル・ハンター','まほうのおつかい','スカイ・チェンジ'].forEach(function(name,i){a.push({kind:'adventure',index:i,name:name,key:'adventure:'+i});});a.push({kind:'math',name:'宝箱のカギ',key:'math:0'});try{if(state().owned.length)a.push({kind:'map',name:'ピース・アトラス',key:'map:0'});if(state().exhibits.length)a.push({kind:'find',name:'てんじひん さがし',key:'find:0'});}catch(ignore){}return a;}
@@ -176,12 +208,16 @@
  function updateLegacyBars(){document.querySelectorAll('.quest-skip').forEach(function(b){b.disabled=!active||!run||!run.continuous;});document.querySelectorAll('.quest-legacy-bar').forEach(function(bar){var old=bar.querySelector('.quest-legacy-buddy');if(old)old.remove();if(buddy){var im=el('img','quest-legacy-buddy');im.src=buddy.img;im.alt='相棒 '+buddy.title;bar.appendChild(im);}});document.querySelectorAll('.quest-legacy-bar .quest-progress').forEach(function(e){e.textContent=(run.continuous?(run.round+1)+' もんめ':'STAGE '+(run.index+1)+' / '+run.route.length);});document.querySelectorAll('.quest-legacy-bar .quest-wallet').forEach(function(e){try{e.textContent='★ '+state().stars;}catch(ignore){}});}
  function header(){var b=el('div','quest-bar');b.appendChild(btn('↩ もどる',back));b.appendChild(el('strong','quest-progress','コース選択'));b.appendChild(el('span','quest-wallet','★ ０'));b.appendChild(btn('⏭ パス',function(){if(run&&run.continuous)advance();},'quest-skip'));b.insertAdjacentHTML('beforeend',PlayLevel.button('rush'));b.appendChild(btn(manual()?'じぶんで ▾':'じどう ▾',pause,'rush-options'));b.appendChild(btn('おやすみ',pause));return b;}
  function init(){if(initializing)return;initializing=true;['quest','shop','collection'].forEach(function(id){var s=el('div','screen quest-screen');s.id='scr-'+id;if(id==='quest'){screen=s;bar=header();s.appendChild(bar);body=el('main','quest-body');body.id='quest-body';s.appendChild(body);}else{var h=el('div','topbar');h.appendChild(btn('🏠 ホーム',function(){show('home');},'homebtn'));h.appendChild(el('strong','',id==='shop'?'ガチャポン':'ミュージアム'));s.appendChild(h);var content=el('main','quest-body');content.id=id+'-body';s.appendChild(content);}document.body.appendChild(s);});
-  hooks.quest={enter:function(){ready=true;if(!active)ARTSAVE.all().then(function(a){if(active||window.cur!=='quest')return;works=a;try{var id=state().buddy;buddy=a.find(function(w){return w.id===id;})||null;}catch(ignore){}if(menuRequested){const target=menuRequested;menuRequested=false;if(target==='library')library();else lobby();}else beginRush();}).catch(function(){if(active||window.cur!=='quest')return;works=[];beginRush();});},leave:function(){if(!active)stopTimers();}};hooks.shop={enter:shop,leave:MUSEUM.leaveShop};hooks.collection={enter:collection};
+  hooks.quest={enter:function(){ready=true;if(!active)ARTSAVE.all().then(function(a){if(active||window.cur!=='quest')return;works=a;try{var id=state().buddy;buddy=a.find(function(w){return w.id===id;})||null;}catch(ignore){}if(menuRequested){const target=menuRequested;menuRequested=false;if(target==='library')library();else lobby();}else homeEntry();}).catch(function(){if(active||window.cur!=='quest')return;works=[];homeEntry();});},leave:function(){if(!active)stopTimers();}};hooks.shop={enter:shop,leave:MUSEUM.leaveShop};hooks.collection={enter:collection};
   ['brain','rush','adventure'].forEach(function(k){var b=header();if(k==='brain'){b.appendChild(btn('ヒント',function(){BRAIN.questHint();}));}b.classList.add('quest-legacy-bar');document.getElementById('scr-'+k).prepend(b);});
   var adventure=document.querySelector('.home-card[data-go=adventure]');adventure.dataset.go='quest';adventure.querySelector('.card-name').textContent='ひらめきラッシュ';adventure.querySelector('.card-sub').textContent='押したらすぐ！ミニゲームラッシュ';document.querySelector('.home-card[data-go=brain]').remove();document.querySelector('.home-card[data-go=rush]').remove();['shop','collection'].forEach(function(k){var b=btn('',function(){show(k);},'home-card');b.dataset.go=k;b.style.setProperty('--tile',k==='shop'?'#d7a35a':'#75aeb7');b.appendChild(el('span','big',k==='shop'?'🎰':'🏛'));b.appendChild(el('span','card-name',k==='shop'?'ガチャポン':'ミュージアム'));b.appendChild(el('span','card-sub',k==='shop'?'にほん・ほし・かせき など５しゅるい':'発見したものを飾ろう'));document.querySelector('.home-grid').appendChild(b);});
   var settings=document.querySelector('#settings-ovl .settings-actions'),parentButton=btn('🔒 保護者設定（２秒長押し）',function(){}),hold=null;parentButton.addEventListener('pointerdown',function(e){parentButton.setPointerCapture(e.pointerId);hold=setTimeout(function(){hold=null;parentPanel();},2000);});['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){parentButton.addEventListener(ev,function(){if(hold){clearTimeout(hold);hold=null;}});});parentButton.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.repeat){hold=setTimeout(function(){hold=null;parentPanel();},2000);}});parentButton.addEventListener('keyup',function(){if(hold){clearTimeout(hold);hold=null;}});settings.before(parentButton);
   document.addEventListener('visibilitychange',function(){if(document.hidden&&active)pause();});window.addEventListener('storage',function(e){if(e.key==='asobi-world-v1'){if(window.cur==='shop')shop();if(window.cur==='collection')collection();}});
  }
- window.QUEST={partner:()=>buddy,catalogue:catalogue,beginRush:beginRush,advance:advance,menu:function(page){menuRequested=page==='library'?'library':true;active=false;stopTimers();show('quest');},runInfo:function(){return run?{continuous:run.continuous,round:run.round,game:run.route[run.index],bag:run.bag}:null;},renderMathHint:function(q,container){hintMath(q,null,container);},parent:parent,clocks:clocks,active:function(k){return active&&(!k||engine===k);},paused:function(){return paused;},finish:finish,record:record,pause:pause,parentPanel:parentPanel,render:renderTask,start:start,buy:function(id){return C.buy(localStorage,id,5);},state:state,lobby:lobby,enter:function(){show('quest');},screenChanging:function(name){if(active&&['quest','brain','rush','adventure'].indexOf(name)<0){active=false;engine=null;stopTimers();document.body.classList.remove('quest-playing');}},hintText:function(text){record('hints');notify(text);},init:init};
+ window.QUEST={random,pace:()=>active&&run?.continuous?(run.taskPace??0):PlayLevel.value('rush'),variant(create){
+   if(!run?.continuous)return create();
+   if(run.variantRound!==run.round){run.variant=create();run.variantRound=run.round;persist()}
+   return run.variant
+ },partner:()=>buddy,catalogue:catalogue,beginRush:beginRush,advance:advance,menu:function(page){menuRequested=page==='library'?'library':true;active=false;stopTimers();show('quest');},runInfo:function(){return run?{continuous:run.continuous,round:run.round,game:run.route[run.index],bag:run.bag}:null;},renderMathHint:function(q,container){hintMath(q,null,container);},parent:parent,clocks:clocks,active:function(k){return active&&(!k||engine===k);},paused:function(){return paused;},finish:finish,record:record,pause:pause,parentPanel:parentPanel,render:renderTask,start:start,buy:function(id){return C.buy(localStorage,id,5);},state:state,lobby:lobby,enter:function(){show('quest');},screenChanging:function(name){if(active&&['quest','brain','rush','adventure'].indexOf(name)<0){active=false;engine=null;stopTimers();document.body.classList.remove('quest-playing');}},hintText:function(text){record('hints');notify(text);},init:init};
  window.addEventListener('DOMContentLoaded',init);
 })();

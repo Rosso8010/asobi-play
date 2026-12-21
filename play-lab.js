@@ -18,7 +18,7 @@ const PlayWords=(()=>{
 })();
 
 const PlayLab=(()=>{
-  function myWord(it,ink,g,dpr,play,abc=-1){
+  function myWord(it,ink,g,dpr,play,abc=-1,items=[]){
     let word=it.word.split('…').pop().trim();
     const i=word.indexOf(it.ch);
     if(i<0)return play();
@@ -37,6 +37,7 @@ const PlayLab=(()=>{
       if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches) c.animate?.([{transform:'translateY(-70px)',opacity:.35},{transform:'translateY(0)',opacity:1}],{duration:550,easing:'ease-out'});
       Playroom.btn(d,'♪ '+it.ch+'　'+it.ch.toLowerCase(),()=>speak(it.ch,'en-US',.78));
       Playroom.btn(d,'♪ '+word,()=>speak(word,'en-US',.78));
+      if(abc<26&&items.length>=26)Playroom.btn(d,'えで ２たく',()=>Discover.words(abc,items.map(it=>[it.ch,it.word.split('…').pop().trim()])));
       Playroom.btn(d,'こもじを さがそう',()=>{d.close();Fine.letters(it.ch,abc,word)});
     }else{
       const more=({
@@ -61,6 +62,7 @@ const PlayLab=(()=>{
           はし:'🥢',はと:'🕊️',ひまわり:'🌻',ひよこ:'🐥',ふね:'🚢',ふく:'👕',へや:'🛋️',へそ:'👶',ほたる:'✨',ほん:'📖',
           まめ:'🫘',みみ:'👂',みず:'💧',むぎ:'🌾',けむり:'💨',めだか:'🐟',もり:'🌲',やぎ:'🐐',やさい:'🥕',ゆび:'☝️',ゆめ:'💭',よる:'🌙',
           らっぱ:'🎺',そら:'🌤️',りす:'🐿️',かえる:'🐸',れんげ:'🌸',れんこん:'🪷',ろうそく:'🕯️',いろ:'🎨',わた:'☁️',わかめ:'🌿','てを あらう':'🧼','えを かく':'🖍️',りんご:'🍎',みかん:'🍊'};
+        Playroom.btn(d,'おはなし',()=>Discover.tale(it.ch,word,c,pictures[word]||it.emoji));
         for(const text of new Set([word,...more]))Playroom.btn(choices,(pictures[text]||it.emoji)+'\n'+text,()=>{
           word=text;const pos=word.indexOf(it.ch);row.replaceChildren(word.slice(0,pos),letter,word.slice(pos+1));speak(word,'ja-JP',.85);
         });
@@ -72,6 +74,7 @@ const PlayLab=(()=>{
   function sign(d,target,playLast){
     const msg=d.querySelector('p'),word='シツ'.includes(target)?'シャツとアイス':'メロンパンとソーダ';
     const sign=document.createElement('div');sign.className='lab-sign';
+    Playroom.btn(d,'パンの ねふだ',()=>{d.close();Discover.sign()});
     const start=Playroom.btn(d,'かんばんで さがす',()=>{
       start.remove();d.append(sign);
       msg.textContent='「'+target+'」は どこ？';

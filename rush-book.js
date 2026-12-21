@@ -6,7 +6,7 @@ const RushBook=(()=>{
  const make=(parent,tag,cls,html='')=>{
    const e=document.createElement(tag);e.className=cls;e.innerHTML=html;parent.append(e);return e;
  };
- const pace=()=>PlayLevel.value('rush');
+ const pace=()=>QUEST.pace();
  const group=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
  function activity(index,h){
    const {win,miss,clock,btn,choice,seq,stamp,shuffle,pick,ri,shape,dice,animals,letters,colors}=h;
@@ -198,15 +198,19 @@ const RushBook=(()=>{
    return {line:{text:tips[i],keys:['^hint'+i]},visual:g.help};
  }
  const icons='toy0|toy1|toy2|toy3|toy4|toy5|apple|rabbit|123|toy6|321|toy7|apple|0|toy8|toy9|BB|→B|ABC|Aa|山|川|花|🎨|●|🟢|◯|panda|elephant|cat|cow|dog|toy10|ball|balloon|mole|basket|book-rocket|bin|fly|book-egg|car|ball|net|star|book-bud|bell|◎|☺|book-flower|umbrella|book-cake|apple|butterfly|book-house|book-parasol|lion|chick|book-chick|▲●|+2|10|→|box|toy11|●▲|toy12|▦|fish|🧱|toy13|toy15|bear|↻|◉|🔑|elephant|◐|toy14|▥|▦|book-ruby|basket|rocket|key|🗾|🪐'.split('|');
+ function badge(i){
+   const k=icons[i]||'★';
+   return k==='bin'?'<img alt="" src="rush-bin.png">':/^[a-z][a-z0-9-]*$/.test(k)?img(k):k;
+ }
  function library(grid,tasks,start){
    let recent=[];
    try{recent=JSON.parse(localStorage.getItem('rush-recent')||'[]')}catch{}
    const top=document.createElement('div');top.className='rb-recent';
    grid.before(top);
    function card(t,i){
-     const b=document.createElement('button'),k=icons[i],tone=i%5;
+     const b=document.createElement('button'),tone=i%5;
      b.className='rb-tile tone'+tone;
-     const symbol=k==='bin'?'<img alt="" src="rush-bin.png">':/^[a-z][a-z0-9-]*$/.test(k)?img(k):k;
+     const symbol=badge(i);
      make(b,'span','rb-icon',symbol).setAttribute('aria-hidden','true');
      make(b,'strong','',t.name);
      const verb=[37,40,49].includes(i)?'たたく':i===51?'なぞる':[38,41,42,43,50,52,53,54,85].includes(i)?'はこぶ':[8,10,18,58].includes(i)?'ならべる':[30,46].includes(i)?'きく':[31,72,82].includes(i)?'おぼえる':i===71?'たどる':i===64?'あわせる':i>=65&&i<=80?'かんがえる':i>=32&&i<=48?'タッチ':'えらぶ';
@@ -225,5 +229,5 @@ const RushBook=(()=>{
      localStorage.setItem('rush-recent',JSON.stringify([key,...prev.filter(k=>k!==key)].slice(0,3)));
    }catch{}
  }
- return {activity,help,library,remember};
+ return {activity,help,library,remember,badge};
 })();

@@ -38,6 +38,10 @@
  function record(seq,result){
    const s=sessions[level];
    s.log=s.log.filter(r=>r.seq!==seq);
+   if(level===0&&s.guess){
+     s.report='よそう　'+s.guess+'　→　けっか　'+(result==='はしが でた'?'でた':'でない');
+     s.guess=null;
+   }
    s.log.unshift({seq,result});s.log.length=Math.min(s.log.length,3);
  }
  function lighthouse(){
@@ -145,10 +149,14 @@
      scene(s)+'<div class="spark-message '+(s.won?'success':'')+'" role="status">'+(s.won?'<strong>✓ できた！</strong>':level===0&&s.discovered?'<strong>✓ クリアずみ</strong>':s.demo?'<span data-star-name></span> が ':'')+s.msg+'</div>'+
      seq+(solo?'':'<div class="spark-row">'+options+button('try',route?'うごかす':'ためす','class="spark-run"')+'</div>')+
      '<div class="spark-log" aria-label="ためした けっか">'+(log|| (level===0?'赤と 青の スイッチを おしてみよう':level===1?'絵の 花に さわってみよう':' '))+'</div>'+
-     '<footer>'+(route&&s.previous?button('last','さっきの みち'):'')+button('hint','ヒント')+button('reset','やりなおす')+(level===0?button('again','おてほん'):'')+
+     '<footer>'+(level===0?button('guess',s.guess?'よそう　'+s.guess:'よそうする'):'')+(route&&s.previous?button('last','さっきの みち'):'')+button('hint','ヒント')+button('reset','やりなおす')+(level===0?button('again','おてほん'):'')+
      (solo?button('assist',latch?'１本ゆび ✓':'１本ゆび','aria-pressed="'+latch+'"'):'')+
      ((s.won||level===0&&s.discovered)&&level<4?button('next','つぎの めんへ','class="spark-run"'):'')+'</footer></div>';
    find('[data-pace]').disabled=paused;
+   if(!level&&s.report&&!s.demo&&!s.guess){
+     const r=document.createElement('strong');r.className='prediction';r.textContent=s.report;
+     find('.spark-log').prepend(r)
+   }
    if(route&&s.lastPath){
      s.lastPath.slice(1).forEach(([x,y],i)=>{
        const mark=document.createElement('span');mark.className='sky-step'+(s.seq!==s.previous||paused?' faint':'');
@@ -392,6 +400,14 @@
      stop();level=k==='next'?level+1:n;
      latch=PlayLevel.value('spark')<0&&level===1;
      render();return;
+   }
+   if(k==='guess'){
+     const d=Playroom.dialog('つぎは はしが でるかな？');
+     d.querySelector('p').textContent='よそうと くらべて みよう。ちがっても はっけん！';
+     for(const g of ['でる','でない','よそう なし'])Playroom.btn(d.querySelector('.play-row'),g,()=>{
+       s.guess=g==='よそう なし'?null:g;d.close();render()
+     });
+     return
    }
    if(k==='watch'){RushStudio.stop();demoVideo();return;}
    if(k==='hint'){

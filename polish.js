@@ -79,6 +79,7 @@ const Fine=(()=>{
         const max=Math.max(3,digits.indexOf(item.ch)+1),mark=({七:'🔵',八:'🐚',十:'☝️'})[item.ch]||KANJI_MEANINGS[item.ch].symbol;
         let n=0;
         row.classList.add('count-glyphs');
+        if('一二'.includes(item.ch))button(d,'つ・人・円 で よむ',()=>Discover.readings(item.ch==='一'?1:2));
         for(let i=0;i<max;i++){
           const b=button(row,mark,()=>{
             const k=digits[n++];b.disabled=true;b.textContent=mark+' '+k;
@@ -242,6 +243,24 @@ const Fine=(()=>{
     const recent=records.filter(t=>t.local).slice(-2);
     if(recent.length!==2)return;
     const row=el('div','duo');box.append(row);
+    button(row,'Ａ・Ｂ ききくらべ',()=>{
+      const {row:controls,msg,d}=panel('ふたつの こえを くらべよう');
+      const player=new Audio();let selected=0,offset=0;
+      const start=button(controls,'はじめから',()=>{offset=0;listen(selected)});
+      const middle=button(controls,'５びょうから',()=>{offset=5;listen(selected)});
+      middle.disabled=recent.some(t=>t.dur<=5.1);
+      const buttons=recent.map((t,i)=>button(controls,i?'▶ Ｂ いま':'▶ Ａ まえ',()=>listen(i)));
+      const keep=button(controls,'',()=>{player.pause();save(recent[selected]);d.close()});
+      function listen(i){
+        selected=i;player.pause();player.src=recent[i].url;player.currentTime=offset;
+        buttons.forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+        start.setAttribute('aria-pressed',offset===0);middle.setAttribute('aria-pressed',offset===5);
+        keep.textContent=(i?'Ｂ':'Ａ')+(recent[i].savedId?' ほぞんずみ':' を のこす');keep.disabled=!!recent[i].savedId;
+        msg.textContent=(i?'Ｂ':'Ａ')+'　'+offset+'びょうから。えらんだ こえだけ アルバムへ';
+        player.play().catch(e=>{if(e.name!=='AbortError')msg.textContent='もういちど おしてね'})
+      }
+      d.addEventListener('close',()=>{player.pause();player.removeAttribute('src');player.load()});listen(0)
+    }).className='ab-listen';
     recent.forEach((t,i)=>{
       const card=el('div');row.append(card);
       button(card,i?'▶ いまの こえ':'▶ まえの こえ',()=>choose(records.indexOf(t)));

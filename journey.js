@@ -213,7 +213,8 @@
     const points=TravelWorld.course(page),width=points[9].x+50;
     const {next,frontier}=progress(state.trip,state.later);
     const base=page*10,spot=next<0?9:Math.max(0,Math.min(9,next-base));
-    const travel=celebration?.first&&next===at+1&&at>=base&&at<base+9;
+    const travel=celebration?celebration.first&&next===at+1&&at>=base&&at<base+9:
+      next>base&&next<base+10&&!!state.trip[next-1];
     const here=points[spot],origin=travel?points[spot-1]:here;
     const road=points.map(({x,y},i)=>{
       if(!i)return 'M0 84 Q20 '+y+' '+x+' '+y;
@@ -254,7 +255,7 @@
       </div>
       <div class="trip-footer">${make('hero',hero()+'<span data-star-name></span> ✎','class="hero-button" aria-label="主人公をえらぶ"')}
        ${state.later.length?make('flags','⚑ あとで '+state.later.length,'class="flags"'):''}
-       <span class="position-tip">この章　あと ${state.trip.slice(base,base+10).filter(x=>!x).length}もん　↔</span>
+       <span class="position-tip"><i class="prize-shadow ${stamps(page)===10?'found':''}" aria-hidden="true">${TravelWorld.medal(page,stamps(page)!==10)}</i> この章　あと ${state.trip.slice(base,base+10).filter(x=>!x).length}もん　↔</span>
        ${make('resume',preview?'ステージ '+(next+1)+' へ':next<0?'もういちど':frontier<0?'はたを えらぶ':celebration?'つぎへ →':next===0?'しゅっぱつ →':resumeLabel(route[next%10],next+1),'class="travel-go"')}
       </div>
       <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>

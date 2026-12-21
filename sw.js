@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v151-bakery' + self.registration.scope;
+var CACHE = 'asobi-v152-studio' + self.registration.scope;
 var ASSETS = [
   './play-lab.js','./play-lab.css',
   './garden-toys.webp','./garden.js','./garden.css','./trail-lands.webp','./kana-son.mp4',
@@ -38,7 +38,7 @@ var ASSETS = [
   './japan-map.js',
   './redesign.css',
   './redesign.js',
-  './studio.js','./studio-kana-dictionary.json','./studio-kana-dictionary-LICENSE.txt','./studio-card-sparkle.webp','./studio-card-filigree.webp',
+  './play-next.js','./play-next.css','./studio.js','./studio-kana-dictionary.json','./studio-kana-dictionary-LICENSE.txt','./studio-card-sparkle.webp','./studio-card-filigree.webp',
   './backup.js',
   './manifest.webmanifest',
   './icon-180.png',
