@@ -71,19 +71,21 @@ const Fine=(()=>{
         }
       }
     }
-    const apple=mode==='kanji'&&item.ch==='一';
+    const digits='一二三四五六七八九十',apple=mode==='kanji'&&digits.includes(item.ch);
     node.tabIndex=done||apple?0:-1;node.setAttribute('aria-disabled',String(!done&&!apple));node.setAttribute('aria-label',item.word+' を きく');
     node.onclick=()=>{
       if(apple){
-        const {row,msg}=panel('りんごを かぞえよう');
+        const {row,msg,d}=panel('ひとつずつ かぞえよう');
+        const max=Math.max(3,digits.indexOf(item.ch)+1),mark=({七:'🔵',八:'🐚',十:'☝️'})[item.ch]||KANJI_MEANINGS[item.ch].symbol;
         let n=0;
-        for(const name of ['ひとつ','ふたつ','みっつ']){
-          const b=button(row,'🍎',()=>{
-            b.disabled=true;b.textContent='🍎 '+['一','二','三'][n]+'つ';
-            const word=['ひとつ','ふたつ','みっつ'][n++];
-            msg.textContent='りんごが '+word;speak(msg.textContent,'ja-JP',.84);
-          });b.setAttribute('aria-label','りんご');
+        row.classList.add('count-glyphs');
+        for(let i=0;i<max;i++){
+          const b=button(row,mark,()=>{
+            const k=digits[n++];b.disabled=true;b.textContent=mark+' '+k;
+            msg.textContent=kanjiSample(k).word;speak(msg.textContent,'ja-JP',.84);
+          });b.setAttribute('aria-label','ひとつ かぞえる');
         }
+        button(d,'ぶんを きく',read);
         return;
       }
       if(!done)return;if(mode==='kanji')read();else speak(item.word.split(' … ').pop(),mode==='abc'?'en-US':'ja-JP',.84)};
@@ -144,7 +146,15 @@ const Fine=(()=>{
     const tray=el('div','chip-tray');tray.append(l,arrow,r);row.append(tray);
     const undo=button(row,'↶ もどす',()=>{if(moved){moved--;draw()}});
     const go=button(row,'← １こ うつす',move);
-    function move(){if(moved<need){moved++;sfx(moved===need?'yay':'pop');draw()}}
+    function move(){if(moved<need){
+      const origin=r.querySelector('i')?.getBoundingClientRect();
+      moved++;sfx(moved===need?'yay':'pop');draw();
+      const dot=l.querySelectorAll('i.right')[moved-1];
+      if(dot&&origin&&!PREF.calm){
+        const end=dot.getBoundingClientRect();
+        dot.animate?.([{transform:'translate('+(origin.left-end.left)+'px,'+(origin.top-end.top)+'px)'},{transform:'translateY(-10px)',offset:.8},{transform:'none'}],{duration:440});
+      }
+    }}
     function draw(){
       l.replaceChildren(el('strong','',a+moved));r.replaceChildren(el('strong','',b-moved));
       const rem=b-moved;

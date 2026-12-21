@@ -1,10 +1,17 @@
 (function(root){
  'use strict';
  var C=root.WORLD_CORE,session=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),seq=0,toastTimer;
- function notify(text){var t=document.getElementById('shared-star-toast');if(!t){t=document.createElement('div');t.id='shared-star-toast';t.setAttribute('role','status');document.body.appendChild(t);}t.textContent=text;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},1800);}
+ let batch=0,lastToast=0;
+ function notify(text,amount=0){var t=document.getElementById('shared-star-toast');if(!t){t=document.createElement('div');t.id='shared-star-toast';t.setAttribute('role','status');document.body.appendChild(t);}const now=performance.now();
+ if(amount){
+   batch=(t.classList.contains('show')&&now-lastToast<1000?batch:0)+amount;
+   text='★ ＋'+batch+'　スペシャルスターをゲット！';
+ }else batch=0;
+ lastToast=now;t.textContent=text;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},1800);}
  function refresh(){var s;try{s=C.read(localStorage);}catch(e){return;}document.querySelectorAll('.shared-star-balance,.quest-wallet').forEach(function(b){b.textContent='★ '+s.stars;b.setAttribute('aria-label','スペシャルスター '+s.stars+'個');});}
- function earn(mode,id,amount,cooldown){if(!C)return false;var token='play:'+mode+':'+id;try{var before=C.read(localStorage);if(before.awards.indexOf(token)>=0)return false;if(cooldown&&Date.now()-(Number(localStorage.getItem('asobi-play-star-time'))||0)<3000)return false;C.reward(localStorage,token,amount||1,mode);if(cooldown)localStorage.setItem('asobi-play-star-time',String(Date.now()));refresh();if(mode!=='journey')notify('★ ＋'+(amount||1)+'　スペシャルスターをゲット！');return true;}catch(e){notify('星を保存できません：'+e.message);return false;}}
- function event(mode,amount){if(root.QUEST&&QUEST.active())return false;return earn(mode,session+':'+(++seq),amount||1,true);}
+ function earn(mode,id,amount){if(!C)return false;var token='play:'+mode+':'+id;try{var before=C.read(localStorage);if(before.awards.indexOf(token)>=0)return false;C.reward(localStorage,token,amount||1,mode);refresh();if(mode!=='journey')notify('',amount||1);return true;}catch(e){notify('星を保存できません：'+e.message);return false;}}
+ const settled=new WeakSet();
+ function event(mode,amount,attempt){if(root.QUEST&&QUEST.active()||attempt&&settled.has(attempt))return false;const ok=earn(mode,session+':'+(++seq),amount||1);if(ok&&attempt)settled.add(attempt);return ok;}
  function hash(text){var n=2166136261;for(var i=0;i<text.length;i++)n=Math.imul(n^text.charCodeAt(i),16777619);return(n>>>0).toString(36);}
  function artwork(row){if(!row||row.deletedAt||!row.img)return;earn(row.kind==='coloring'?'coloring':row.kind==='3d'?'draw3d':'oekaki','art:'+hash(row.img),3);}
  function enter(){

@@ -195,7 +195,7 @@
     function saveDish(){
       if(!bowl)return;
       if(!solved&&sum(counts)){
-        if(!store(trayKey(),{counts,history,ratios,ratio:bowl.ratio()}))
+        if(!store(trayKey(),{counts,history,ratios,ratio:bowl.ratio(),previous,lastAttempt,revision,revealed}))
           mixFind('.mix-msg').textContent='おさらを ほぞん できなかったよ';
       }else try{localStorage.removeItem(trayKey());}catch(_){}
     }
@@ -207,6 +207,10 @@
         !saved.history.every(valid)||!Array.isArray(saved.ratios)||saved.ratios.length!==saved.history.length||!saved.ratios.every(fraction))return;
       counts=saved.counts;history=saved.history;ratios=saved.ratios;
       bowl.restore(counts,pigments,paint(counts),saved.ratio);
+      const attempt=t=>t&&valid(t.counts)&&target()?{counts:t.counts,color:hex(paint(t.counts)),pct:score(t.counts,target().c),version:t.version}:null;
+      previous=attempt(saved.previous);lastAttempt=attempt(saved.lastAttempt);
+      revision=Number.isSafeInteger(saved.revision)?saved.revision:0;
+      if(lastAttempt&&lastAttempt.version===revision&&saved.revealed!=null)revealed=lastAttempt.pct;
     }
     function remember(){
       revision++;
@@ -300,7 +304,7 @@
         if(pair)compare.innerHTML='<i style="background-color:'+pair[0]+'"></i>'+pair[1]+'<i style="background-color:'+hex(paint(counts))+'"></i>いま';
         if(revealed!==null&&previous){
           const diff=revealed-previous.pct;
-          compare.innerHTML='<i style="background-color:'+previous.color+'"></i>まえ '+previous.pct+'%'+compare.innerHTML+' '+(diff>0?'＋':'')+diff+Fine.diff(counts,previous.counts,names,pigments.map(c=>hex(c)));
+          compare.innerHTML='<i style="background-color:'+hex(paint(t.c))+'"></i>みほん <i style="background-color:'+previous.color+'"></i>まえ '+previous.pct+'% <i style="background-color:'+hex(paint(counts))+'"></i>いま '+revealed+'% ('+(diff>0?'＋':'')+diff+') '+Fine.diff(counts,previous.counts,names,pigments.map(c=>hex(c)));
         }
       }
       const badge=mixFind('.mix-percent');
@@ -391,7 +395,7 @@
         case 'half':
           remember();counts=counts.map(n=>n/2);bowl.half();revealed=null;
           updatePaint('いろは そのまま、りょうは はんぶん！');break;
-        case 'clear':beforeUndo=null;counts=cleanTray();history=[];ratios=[];revealed=null;bowl.clear();StudioSound.sound('wash');updatePaint();break;
+        case 'clear':previous=lastAttempt=null;beforeUndo=null;counts=cleanTray();history=[];ratios=[];revealed=null;bowl.clear();StudioSound.sound('wash');updatePaint();break;
         case 'hint':{
           if(sum(counts)>23){updatePaint();RushStudio.say(mixFind('.mix-msg').textContent);return;}
           const tip=guide();updatePaint(tip);mission?.react('idea');
@@ -440,7 +444,12 @@
         }
       }
     });
-    return {open:newPaint,adjustPaint,refreshGoal(){mixFind('.mix-goal').textContent=goalScore()+'% いじょう';},enter(){StudioSound.preload();if(!mixFind('.art-play'))newPaint(level,index);},leave:StudioSound.leave};
+    return {open:newPaint,adjustPaint,refreshGoal(){mixFind('.mix-goal').textContent=goalScore()+'% いじょう';},enter(){StudioSound.preload();if(!mixFind('.art-play'))newPaint(level,index);
+      if(!mission&&!solved&&sum(counts)){
+        const d=Playroom.dialog('おさらに '+sum(counts)+'てき のこっているよ'),row=d.querySelector('.play-row');
+        Playroom.btn(row,'つづきから',()=>d.close());
+        Playroom.btn(row,'あらって はじめから',()=>{d.close();mixFind('[data-act=clear]').click()});
+      }},leave:StudioSound.leave};
   }
   const trayPrefix='asobi-tray-v1-';
   const pendingTray=seed=>!!read(trayPrefix+seed,null)?.counts;
@@ -566,6 +575,7 @@
     earFind('.ear-list [aria-pressed=true]')?.scrollIntoView({block:'nearest'});
   }
   function start(n,reviewNotes=[]){
+    store(earDraft,null);
     stepIndex=n;hinted=retried=firstTry=repeats=0;round=clean=guided=listened=0;marks=[];lastErrors=[];retry=[];review=!!reviewNotes.length;
     const keys=step().keys,missed=review?reviewNotes:(Array.isArray(record().missed)?record().missed:[]);
     const weak=keys.filter(k=>missed.includes(k));
@@ -670,6 +680,10 @@
     if(help&&!skipped)hinted++;
     if(wrong)retried++;
     if(!wrong&&!help){if(lit||step().kind==='copy'&&PlayLevel.value('ear')<=0)guided++;else {clean++;if(!replayed)firstTry++;}}
+    if(round<4){
+      if(!retry[round+1])retry[round+1]=question(step(),plan[round+1]);
+      store(earDraft,{stepIndex,round:round+1,plan,marks,clean,guided,listened,firstTry,hinted,retried,repeats,review,lastErrors,retry});
+    }else store(earDraft,null);
     updateEar();earRoot.querySelectorAll('.ear-progress .now').forEach(el=>el.classList.add(marks[round]));
     if(round===4){
       const saved=stats(),old=saved.records[stepIndex]||{};
@@ -774,7 +788,31 @@
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){stop();if(mode==='quiz'&&!done){heard=false;keysDisabled(true);text('もういちど きいてね');}}
   });
+  const earDraft='asobi-echo-draft';
+  function resumeSet(){
+    const s=read(earDraft,null),level=steps[s?.stepIndex];
+    const count=n=>Number.isInteger(n)&&n>=0&&n<=4;
+    if(!level||!Number.isInteger(s.stepIndex)||!count(s.round)||!s.round||!Array.isArray(s.plan)||s.plan.length!==5||
+       !s.plan.every(n=>level.keys.includes(n))||!Array.isArray(s.marks)||s.marks.length!==s.round||
+       !s.marks.every(m=>['past','assisted','heard'].includes(m))||
+       ![s.clean,s.guided,s.listened,s.firstTry,s.hinted,s.retried,s.repeats].every(count)||
+       !Array.isArray(s.lastErrors)||!s.lastErrors.every(n=>level.keys.includes(n))||!Array.isArray(s.retry)||s.retry.length>5)return false;
+    ({stepIndex,round,plan,marks,clean,guided,listened,firstTry,hinted,retried,repeats,review,lastErrors}=s);
+    retry=s.retry.map(t=>t&&Array.isArray(t.seq)&&t.seq.length===(level.kind==='compare'?2:level.length)&&t.seq.every(n=>level.keys.includes(n))&&
+      Array.isArray(t.answers)&&t.answers.length===(level.kind==='compare'?1:t.seq.length)&&t.answers.every((n,i)=>n===(level.kind==='compare'?+(t.seq[1]>t.seq[0]):t.seq[i]))&&['keys','bell','flute'].includes(t.voice)&&[-12,0,12].includes(t.shift)?t:null);
+    next();
+    const d=Playroom.dialog('♪ あと '+(5-round)+'もん');
+    const row=d.querySelector('.play-row');d.querySelector('p').textContent=level.title;
+    const bird=document.createElement('canvas');bird.width=160;bird.height=120;row.before(bird);
+    const notes=document.createElement('span');notes.className='echo-return';notes.textContent='♪ '.repeat(round)+'○ '.repeat(5-round);
+    notes.setAttribute('aria-label',round+'もん おわったよ');row.before(notes);
+    const actor=PlayMotion.owl(bird);d.addEventListener('close',()=>actor?.stop?.());
+    Playroom.btn(row,'つづきから',()=>d.close());
+    Playroom.btn(row,'さいしょから',()=>{d.close();start(stepIndex)});
+    return true;
+  }
   function enterEar(){
+    if(resumeSet())return;
     const last=stats().last;
     if(!q||round>=5||mode==='menu')start(Number.isInteger(last)&&steps[last]?last:0);
     else {if(!done)heard=false;renderEar();}

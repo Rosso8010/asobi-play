@@ -34,7 +34,8 @@ const PlayLab=(()=>{
       letter.replaceChildren(custom?it.ch:c);toggle.textContent=custom?'じぶんの もじ':'おてほん'
     });
     if(abc>=0){
-      Playroom.btn(d,'♪ '+it.ch,()=>speak(it.ch,'en-US',.78));
+      if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches) c.animate?.([{transform:'translateY(-70px)',opacity:.35},{transform:'translateY(0)',opacity:1}],{duration:550,easing:'ease-out'});
+      Playroom.btn(d,'♪ '+it.ch+'　'+it.ch.toLowerCase(),()=>speak(it.ch,'en-US',.78));
       Playroom.btn(d,'♪ '+word,()=>speak(word,'en-US',.78));
       Playroom.btn(d,'こもじを さがそう',()=>{d.close();Fine.letters(it.ch,abc,word)});
     }else{
@@ -52,7 +53,15 @@ const PlayLab=(()=>{
       })[it.ch]||[];
       if(more.length){
         const choices=document.createElement('div');choices.className='try-words';row.after(choices);
-        for(const text of new Set([word,...more]))Playroom.btn(choices,text,()=>{
+        const pictures={あひる:'🦆',あめ:'🍬',あし:'🦶',いす:'🪑',いし:'🪨',うみ:'🌊',うし:'🐮',えき:'🚉',えだ:'🌿',おに:'👹',おと:'♪',
+          かに:'🦀',かめ:'🐢',きりん:'🦒',きく:'🌼',くま:'🐻',くも:'☁️',けいと:'🧶',たけ:'🎋',こま:'🌀',こい:'🎏',
+          さくら:'🌸',さる:'🐵',しか:'🦌',しお:'🧂',すず:'🔔',すし:'🍣',せみ:'🌳',ふうせん:'🎈',そば:'🍜',そり:'🛷',
+          たこ:'🐙',たまご:'🥚',ちず:'🗺️',いちご:'🍓',つみき:'🧱',くつ:'👟',てがみ:'✉️',てんとうむし:'🐞',とり:'🐦',とら:'🐯',
+          なし:'🍐',さかな:'🐟',にわ:'🏡',いぬ:'🐶',たぬき:'🦝',ねずみ:'🐭',きつね:'🦊',のり:'🍙',きのこ:'🍄',
+          はし:'🥢',はと:'🕊️',ひまわり:'🌻',ひよこ:'🐥',ふね:'🚢',ふく:'👕',へや:'🛋️',へそ:'👶',ほたる:'✨',ほん:'📖',
+          まめ:'🫘',みみ:'👂',みず:'💧',むぎ:'🌾',けむり:'💨',めだか:'🐟',もり:'🌲',やぎ:'🐐',やさい:'🥕',ゆび:'☝️',ゆめ:'💭',よる:'🌙',
+          らっぱ:'🎺',そら:'🌤️',りす:'🐿️',かえる:'🐸',れんげ:'🌸',れんこん:'🪷',ろうそく:'🕯️',いろ:'🎨',わた:'☁️',わかめ:'🌿','てを あらう':'🧼','えを かく':'🖍️',りんご:'🍎',みかん:'🍊'};
+        for(const text of new Set([word,...more]))Playroom.btn(choices,(pictures[text]||it.emoji)+'\n'+text,()=>{
           word=text;const pos=word.indexOf(it.ch);row.replaceChildren(word.slice(0,pos),letter,word.slice(pos+1));speak(word,'ja-JP',.85);
         });
       }

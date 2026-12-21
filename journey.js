@@ -316,6 +316,31 @@
       });resizeTrip.observe(scroller);
     }
   }
+  // Freeze old answers at the frontier, then introduce unseen characters by stroke count.
+  function kanjiRoad(old,trip){
+    const keys=Object.keys(KANJI_MEANINGS).filter(k=>k.length===1&&KANJI_MEANINGS[k].reading&&KANJI_STROKES[k]);
+    const road={},uses=Object.fromEntries(keys.map(k=>[k,0]));
+    const frontier=progress(trip,old.later).next;
+    for(let p=0;p<100;p++)plan('',-1,p).forEach(({kind,d,tier,seed},i)=>{
+      if(kind!=='kanji')return;
+      const n=p*10+i,cap=[3,6,20][d],strokes=k=>KANJI_STROKES[k].length;
+      const pool=keys.filter(k=>strokes(k)<=cap),r=rng(seed);
+      let k=old.road?.[n];
+      if(!keys.includes(k)){
+        if(tier<=1||trip[n]||n===frontier||old.later?.includes?.(n))k=pool[r(pool.length)];
+        else{
+          const limit=d===1&&tier>=4?Math.min(16,tier*2):cap;
+          const candidates=keys.filter(c=>strokes(c)<=limit);
+          const least=Math.min(...candidates.map(c=>uses[c]));
+          const batch=candidates.filter(c=>uses[c]===least);
+          k=batch[r(batch.length)];
+        }
+      }
+      road[n]=k;uses[k]++;
+    });
+    return road;
+  }
+  let savedRoad;
   function read(){
     date=calendar();let old={};
     try{old=JSON.parse(localStorage.getItem(saveKey))||{};}catch(_){}
@@ -324,7 +349,8 @@
     // Snapshot daily difficulty separately from newly acquired skills.
     const high={ear:old.high?.ear===true,mix:old.high?.mix===true};
     const today=date===old.date&&old.todayLevel?old.todayLevel:high;
-    state={date,trip,high,todayLevel:{ear:today.ear===true,mix:today.mix===true},moves:{...old.moves},later:progress(trip,old.later).later,daily:grades.map((_,i)=>safe(date===old.date?old.daily?.[i]:null,10))};
+    if(!savedRoad||!old.road||Object.keys(old.road).length!==Object.keys(savedRoad).length)savedRoad=kanjiRoad(old,trip);
+    state={date,trip,road:savedRoad,high,todayLevel:{ear:today.ear===true,mix:today.mix===true},moves:{...old.moves},later:progress(trip,old.later).later,daily:grades.map((_,i)=>safe(date===old.date?old.daily?.[i]:null,10))};
   }
   function save(){
     badSave=false;
@@ -558,7 +584,7 @@
     const routeHTML=route.map(({kind,d},i)=>{
       const id=i,done=completed()[id],label=titles[kinds.indexOf(kind)];
       return make('start',`<span class="trail-flag">${done?'⚑ ':''}${id+1}</span>${i===2||i===5?'<i class="tea-break" aria-label="ここで ひとやすみ">🍵</i>':''}${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
-        `data-task="${i}" class="trail-node ${done?'won':id===now?'next':''}" aria-label="${id+1} ${label} ${grades[d]} ${done?'クリア':''}"`);
+        `data-task="${i}" data-sky="${i<3?'あさ':i<6?'ひる':'ゆう'}" class="trail-node ${done?'won':id===now?'next':''}" aria-label="${id+1} ${label} ${grades[d]} ${done?'クリア':''}"`);
     }).join('');
     screen.style.setProperty('--sky',skies[grade]);
     screen.innerHTML=nav(true)+`<div class="journey-body">
@@ -620,9 +646,10 @@
       Coach.buttonStep(button,list,onHint);
       box.appendChild(button);
     };
+    const canRead=PREF.speech&&!!window.speechSynthesis;
     const choose=(q,cue,choices,answer,praise,pronounce,lang='ja-JP')=>{
-      box.innerHTML='<h2>'+q+'</h2><div class="trail-cue">'+cue+'</div><div class="trail-answers">'+shuffle(choices,r).map((v,i)=>make('answer',v,'class="trial"')).join('')+'</div>'+(pronounce?make('hear','♪ きく'):'');
-      if(pronounce){
+      box.innerHTML='<h2>'+q+'</h2><div class="trail-cue">'+cue+'</div><div class="trail-answers">'+shuffle(choices,r).map((v,i)=>make('answer',v,'class="trial"')).join('')+'</div>'+(pronounce&&canRead?make('hear','♪ きく'):'');
+      if(pronounce&&canRead){
         const play=()=>{
           react('listen');
           if(PREF.speech&&window.speechSynthesis)speak(pronounce,lang,.8);
@@ -636,9 +663,9 @@
         else{
           retried=true;RushStudio.stop();b.disabled=true;react('think');sfx('pop');
           if(kind==='keisan')msg(Number(b.textContent)<answer?'もうすこし おおきい かずだよ':'もうすこし ちいさい かずだよ');
-          else if(kind==='kanji')msg(tier<=1?'せんの かたちを くらべよう':'「きく」で よみかたを きいてみよう');
+          else if(kind==='kanji')msg(tier<=1||!canRead?'せんの かたちを くらべよう':'「きく」で よみかたを きいてみよう');
           else if(d===0)msg(kind==='abc'?'おてほんと かたちを くらべよう':'いちばん ひだりの もじを みよう');
-          else msg('「きく」で おとを たしかめよう');
+          else msg(canRead?'「きく」で おとを たしかめよう':'えや もじを もういちど みよう');
         }
       });
     };
@@ -786,9 +813,11 @@
     if(kind==='kanji'){
       const words=Object.keys(KANJI_MEANINGS).filter(k=>k.length===1&&KANJI_MEANINGS[k].reading);
       list=words.filter(k=>KANJI_STROKES[k]?.length<=[3,6,20][d]);
-      correct=list[r(list.length)];const m=KANJI_MEANINGS[correct];
+      const original=list[r(list.length)];
+      correct=grade<0&&!v?state.road[at]||original:original;
+      const m=KANJI_MEANINGS[correct];
       ask=m.sentence.replace('['+correct+']','□');
-      say=m.sentence.replace('['+correct+']',m.reading);cue=(d<2?m.symbol+' ':'')+m.reading;
+      const sample=kanjiSample(correct,m);say=sample.sentence;cue=(d<2?m.symbol+' ':'')+sample.word;
       if(tier<=1){
         ask='おなじ かんじは？';
         say=WORLD_CORE.kanji.find(([ch])=>ch===correct)?.[1]||say;
@@ -810,6 +839,9 @@
       cue=d===0?spelling:spelling.slice(0,pos)+'□'+spelling.slice(pos+1);
       ask=d===0?'はじめの もじは？':'きいて □に はいる もじを えらぼう';
     }
+    const silentWord=!canRead&&d>0&&(kind==='hiragana'||kind==='katakana');
+    if(silentWord)ask=kind==='katakana'?'ひらがなを カタカナに しよう':'カタカナを ひらがなに しよう';
+    if(!canRead&&d===2&&kind==='abc')ask='えを みて はじめの もじを えらぼう';
     if(v<0){ask='おなじ もじは？';cue=correct;}
     let praise,clues;
     if(kind==='kanji'){
@@ -828,10 +860,22 @@
       if(v<0)clues=Coach.lines('detail');
     }
     choose(ask,cue,[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)],correct,praise,say,kind==='abc'?'en-US':'ja-JP');
-    if(kind==='hiragana'||kind==='katakana')Garden.word(box.querySelector('.trail-cue'),say,d);
-    if(kind==='kanji'&&tier<=1){
+    if(kind==='hiragana'||kind==='katakana')Garden.word(box.querySelector('.trail-cue'),say,silentWord?1:d);
+    if(silentWord){
+      const opposite=kind==='katakana'?say:[...say].map(c=>String.fromCharCode(c.charCodeAt(0)+96)).join('');
+      const label=document.createElement('strong');label.className='other-script';label.textContent=opposite+' → ';
+      const cueBox=box.querySelector('.trail-cue');
+      if(cueBox.querySelector('.garden-word')){
+        box.querySelector('h2').textContent='えを みて □に はいる もじを えらぼう';
+        const hint=Playroom.btn(cueBox,'ことばの ヒント',()=>{usedHelp=true;hint.remove();cueBox.querySelector('.garden-word').after(label)});
+        hint.className='garden-help';
+      }else cueBox.prepend(label);
+      clues=['□は '+(d===1?'１':'２')+'もじめ。おなじ おとの もじを さがそう'];
+    }
+    if(!canRead&&d===2&&kind==='abc')clues=['さいしょの もじは '+say[0].toLowerCase()+'。おおもじは どれかな？'];
+    if(kind==='kanji'&&tier<=1&&canRead){
       const m=KANJI_MEANINGS[correct];
-      const sample=m.sentence.replace('['+correct+']',m.reading);
+      const sample=kanjiSample(correct,m).sentence;
       Playroom.btn(box,'♪ '+m.symbol+' '+sample,()=>speak(sample,'ja-JP',.8)).className='garden-help';
     }
     if(kind==='kanji'&&d===2){
@@ -871,7 +915,14 @@
         ${hero()}<h1>${detail} ${title}</h1>
         <p>${badSave?'きろくを ほぞんできませんでした':prize?'★ ５こ ゲット！':'👣 '+count()+' / '+length()}</p>
         <div>${(at===2||at===5)&&!chapter?make('map','🍵 ひとやすみ'):make('map','地図をみる')}${next<0?'':make('resume','つぎへ →','class="travel-go"')}</div></section></div>`;
-      if(grade>=0)TravelArt.react(find('.journey-win .trip-hero'),'joy');
+      if(grade>=0){
+        TravelArt.react(find('.journey-win .trip-hero'),'joy');
+        if((at===2||at===5)&&!chapter){
+          const deck=document.createElement('div');deck.className='sun-steps';
+          deck.innerHTML='<i></i><i></i><i></i><strong>'+(at===2?'☀ おひる':'☀ ゆうがた')+'の みちへ</strong>';
+          find('.journey-win h1').before(deck);
+        }
+      }
       // Map navigation cancels old audio. Start the cheer after it, even on treasure stages.
       if(!hold)ModeCoach.praise(praise);
       if(!hold&&gift==null&&!reduced())Garden.reward(screen,scene,stones);

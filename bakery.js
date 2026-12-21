@@ -497,7 +497,51 @@ const Bakery=(()=>{
     if(previous)caption=regularOrder();
     render();if(previous)RushStudio.say(caption);else speak(voice);
   }
+  function changeLesson(){
+    const goal=delta(q),now=sum(q.tray),left=goal-now,denoms=coins(q.level);
+    const cue=txt=>{caption=txt;find('.bk-tip').textContent=txt;RushStudio.say(txt)};
+    const key=find('[data-act="hint"]');
+    if(hint===0){
+      hint++;key.textContent='つぎの ヒント';
+      cue('いま おさらは '+now+'えん。'+q.total+'えんから '+sum(q.paid)+'えんまで かぞえよう');
+      find('.bk-back').classList.add('glow');return;
+    }
+    const panel=Playroom.dialog('おつりを くらべよう');
+    const row=panel.querySelector('.play-row'),msg=panel.querySelector('p');
+    const steps=document.createElement('div');steps.className='money-steps';row.before(steps);
+    const unit=denoms.find(v=>goal%v===0&&goal/v<=10)||goal||1;
+    for(let i=0;i<=goal;i+=unit){
+      const mark=document.createElement('b');mark.textContent=q.total+i;mark.classList.toggle('filled',i<=now);steps.append(mark);
+    }
+    msg.textContent='おつり '+goal+'えん　いま '+now+'えん　'+(!left?'ぴったり！':left>0?'あと '+left+'えん':-left+'えん おおいよ');
+    const demo=()=>{
+      key.textContent='おてほん';hint=2;row.replaceChildren();
+      const option=(title,arr)=>{
+        const b=document.createElement('button');b.className='tray-preview';
+        b.innerHTML='<strong>'+title+'</strong><span>'+piles(arr)+'</span>';row.append(b);
+        b.onclick=()=>{b.querySelectorAll('.bk-stack').forEach((el,i)=>{
+          if(!calm())el.animate?.([{opacity:0,transform:'translateY(-20px)'},{opacity:1,transform:'none'}],{duration:330,delay:90*i,fill:'backwards'});
+        });chime('coin');RushStudio.say(title)};
+      };
+      const describe=arr=>unique(arr).map(v=>v+'えんを '+qty(arr,v)+'まい').join('、');
+      if(!left)option('このまま かえせるよ',q.tray);
+      else if(left>0){
+        const add=split(left,denoms);
+        option('あと '+describe(add)+' のせる',add);
+        if(now)option('ぜんぶ もどして '+describe(split(goal,denoms)),split(goal,denoms));
+      }else{
+        const drop=q.tray.find(n=>n===-left);
+        if(drop)option(drop+'えんを １まい もどす',[drop]);
+        else option('ぜんぶ もどして '+describe(split(goal,denoms)),split(goal,denoms));
+      }
+      row.firstChild.click();
+    };
+    if(hint===1){hint=2;key.textContent='おてほん';Playroom.btn(row,'おてほん',demo);RushStudio.say(msg.textContent)}
+    else demo();
+    Playroom.btn(panel,'おさらに もどる',()=>panel.close());
+  }
   function showHint(){
+    if(q.phase==='change')return changeLesson();
     if(q.phase==='pick'){
       const wrong=q.selected.find(v=>qty(q.selected,v)>qty(q.ids,v));
       const missing=q.ids.find(v=>qty(q.ids,v)>qty(q.selected,v));
@@ -522,8 +566,7 @@ const Bakery=(()=>{
     }
     const a=answer(q);
     let text;
-    if(q.phase==='change')text='たとえば　'+split(a,coins(q.level)).join(' ＋ ')+' ＝ '+a+'えん';
-    else if(q.phase==='compare')text=sum(q.paid)+'えんは ねだん'+(a==='short'?'より すくない':a==='over'?'より おおい':'と おなじ')+' → '+names[a];
+    if(q.phase==='compare')text=sum(q.paid)+'えんは ねだん'+(a==='short'?'より すくない':a==='over'?'より おおい':'と おなじ')+' → '+names[a];
     else text=(q.phase==='ask'?q.total+' − '+sum(q.paid):q.items.join(' ＋ '))+' ＝ '+a+'えん';
     message('guide0',text);
   }
@@ -671,6 +714,13 @@ const Bakery=(()=>{
     find('.bk-tip').textContent=q.selected.length?summary(q.selected):lines.pick0;
     voice='pick0';
   }
+  document.getElementById('scr-bakery').addEventListener('pointerdown',e=>{
+    const b=e.target.closest('[data-act^="coin:"]');if(!b||q?.phase!=='change')return;
+    const ghost=document.createElement('span');ghost.className='math-ghost';
+    ghost.innerHTML=money(Number(b.dataset.act.split(':')[1]));find('.bk-back').append(ghost);
+    const clear=()=>{ghost.remove();document.removeEventListener('pointerup',clear,true);document.removeEventListener('pointercancel',clear,true)};
+    document.addEventListener('pointerup',clear,true);document.addEventListener('pointercancel',clear,true);
+  },true);
   function coin(action,n,dragged=false){
     if(q.phase!=='change')return;
     const t=q.tray;
@@ -682,7 +732,7 @@ const Bakery=(()=>{
       if(action==='clear')t.length=0;
       else if(action==='undo')t.pop();
       else if(t.includes(n))t.splice(t.lastIndexOf(n),1);
-      chime('coin',0,.82);
+      chime('deposit',0,.82);
     }
     save();
     find('.bk-drawer').classList.remove('glow');find('.bk-readout').textContent='¥'+sum(t);
@@ -693,6 +743,12 @@ const Bakery=(()=>{
       landing.style.setProperty('--fall',dragged?'0s':'.26s');
       landing.classList.add('landed');
       if(!dragged)fly(money(n),slot.getBoundingClientRect(),landing);
+    }
+    find('.bk-back').classList.remove('glow');
+    if(hint>=2){
+      const left=delta(q)-sum(t);
+      find('.bk-tip').textContent=left>0?'あと '+left+'えん':left<0?-left+'えん おおいよ':'ぴったり！';
+      return;
     }
     if(hint<3){caption='のせた おかねは タップで もどせるよ';find('.bk-tip').textContent=caption;voice='goBack0'}
   }

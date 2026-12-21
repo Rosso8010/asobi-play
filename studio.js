@@ -156,8 +156,8 @@
     function layer(name){return {name:name,visible:true,opacity:1,canvas:canvas()};}
     function current(){return layers[active];}
     function pack(){return {format:1,width:WIDTH,height:HEIGHT,layers:layers.map(function(l){return {name:l.name,visible:l.visible,opacity:l.opacity,image:l.canvas.toDataURL('image/png')};}),active:active,artId:artId,card:cardMeta};}
-    function validate(p){if(!p||p.format!==1||p.width!==WIDTH||p.height!==HEIGHT||!Array.isArray(p.layers)||!p.layers.length||p.layers.length>6)throw new Error('この作品の形式には対応していません');p.layers.forEach(function(l){if(!l||typeof l.name!=='string'||l.name.length>60||typeof l.visible!=='boolean'||!Number.isFinite(l.opacity)||l.opacity<0||l.opacity>1||typeof l.image!=='string'||l.image.length>16000000||!/^data:image\/png;base64,/.test(l.image))throw new Error('作品データが不正です');});}
-    function unpack(p){validate(p);return Promise.all(p.layers.map(function(l){return image(l.image).then(function(im){if(im.width!==WIDTH||im.height!==HEIGHT)throw new Error('画像サイズが不正です');var n=layer(l.name);n.visible=l.visible;n.opacity=l.opacity;n.canvas.getContext('2d').drawImage(im,0,0);return n;});})).then(function(a){layers=a;active=Math.min(a.length-1,Math.max(0,Number(p.active)||0));artId=typeof p.artId==='string'?p.artId:null;cardMeta=p.card||null;selection=null;floating=null;render();layerUI();});}
+    function validate(p){if(!p||p.format!==1||!['1000x750','750x1000','900x900'].includes(p.width+'x'+p.height)||!Array.isArray(p.layers)||!p.layers.length||p.layers.length>6)throw new Error('この作品の形式には対応していません');p.layers.forEach(function(l){if(!l||typeof l.name!=='string'||l.name.length>60||typeof l.visible!=='boolean'||!Number.isFinite(l.opacity)||l.opacity<0||l.opacity>1||typeof l.image!=='string'||l.image.length>16000000||!/^data:image\/png;base64,/.test(l.image))throw new Error('作品データが不正です');});}
+    function unpack(p){validate(p);return Promise.all(p.layers.map(function(l){return image(l.image).then(function(im){if(im.width!==p.width||im.height!==p.height)throw new Error('画像サイズが不正です');var n=layer(l.name);n.canvas.width=p.width;n.canvas.height=p.height;n.visible=l.visible;n.opacity=l.opacity;n.canvas.getContext('2d').drawImage(im,0,0);return n;});})).then(function(a){WIDTH=p.width;HEIGHT=p.height;layers=a;active=Math.min(a.length-1,Math.max(0,Number(p.active)||0));artId=typeof p.artId==='string'?p.artId:null;cardMeta=p.card||null;selection=null;floating=null;render();layerUI();});}
     function snapshot(){return {layers:layers.map(function(l){var c=canvas();c.getContext('2d').drawImage(l.canvas,0,0);return {name:l.name,visible:l.visible,opacity:l.opacity,canvas:c};}),active:active};}
     function remember(){if(busy||!ready)return;history.push(snapshot());if(history.length>6)history.shift();future=[];updateButtons();}
     function restore(s){layers=s.layers;active=s.active;selection=null;floating=null;render();layerUI();changed();}
@@ -393,7 +393,22 @@
     Fine.tools(toolbar,()=>[tool,color,size,opacity,stamp]);
     function updateButtons(){document.getElementById('oe-undo').disabled=!history.length||busy;redo.disabled=!future.length||busy;}
     document.getElementById('oe-undo').addEventListener('click',function(){if(!history.length||busy)return;commitSelection();future.push(snapshot());restore(history.pop());});
-    document.getElementById('oe-clear').textContent='＋ あたらしい絵';document.getElementById('oe-clear').addEventListener('click',function(){if(!ready||busy)return;saveDraft().then(function(){confirmDialog('新しい絵をはじめる？','今の絵を作品として保存してから、新しい紙をひらきます。',function(){return saveWork().then(function(){history=[];future=[];layers=[layer('背景'),layer('色'),layer('線')];active=2;artId=null;cardMeta=null;zoom=1;angle=0;pan={x:0,y:0};layerUI();changed();});});}).catch(function(){note('保存できないため、新しい絵に切り替えません');});});
+    document.getElementById('oe-clear').textContent='＋ あたらしい絵';document.getElementById('oe-clear').addEventListener('click',function(){if(!ready||busy)return;const d=Playroom.dialog('あたらしい かみ');d.querySelector('p').textContent='いまの えを ほぞんしてから はじめるよ';
+      const row=d.querySelector('.play-row');row.classList.add('paper-menu');
+      for(const [name,w,h] of [['たて',750,1000],['よこ',1000,750],['ましかく',900,900]]){
+        const b=Playroom.btn(row,name,async()=>{
+          row.querySelectorAll('button').forEach(x=>x.disabled=true);
+          try{
+            await saveDraft();
+            const blank=canvas().toDataURL('image/png');
+            if(cardMeta||artId||layers.some(l=>l.canvas.toDataURL('image/png')!==blank))await saveWork();
+            d.close();
+            WIDTH=w;HEIGHT=h;history=[];future=[];layers=[layer('背景'),layer('色'),layer('線')];active=2;artId=null;cardMeta=null;zoom=1;angle=0;pan={x:0,y:0};layerUI();changed();await saveDraft()}
+          catch{note('ほぞん できませんでした。あきようりょうを みてね');d.close()}
+        });
+        b.style.setProperty('--paper',w+' / '+h);
+      }
+    });
     let idea=0;
     document.getElementById('oe-idea').onclick=function(){
       const specific={mix:3,smudge:4,blur:5};

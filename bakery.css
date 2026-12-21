@@ -534,3 +534,10 @@
 #scr-bakery .resume-buns ~ .bk-actions .bk-primary{flex-grow:1}
 #scr-bakery .resume-buns ~ .bk-actions [data-act=fresh]{word-break:keep-all;overflow-wrap:anywhere}
 @media(max-width:550px){#scr-bakery .resume-buns ~ .bk-actions{flex-direction:column;gap:10px}}
+
+.bk-back{position:relative}.math-ghost{position:absolute;right:5px;bottom:4px;opacity:.52;pointer-events:none}.math-ghost svg,.tray-preview svg{width:42px;height:42px}
+.money-steps,.tray-preview>span{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.money-steps b{padding:6px;background:#ffeac7;border-radius:10px;border-bottom:4px solid #deb772}.money-steps .filled{background:#9ce5cd;border-color:#29987f}
+.tray-preview .bk-stack{display:inline-flex;align-items:center}.tray-preview small{display:grid}
+
+.play-dialog .play-row button.tray-preview{height:auto;min-height:118px;display:grid;align-items:center;font-size:clamp(15px,2vw,21px);gap:8px;padding:12px}.tray-preview .bk-stack{position:static;min-width:42px;min-height:44px}.tray-preview .bk-stack svg{width:42px;height:42px}

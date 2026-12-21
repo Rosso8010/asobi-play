@@ -161,7 +161,7 @@
       if(old.field)field=old.field;else field.fill(0);mass=old.mass;progress=old.progress;ink=old.ink;render();
     }
     function clear(){stamps.length=0;field.fill(0);mass=0;progress=1;render();}
-    function mix(from,to){
+    function mix(from,to,replay=false){
       if(!mass)return;
       const mx=to.x-from.x,my=to.y-from.y,len=Math.hypot(mx,my);
       if(len<.35)return;
@@ -169,7 +169,7 @@
       if(dist>121)return;
       const spin=Math.max(-.4,Math.min(.4,(ox*my-oy*mx)/4000));
       const turns=Math.abs(spin),old=progress;
-      progress=Math.min(1,old+(len*.48+turns*35)/375);
+      if(!replay)progress=Math.min(1,old+(len*.48+turns*35)/375);
       if(old!==progress)button.style.setProperty('--stir-angle',progress*360+'deg');
       const blend=old===1?1:(progress-old)/(1-old);
       const c=Math.min(1,24/len),a=field,b=next;
@@ -244,7 +244,11 @@
       counts.forEach((v,i)=>{for(let j=0;j<Math.ceil(v);j++)push(palette[i],goal,false,true);});
       stamps.length=0;mass=counts.reduce((a,b)=>a+b,0);
       if(!mass)return;
-      progress=ratio;ink=goal;
+      progress=0;ink=goal;
+      // Restore the swirl without triggering a new attempt or saving pixel data.
+      const pos=a=>({x:mid+56*Math.cos(a),y:mid+56*Math.sin(a)});
+      for(let i=1;i<=Math.round(ratio*12);i++)mix(pos((i-1)*.46),pos(i*.46),true);
+      progress=ratio;
       for(let j=0;j<field.length;j+=4)if(field[j+3]){
         for(let k=0;k<3;k++)field[j+k]+=(ink[k]-field[j+k])*progress;
       }

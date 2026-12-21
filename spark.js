@@ -95,13 +95,39 @@
    player.style.left=(level===3?16.3+x*22.45:level===1?8:x?83:15)+'%';
    player.style.top=(level===3?13+y*31:level===1?27:46)+'%';
  }
+ const pageKey='asobi-spark-page';
+ function preserve(){
+   if(paused||!sessions?.length)return;
+   try{localStorage.setItem(pageKey,JSON.stringify({level,pages:sessions.map(s=>({...s,paths:[...s.paths]}))}))}catch{}
+ }
+ function reopen(){
+   level=0;sessions=titles.map((_,i)=>fresh(i));
+   try{
+     const saved=JSON.parse(localStorage.getItem(pageKey));
+     if(!saved||!Number.isInteger(saved.level)||!sessions[saved.level])return;
+     const safe=v=>typeof v==='string'&&v.length<180&&!/[<>&]/.test(v);
+     const route=v=>typeof v==='string'&&/^[udr]{0,5}$/.test(v);
+     saved.pages.forEach((v,i)=>{
+       const s=sessions[i];if(!s||!safe(v.msg)||!/^[abcudr]{1,3}$/.test(v.secret)||!(i===3?route(v.seq):/^[abc]{0,3}$/.test(v.seq)))return;
+       s.seq=v.seq;s.secret=v.secret;s.msg=v.msg;s.demo=false;
+       s.log=v.log.filter(e=>/^[abcudr]{1,5}$/.test(e.seq)&&safe(e.result)).slice(0,3);
+       s.raised=[0,1,2].includes(v.raised)?v.raised:0;
+       for(const k of ['won','discovered','lit'])s[k]=!!v[k];
+       if(i===3){
+         s.paths=new Set(v.paths.filter(route));
+         if(route(v.previous)){s.previous=v.previous;s.lastPath=trace(v.previous).path;if(s.won)[s.x,s.y]=s.lastPath.at(-1)}
+       }
+     });level=saved.level;
+   }catch{}
+ }
  function render(crossing=false,keep=false){
+   preserve();
    cancelBridge();
    const s=sessions[level],route=level===3,solo=level<2||level===4;
    clearHeld();
    const options=solo?'':(route?'udr':'abc').split('').map(k=>{
      const used=s.seq.split(k).length-1;
-     const full=route&&used>=(k==='r'?3:1);
+     const full=route&&used>=(k==='r'?3:1)&&s.edit==null;
      return button(k,label(k),'class="pad pad-'+k+'" aria-label="'+names[k]+'" '+(full?'disabled':''));
    }).join('');
    const seq=solo?'':'<div class="spark-slots">'+Array.from({length:route?5:PlayLevel.value('spark')>0?3:2},(_,i)=>button('slot',s.seq[i]?label(s.seq[i]):i+1,'data-index="'+i+'" aria-label="'+(i+1)+'ばん '+(s.seq[i]?names[s.seq[i]]+' を はずす':'から')+'" '+(s.seq[i]?'':'disabled'))).join('')+button('undo','↶','aria-label="ひとつ もどす"')+'</div>';
@@ -119,13 +145,13 @@
      scene(s)+'<div class="spark-message '+(s.won?'success':'')+'" role="status">'+(s.won?'<strong>✓ できた！</strong>':level===0&&s.discovered?'<strong>✓ クリアずみ</strong>':s.demo?'<span data-star-name></span> が ':'')+s.msg+'</div>'+
      seq+(solo?'':'<div class="spark-row">'+options+button('try',route?'うごかす':'ためす','class="spark-run"')+'</div>')+
      '<div class="spark-log" aria-label="ためした けっか">'+(log|| (level===0?'赤と 青の スイッチを おしてみよう':level===1?'絵の 花に さわってみよう':' '))+'</div>'+
-     '<footer>'+button('hint','ヒント')+button('reset','やりなおす')+(level===0?button('again','おてほん'):'')+
+     '<footer>'+(route&&s.previous?button('last','さっきの みち'):'')+button('hint','ヒント')+button('reset','やりなおす')+(level===0?button('again','おてほん'):'')+
      (solo?button('assist',latch?'１本ゆび ✓':'１本ゆび','aria-pressed="'+latch+'"'):'')+
      ((s.won||level===0&&s.discovered)&&level<4?button('next','つぎの めんへ','class="spark-run"'):'')+'</footer></div>';
    find('[data-pace]').disabled=paused;
    if(route&&s.lastPath){
      s.lastPath.slice(1).forEach(([x,y],i)=>{
-       const mark=document.createElement('span');mark.className='sky-step';
+       const mark=document.createElement('span');mark.className='sky-step'+(s.seq!==s.previous||paused?' faint':'');
        mark.textContent=i+1;mark.style.left=(16.3+x*22.45)+'%';mark.style.top=(13+y*31)+'%';
        find('.spark-scene').append(mark);
      });
@@ -343,7 +369,7 @@
        s.msg=goal?(s.paths.size===2?'おなじ やじるしで、ふたつの みちを みつけたね！':'とうちゃく！ おなじ やじるしで べつの みちも あるよ。'):
          reason==='short'?'ここまで きたよ。つぎは どっち？':path.length+'こめで '+result+'に ついたよ。そこを かえてみる？';
        if(goal&&!s.won)s.msg='ひとつめの みち！ ちがう みちも ためそう。';
-       s.lastPath=path;record(s.seq,result);render();if(s.won)celebrate(s);
+       s.previous=s.seq;s.lastPath=path;record(s.seq,result);render();if(s.won)celebrate(s);
        if(!goal&&reason!=='short')ui.querySelectorAll('[data-s=slot]')[path.length-1]?.classList.add('current');
      },calm()?0:380);
    };tick();
@@ -384,12 +410,21 @@
    }
    if(paused)return;
    sfx('pop');
-   if(k==='try'){run();return;}
+   if(k==='last'){s.seq=s.previous;s.edit=null;s.won=false;s.x=0;s.y=1;s.msg='かえる やじるしを えらぼう';render();return}
+   if(k==='try'){s.edit=null;run();return;}
    if(level<2)return;
-   if(k==='undo')s.seq=s.seq.slice(0,-1);
+   if(level===3&&k==='slot'&&s.edit!==n){s.edit=n;s.msg=(n+1)+'ばんめを どれに かえる？';render();ui.querySelectorAll('[data-s=slot]')[n]?.classList.add('current');return;}
+   if(level===3&&s.edit!=null&&'udr'.includes(k)){
+     const list=[...s.seq],i=s.edit;s.edit=null;
+     const swap=list.findIndex((v,j)=>v===k&&i!==j);
+     if(swap>=0&&list.filter(v=>v===k).length>=(k==='r'?3:1))list[swap]=list[i];
+     list[i]=k;s.seq=list.join('');
+   }
+   else if(k==='undo')s.seq=s.seq.slice(0,-1);
    else if(k==='slot')s.seq=s.seq.slice(0,n)+s.seq.slice(n+1);
    else if(s.seq.length<(level===2?PlayLevel.value('spark')>0?3:2:5))s.seq+=k;
    else{say('かえたい ところを おすと、はずせるよ。');return;}
+   s.edit=null;
    const keep=level===2&&s.raised===1&&s.seq[0]===s.secret[0];
    s.raised=keep?1:0;s.x=0;s.y=1;s.won=false;
    s.msg=s.seq?'ならべた ところを おすと、はずせるよ。':'どれから ためす？';
@@ -404,5 +439,11 @@
      s.msg=i===1&&v<0?'花を ひとつずつ おせるよ':i===2&&v>0?'いろを １かいずつ つかおう':'どれから ためす？';
    });render();
  });
- root.Spark={enter(){latch=false;level=0;sessions=titles.map((_,i)=>fresh(i));render();},leave:stop};
+ root.Spark={enter(){reopen();latch=level===1&&PlayLevel.value('spark')<0;render();
+   if(sessions[level].seq||sessions[level].log.length){
+     const d=Playroom.dialog(titles[level]);const row=d.querySelector('.play-row');
+     Playroom.btn(row,'つづきから',()=>d.close());
+     Playroom.btn(row,'このめんを はじめから',()=>{sessions[level]=fresh(level);d.close();render()});
+   }
+ },leave(){preserve();stop()}};
 })(typeof window==='undefined'?globalThis:window);

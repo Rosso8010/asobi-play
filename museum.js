@@ -87,7 +87,18 @@
        if(ok){
           row.querySelectorAll('button').forEach(x=>x.disabled=true);
           try{localStorage.setItem(matchKey,String(wins+1))}catch{}
-          const clue=feature(target,series);
+          let clue=feature(target,series);
+          if(series==='japan'){
+            const yesterday=dailySample(series,-1),past=target.id===yesterday.id;
+            const other=past?dailySample(series):yesterday;
+            let state;try{state=C.read(localStorage)}catch{}
+            example.remove();row.replaceChildren();row.classList.add('pref-compare');
+            for(const [x,label] of [[target,past?'きのう':'えらんだ かたち'],[other,past?'きょう':'きのう']]){
+              const frame=el('div',state&&owned(state,x.id)?'in-book':'sample-only');
+              frame.append(el('small','',label),sprite(x,series),el('strong','',x.reading||x.name));row.append(frame);
+            }
+            clue=(past?'きょう':'きのう')+'の かたちより '+(profile(target)>profile(other)?'よこに ひろいね':'たてに ながいね');
+          }
           status.textContent+='　'+clue;
           speak((target.reading||target.name)+'。'+clue,'ja-JP',.85);
           if(trySpin)pane.append(button('みほんを みにいく →',()=>{pane.close();show('collection')},'museum-primary'));
@@ -134,8 +145,8 @@
    text.setAttribute('role','status');
    const spin=button(complete?'コンプリート！':'★'+price+'で まわす',()=>turn(false),'gacha-spin');
    spin.disabled=!canBuy;
-   const free=button('★０　みるだけ',()=>turn(true),'free-preview');
-   const note=el('div','crank-copy','★０は みるだけ。★'+price+'なら ずかんに のこるよ');
+   const free=button('ためしに まわす',()=>turn(true),'free-preview');
+   const note=el('div','crank-copy','☆ ほしは へらない ・ 📦 もちものに はいらない');
    const controls=el('div','crank-controls');controls.append(spin,free,note);if(!canBuy)free.classList.add('try-first');
    if(!canBuy&&!complete){
      const earn=el('div','crank-earn');
