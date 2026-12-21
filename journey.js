@@ -226,7 +226,7 @@
       const id=base+i,done=completed()[id],flagged=state.later.includes(id),locked=frontier>=0&&id>frontier&&!done;
       const label=locked?'？':titles[kinds.indexOf(kind)];
       const {x,y}=points[i];
-      return make('start',`<strong>${done?'★ ':flagged?'⚑ ':''}${id+1}</strong>${locked?'<em>？</em>':icon(kind)}<b>${locked?'おたのしみ':label+'　'+grades[d]}</b>`,
+      return make('start',`<strong>${done?'✓ ':flagged?'⚑ ':''}${id+1}</strong>${locked?'<em>？</em>':icon(kind)}<b>${locked?'おたのしみ':label+'　'+grades[d]}</b>`,
         `class="trail-node route-stop ${done?'won':flagged?'flagged':locked?'mist':'next'}" data-task="${i}" style="left:${x/width*100}%;top:${y}%" ${locked?'disabled':''} aria-label="ステージ ${id+1} ${label} ${done?'クリア':flagged?'あとで':locked?'まだ ひみつ':grades[d]}"`);
     }).join('');
     const options=Array.from({length:100},(_,i)=>'<option value="'+i+'" '+(page===i?'selected':'')+'>第 '+(i+1)+' 章　'+TravelWorld.title(i)+'</option>').join('');
@@ -553,7 +553,7 @@
     const clear=count();
     const routeHTML=route.map(({kind,d},i)=>{
       const id=i,done=completed()[id],label=titles[kinds.indexOf(kind)];
-      return make('start',`<span class="trail-flag">${done?'★ ':''}${id+1}</span>${i===2||i===5?'<i class="tea-break" aria-label="ここで ひとやすみ">🍵</i>':''}${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
+      return make('start',`<span class="trail-flag">${done?'⚑ ':''}${id+1}</span>${i===2||i===5?'<i class="tea-break" aria-label="ここで ひとやすみ">🍵</i>':''}${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
         `data-task="${i}" class="trail-node ${done?'won':id===now?'next':''}" aria-label="${id+1} ${label} ${grades[d]} ${done?'クリア':''}"`);
     }).join('');
     screen.style.setProperty('--sky',skies[grade]);
@@ -590,7 +590,7 @@
       tier=v<0?0:kind==='keisan'?(d===1?4:11):undefined;
     }
     if(kind!=='mix')PlayLevel.on(key,amount=>start(i,amount));
-    screen.innerHTML=nav(false)+`<div class="journey-body"><div class="trail-mission"><b>${grade<0?'大冒険':'デイリー'}　${at+1} / ${length()}</b><b>${titles[kinds.indexOf(kind)]} ・ ${grades[d]}</b></div>
+    screen.innerHTML=nav(false)+`<div class="journey-body"><div class="trail-mission"><b>${grade<0?'大冒険':'デイリー'}　${at+1} / ${length()}</b><b class="trail-task-name">${titles[kinds.indexOf(kind)]} ・ ${grades[d]}</b></div>
     <section class="trail-question"></section><div class="trail-note" role="status"></div></div>`;
     find('.trail-total').insertAdjacentHTML('beforebegin',PlayLevel.button(key));
     const memo=grade<0&&state.later.includes(at)&&state.moves[at];
@@ -680,6 +680,8 @@
         box.querySelector('h2').textContent=split||copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう';
         if(mood===1)owl.wait();
         box.querySelector('.echo-slots').innerHTML=seq.map((k,j)=>'<b class="'+(j<n?'ok':j===n?'now':'')+'">'+(j<n?'✓ '+label(k):j+1)+'</b>').join('');
+        find('.trail-task-name').textContent='おとあて　'+size+'おんの もんだい'+(split?' ／ いまは １おんずつ':'');
+        part.hidden=size===1;
         part.textContent=split?'まとめて':'１おんずつ';
         part.setAttribute('aria-pressed',String(split));
       }
@@ -687,6 +689,7 @@
       const keysOn=()=>{
         const other=pool[(pool.indexOf(seq[n])+1)%pool.length];
         buttons.forEach(b=>{b.disabled=split&&![other,seq[n]].includes(+b.dataset.tone);
+          b.classList.toggle('pair-choice',split&&!b.disabled);
           b.classList.toggle('sung',(split||copy&&size===1)&&b===key(seq[n]));});
       };
       function reveal(){
@@ -700,7 +703,7 @@
         if(finished||n>=size)return;
         stop();react('listen');tips.disabled=true;const token=serial;
         slots(0);
-        buttons.forEach(b=>{b.disabled=true;b.classList.remove('sung')});
+        buttons.forEach(b=>{b.disabled=true;b.classList.remove('sung','pair-choice')});
         const notes=miss!=null?[miss,seq[n]]:split?[seq[n]]:seq.slice(n);
         try{
           const c=ac();await c.resume();if(token!==serial)return;

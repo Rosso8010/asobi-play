@@ -1,6 +1,7 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v146-bag-20261221' + self.registration.scope;
+var CACHE = 'asobi-v147-discover-20261221' + self.registration.scope;
 var ASSETS = [
+  './play-lab.js','./play-lab.css',
   './garden-toys.webp','./garden.js','./garden.css','./trail-lands.webp','./kana-son.mp4',
   './playroom.css','./playroom.js','./play-toys.webp','./music-toys.webp','./kana-pair.mp4','./words-one.webp','./words-two.webp',
   './audio/book-v1.bin','./rush-art/toy0.webp','./rush-art/toy1.webp','./rush-art/toy10.webp','./rush-art/toy11.webp','./rush-art/toy12.webp','./rush-art/toy13.webp','./rush-art/toy14.webp','./rush-art/toy15.webp','./rush-art/toy2.webp','./rush-art/toy3.webp','./rush-art/toy4.webp','./rush-art/toy5.webp','./rush-art/toy6.webp','./rush-art/toy7.webp','./rush-art/toy8.webp','./rush-art/toy9.webp',

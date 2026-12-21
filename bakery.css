@@ -515,3 +515,10 @@
  .bk-finish .bk-slip{font-size:18px}
  .bk-finish .bk-tip{text-wrap:balance}
 }
+
+.bk-goods .bk-past{transform:scale(.8);border-right:3px dashed #aa7955;opacity:.74}
+.bk-past span{background:#efe8df;padding:2px 6px;border-radius:12px}
+#scr-bakery .bk-repeat{background:#fff1c6;color:#6c4008}
+
+.bk-goods .bk-past>svg svg{position:static;width:revert;height:revert}
+#scr-bakery .bk-repeat{font-size:.9em;text-wrap:balance}

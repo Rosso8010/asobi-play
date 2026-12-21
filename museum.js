@@ -14,7 +14,7 @@
    if(item.icon)p.appendChild(el('span','zodiac-icon',item.icon));
    p.appendChild(el('strong','',item.name));
  }else{var cols=series==='planet'?4:3,rows=2;p.style.backgroundImage='url(museum-'+(series==='planet'?'planets':'fossils')+'.webp)';p.style.backgroundSize=cols*100+'% '+rows*100+'%';p.style.backgroundPosition=(item.index%cols)/(cols-1)*100+'% '+Math.floor(item.index/cols)*100+'%';}p.setAttribute('role','img');p.setAttribute('aria-label',item.name);return p;}
- function tabs(container,fn){var nav=el('nav','museum-tabs');nav.setAttribute('aria-label','展示の種類');Object.keys(themes).forEach(function(key){var b=button(themes[key].icon+' '+themes[key].name.replace('ガチャ',container.id==='collection-body'?'展示':'ガチャ'),function(){selected=key;fn();});b.dataset.series=key;b.setAttribute('aria-pressed',selected===key?'true':'false');nav.appendChild(b);});var next=el('span','gacha-coming-soon','＋ 新しい台は準備中');if(container.id!=='shop-body')nav.appendChild(next);container.appendChild(nav);}
+ function tabs(container,fn){var nav=el('nav','museum-tabs');nav.setAttribute('aria-label','展示の種類');Object.keys(themes).forEach(function(key){var b=button(themes[key].icon+' '+themes[key].name.replace('ガチャ',container.id==='collection-body'?'展示':'ガチャ'),function(){selected=key;fn();});b.dataset.series=key;b.setAttribute('aria-pressed',selected===key?'true':'false');nav.appendChild(b);});container.appendChild(nav);}
  function itemFor(id){var series=id.indexOf('jp-')===0?'japan':id.split('-')[0];return {series:series,item:list(series).find(function(i){return i.id===id;})};}
  function animated(){return !PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches;}
  function burst(host,rare){
@@ -93,9 +93,9 @@
    text.setAttribute('role','status');
    const spin=button(complete?'コンプリート！':'★'+price+'で まわす',()=>turn(false),'gacha-spin');
    spin.disabled=!canBuy;
-   const free=button('★０　おためし',()=>turn(true),'free-preview');
-   const note=el('div','crank-copy','おためしでは 星も もちものも かわらないよ');
-   const controls=el('div','crank-controls');controls.append(spin,free,note);
+   const free=button('★０　みるだけ',()=>turn(true),'free-preview');
+   const note=el('div','crank-copy','★０は みるだけ。★'+price+'なら ずかんに のこるよ');
+   const controls=el('div','crank-controls');controls.append(spin,free,note);if(!canBuy)free.classList.add('try-first');
    if(!canBuy&&!complete){
      const earn=el('div','crank-earn');
      earn.append(button('冒険へ　１章 ★５',()=>show('journey')),button('いろまぜへ　初回 ★２',()=>show('mix')));
@@ -158,12 +158,12 @@
      }
    }
  }
- function collection(drawMap,playMap){var b=document.getElementById('collection-body');b.innerHTML='';b.classList.add('museum-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}b.appendChild(el('h1','','はっけん ミュージアム'));b.appendChild(el('p','museum-welcome','見つけたものが、自分だけの展示になる。'));tabs(b,function(){collection(drawMap,playMap);});var items=list(selected),found=items.filter(function(i){return owned(s,i.id);});b.appendChild(el('p','museum-count',found.length+' / '+items.length+' 展示品'));const focus=arrival;arrival=null;const sample=found.find(i=>i.id===focus)||found[0]||items[selected==='planet'?5:0];
- const shelf=el('div','star-pouch');shelf.append(sprite(sample,selected),el('strong','',(found.length?'じぶんの てんじ':'きょうの みほん')+'　'+sample.name),
+ function collection(drawMap,playMap){var b=document.getElementById('collection-body');b.innerHTML='';b.classList.add('museum-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}b.appendChild(el('h1','','はっけん ミュージアム'));b.appendChild(el('p','museum-welcome','あつめた ものを かざろう！'));tabs(b,function(){collection(drawMap,playMap);});var items=list(selected),found=items.filter(function(i){return owned(s,i.id);});b.appendChild(el('p','museum-count','▣ '+found.length+' / '+items.length+' 展示品'));const focus=arrival;arrival=null;const sample=found.find(i=>i.id===focus)||found[0]||items[selected==='planet'?5:0];
+ const shelf=el('div','star-pouch '+(found.length?'my-piece':'sample-piece'));shelf.append(sprite(sample,selected),el('strong','',(found.length?'じぶんの てんじ':'きょうの みほん')+'　'+sample.name),
  button('くらべる',()=>preview(b,selected,sample)),button('ガチャポンへ',()=>show('shop')));
  const clue=items.find(t=>!owned(s,t.id));
  if(clue&&found.length){
-   const next=button('つぎの みほん',()=>preview(b,selected,clue),'next-sample');
+   const next=button('みほん　'+clue.name,()=>preview(b,selected,clue),'next-sample');
    next.prepend(sprite(clue,selected));shelf.append(next);
  }
  b.append(shelf);

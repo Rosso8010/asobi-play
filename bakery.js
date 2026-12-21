@@ -17,11 +17,13 @@ const BakeryTill=(()=>{
   // Prices are tied to a product for a whole course. Two breads share a tag on purpose.
   const prices=[[50,60,70,40,40],[60,70,80,90,90],[120,140,150,130,130],
     [87,73,96,68,68],[170,120,130,180,180],[80,120,150,100,100]];
-  function order(level,index,style='easy'){
+  function order(level,index,style='easy',previous=null){
     const menu=prices[level-1],kind=index<3?index:pick([0,1,2]);
     const first=index===0;
-    const product=first?[0,2,2,0,1,0][level-1]:pick([0,1,2,3,4]);
+    let product=first?[0,2,2,0,1,0][level-1]:pick([0,1,2,3,4]);
+    if(previous&&previous[0]===product)product=(product+1)%5;
     const ids=level===6?[[0,1],[3,4],[0,0,2],[2,3],[1,1],[0,4],[2,2,3]][index%7]:[product];
+    if(previous&&level===6&&same(previous,ids))ids[0]=(ids[0]+1)%5;
     const items=ids.map(i=>menu[i]),total=sum(items);
     let payment,extra=0;
     if(level<=2)payment=total+[0,-1,1][kind]*(level===1?10:pick([10,20,30]));
@@ -171,13 +173,30 @@ const Bakery=(()=>{
       '<g transform="translate('+look+' 1)">'+group('bk-eyes',eyes)+'</g>')+
       (happy?path('M71 80Q80 83 89 80Q87 99 74 91Z','#eb6e72',ink):path('M74 79Q80 88 86 79','none',ink,4));
   }
+  let bagImage='',bagVersion=0;
+  const stamp=(x,y,w)=>bagImage?rect(x,y,w,w,5,'#fffefa')+'<image x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'" href="'+bagImage+'"/>':'';
+  async function prepareStamp(){
+    const version=++bagVersion;
+    bagImage='';
+    try{
+      const id=localStorage.getItem('asobi-bag-card');if(!id)return;
+      const row=await ARTSAVE.get(id);
+      if(!row?.payload?.card||!/^data:image\/(png|jpeg|webp);base64,/.test(row.img))return;
+      const img=new Image();img.src=row.img;await img.decode();
+      if(version!==bagVersion)return;
+      const c=document.createElement('canvas');c.width=c.height=160;
+      const scale=160/Math.max(img.naturalWidth,img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+      c.getContext('2d').drawImage(img,(160-w)/2,(160-h)/2,w,h);
+      bagImage=c.toDataURL();
+    }catch{}
+  }
   function bag(ids){
     const kinds=[...new Set(ids)];
     return svg(path('M25 43Q23 4 55 5Q87 5 85 43','none','#85502a',7)+
       path('M5 30H105L96 115H15Z',paint('bag'),'#844325',3)+
       path('M6 35L20 42H91L104 35L97 49H12Z','#c17735')+
       group('bk-fold',path('M6 32H104V46H6Z','#ffedb3','#b16434'))+
-      rect(19,55,72,46,12,'#fff8de')+
+      rect(19,55,72,46,12,'#fff8de')+stamp(37,19,36)+
       kinds.map((n,i)=>{
         const w=70/kinds.length,x=20+w*i,count=ids.filter(v=>v===n).length;
         return inset(bread(n),x,54,w,46)+(count>1?dot(x+w-4,89,12,'#16524c')+'<text x="'+(x+w-4)+'" y="95" font-size="17" fill="white" font-weight="bold" text-anchor="middle">'+count+'</text>':'')
@@ -333,7 +352,7 @@ const Bakery=(()=>{
         btn('pay',picture(friend(guest,false),clerk(false),q.tray.length?sum(q.tray)+'えん かえす':'おつりを かえす'),'bk-primary',q.tray.length?'':'disabled');
       case 'store':return btn('storeHelp',picture(money(activeCoin||pending(q)[0]),drawer,activeCoin?'レジに しまう':'ひきだしを さがす'),'bk-primary');
       case 'hand':return btn('hand',picture(friend(guest,false),bag(q.selected),'パンを わたす'),'bk-primary');
-      case 'done':return btn('next',count%3?'つぎの おきゃくさん →':'もう 3にん あそぶ →','bk-primary');
+      case 'done':return btn('next',count%3?'つぎの おきゃくさん →':'あと さんにん むかえる →','bk-primary')+(q.style==='till'?'':btn('regular','おなじ こが また くる','bk-repeat'));
     }
   }
   // The customer is always on the left and the cashier is always on the right.
@@ -429,7 +448,7 @@ const Bakery=(()=>{
   }
   function controls(done,open,cash){
     const machine=cash||['compare','total','ask'].includes(q.phase);
-    const heading=done&&!(count%3)?count+'にんに わたせたね！':title();
+    const heading=done&&!(count%3)?PlayWords.people(count)+'に わたせたね！':title();
     const help=btn('repeat','♪ きく','',PREF.speech?'':'hidden')+
       '<h2>'+(machine?registerFace():heading)+'</h2>'+(open?btn('hint','ヒント','bk-hint'):'');
     return '<div class="bk-panel'+(machine?' bk-machine':'')+'"><div class="bk-help">'+help+'</div>'+
@@ -441,23 +460,34 @@ const Bakery=(()=>{
     const done=q.phase==='done',open=q.phase!=='hand'&&!done,collect=['pick','bag'].includes(q.phase),cash=q.phase==='change'||q.phase==='store';
     const prev=find('.bk-body')?.scrollTop||0;
     root.dataset.phase=q.phase;
-    root.innerHTML=definitions()+'<div class="bk-bar">'+btn('home','⌂ ホーム')+'<b>おみせやさん</b><span class="bk-count">きょう '+stats.today+'にん</span>'+
+    root.innerHTML=definitions()+'<div class="bk-bar">'+btn('home','⌂ ホーム')+'<b>おみせやさん</b><span class="bk-count">きょう '+(stats.today?PlayWords.people(stats.today):'これから！')+'</span>'+
       btn('level',service[q.style]+' ・ '+q.level+' '+levels[q.level-1]+' ⌄','bk-select')+btn('close','へいてん')+'</div>'+
       '<div class="bk-body"><div class="bk-scene '+(done?'served':'')+'"><div class="bk-interior">'+kitchen()+'</div>'+
       '<div class="bk-sign" aria-hidden="true"><i></i><b>★　ほしの パンやさん　★</b><i></i></div><div class="bk-guest">'+friend(guest,done,done)+'<b>'+role.guest+'</b></div>'+
-      '<div class="bk-order"><div class="bk-goods">'+q.ids.map(n=>'<div>'+bread(n)+'<span>'+breads[n]+(q.ids.length>1?'<small>'+q.menu[n]+'えん</small>':'')+'</span></div>').join('')+'</div>'+
+      '<div class="bk-order"><div class="bk-goods">'+(q.previous&&q.phase==='pick'?'<div class="bk-past">'+svg(q.previous.map((p,j)=>inset(bread(p),j*160/q.previous.length,0,160/q.previous.length,110)).join(''),'0 0 160 110')+'<span>まえ</span></div>':'')+q.ids.map(n=>'<div>'+bread(n)+'<span>'+(q.previous&&q.phase==='pick'&&q.ids.length===1?'いま ':'')+breads[n]+(q.ids.length>1?'<small>'+q.menu[n]+'えん</small>':'')+'</span></div>').join('')+'</div>'+
       '<div class="bk-price">'+(q.ids.length>1?'ごうけい':'ねだん')+'<div>'+yen(q.level===6&&(collect||q.phase==='total')?'？':q.total)+'</div></div></div>'+
       '<div class="bk-clerk">'+clerk(!open)+(collect||!open?'':btn('packed',bag(q.selected),'bk-parcel','aria-label="'+summary(q.selected)+' の ふくろ" '+(open?'disabled':'')))+'<b>'+role.clerk+'</b></div></div>'+
       (done?'<div class="bk-finish">'+controls(done,open,cash)+receipt()+'</div>':surface()+controls(done,open,cash))+'</div>';
     if(cash)find('.bk-body').scrollTop=prev;
   }
-  function next(skip=false){
+  function regularOrder(){
+    return 'こんどは '+q.ids.map(id=>breads[id]).join(' と ')+'を ください！';
+  }
+  function next(skip=false,regular=false){
     clearTimeout(packingTimer);stopFoley();cancelDrag();activeCoin=0;
     if(skip)skipIndex++;
     const level=stats.level,idx=stats.steps[level-1]+skipIndex;
-    q=order(level,idx,stats.style);
-    guest=stats.total||skip?((guest+1+Math.floor(Math.random()*3))%4):0;
-    hint=0;voice=prompt();caption=lines[voice];render();speak(voice);
+    const previous=regular?q.ids:null;
+    q=order(level,idx,stats.style,previous);
+    if(previous){
+      q.previous=previous;
+      for(const id of previous)if(!q.shelf.includes(id))q.shelf.push(id);
+      q.shelf.sort((a,b)=>a-b);
+    }
+    if(!previous)guest=stats.total||skip?((guest+1+Math.floor(Math.random()*3))%4):0;
+    hint=0;voice=prompt();caption=lines[voice];
+    if(previous)caption=regularOrder();
+    render();if(previous)RushStudio.say(caption);else speak(voice);
   }
   function showHint(){
     if(q.phase==='pick'){
@@ -550,11 +580,11 @@ const Bakery=(()=>{
     const front=path('M16 76H244L229 190H31Z',paint('bag'),'#763a20',4)+
       path('M16 76L45 90L50 189H31Z','#cd7637')+path('M244 76L216 90L210 189H229Z','#cd7637')+
       path('M16 76H244L241 90H19Z','#ffe89f','#965124',3)+
-      path('M55 110V180H204V110Z','#fff2cd','#eba556',3)+
-      (baked.length?baked.map((n,j)=>inset(bread(n),57+j*146/baked.length,111,146/baked.length,67)).join(''):
+      path((bagImage?'M80 110V180H224V110Z':'M55 110V180H204V110Z'),'#fff2cd','#eba556',3)+
+      (baked.length?baked.map((n,j)=>inset(bread(n),(bagImage?78:57)+j*146/baked.length,111,146/baked.length,67)).join(''):
        path('M120 117H140V141H157L130 170L103 141H120Z','#207463'));
     return '<div class="bk-mat bk-wrapping"><div class="bk-prep"><b>トレー</b><div>'+slots+'</div></div>'+
-      route('in','いれる')+'<div class="bk-sack'+(complete?' filled':'')+'">'+svg(back+contents+front,'0 0 260 208')+
+      route('in','いれる')+'<div class="bk-sack'+(complete?' filled':'')+'">'+svg(back+contents+front+stamp(25,119,53),'0 0 260 208')+
       '<output>ふくろ　'+baked.length+' / '+q.ids.length+'こ</output></div></div>';
   }
   function startWrapping(){
@@ -760,13 +790,13 @@ const Bakery=(()=>{
   function sheet(close){
     clearTimeout(packingTimer);cancelDrag();RushStudio.stop();stylePick=stats.style;
     dialog=document.createElement('dialog');dialog.className='bk-modal';
-    dialog.innerHTML=close?`<div class="bk-stamp">${clerk(true)}</div><h2>おつかれさま！</h2><p>きょうは ${stats.today}にんに パンを わたしたよ</p><p>いままで　${stats.total}にん</p><div class="bk-actions">${btn('resume','つづける')}${btn('home','おみせを しめる','bk-primary')}</div>`:
-    `<h2>どんな おしごと？</h2><div class="bk-roles">${Object.keys(service).map((id,i)=>btn('style:'+id,'<b>'+service[id]+'</b><small>'+['しまうのは おまかせ','ぜんぶ じぶんで','けいさん だけ'][i]+'</small>',stylePick===id?'current':'')).join('')}</div><p>↓ けいさんを えらんで スタート</p><div class="bk-steps">${levels.map((s,i)=>btn('set:'+(i+1),'<b>'+(i+1)+'　'+s+'</b><small>'+examples[i]+'</small>',i+1===q.level?'current':'')).join('')}</div>${btn('resume','いまの もんだいに もどる')}`;
+    dialog.innerHTML=close?`<div class="bk-stamp">${clerk(true)}</div><h2>おつかれさま！</h2><p>${stats.today?'きょうは '+PlayWords.people(stats.today)+'に パンを わたしたよ！':'きょうは ここまで。また あそぼうね！'}</p><p>いままで　${PlayWords.people(stats.total)}</p><p>${btn('readCount','♪ きく')}</p><div class="bk-actions">${btn('resume','つづける')}${btn('home','おみせを しめる','bk-primary')}</div>`:
+    `<h2>どんな おしごと？</h2>${bagImage?btn('plainBag','いつもの ふくろに もどす'):''}<div class="bk-roles">${Object.keys(service).map((id,i)=>btn('style:'+id,'<b>'+service[id]+'</b><small>'+['しまうのは おまかせ','ぜんぶ じぶんで','けいさん だけ'][i]+'</small>',stylePick===id?'current':'')).join('')}</div><p>↓ けいさんを えらんで スタート</p><div class="bk-steps">${levels.map((s,i)=>btn('set:'+(i+1),'<b>'+(i+1)+'　'+s+'</b><small>'+examples[i]+'</small>',i+1===q.level?'current':'')).join('')}</div>${btn('resume','いまの もんだいに もどる')}`;
     root.append(dialog);dialog.onclose=e=>{
       e.target.remove();
       if(e.target===dialog){dialog=null;if(find('.bk-body'))schedulePacking()}
     };dialog.showModal();
-    if(close)speak('finish0');
+    if(close&&stats.today)speak('finish0');
   }
   // A touch that follows a drag may produce pointerup without a native click.
   // Complete draggable controls on release and ignore that gesture's later click.
@@ -790,6 +820,7 @@ const Bakery=(()=>{
     if(action==='home'){show('home');return}
     if(find('.bk-machine.closing'))return;
     if(action==='level'||action==='close'){sheet(action==='close');return}
+    if(action==='readCount'){RushStudio.say([...dialog.querySelectorAll('p')].slice(0,2).map(p=>p.textContent).join('。'));return}
     if(action==='resume'){dialog.close();return}
     if(action==='style'){
       stylePick=arg;
@@ -797,7 +828,12 @@ const Bakery=(()=>{
       return;
     }
     if(action==='set'){dialog.close();stats.level=n;stats.style=stylePick;save();skipIndex=0;next();return}
-    if(action==='repeat'){speak(voice);return}
+    if(action==='regular'&&q.phase==='done'){if(performance.now()>=waitUntil)next(false,true);return}
+    if(action==='plainBag'){
+      try{localStorage.removeItem('asobi-bag-card')}catch{return}
+      bagVersion++;bagImage='';dialog.close();dialog=null;render();return;
+    }
+    if(action==='repeat'){if(q.previous&&q.phase==='pick')RushStudio.say(regularOrder());else speak(voice);return}
     if(action==='pay'&&!q.tray.length){message('goBack0');find('.bk-drawer').classList.add('glow');return}
     if(action==='hint'){showHint();return}
     if(action==='bun'){pickBread(n);return}
@@ -870,7 +906,7 @@ const Bakery=(()=>{
     else choose(type==='stash'?n:type==='parcel'?'hand':type,true);
   }
   function enter(){
-    root=document.getElementById('scr-bakery');loadFoley();
+    root=document.getElementById('scr-bakery');loadFoley();prepareStamp();
     let data;try{data=JSON.parse(localStorage.getItem(key))}catch(_){}
     const valid=n=>Number.isSafeInteger(n)&&n>=0?n:0;
     const day=new Date().toDateString();
@@ -881,6 +917,6 @@ const Bakery=(()=>{
     consumedTouch=false;count=skipIndex=waitUntil=0;guest=Math.floor(Math.random()*4);
     next();
   }
-  function leave(){clearTimeout(packingTimer);stopFoley();cancelDrag();dialog?.close();RushStudio.stop();root.replaceChildren()}
+  function leave(){bagVersion++;bagImage='';clearTimeout(packingTimer);stopFoley();cancelDrag();dialog?.close();RushStudio.stop();root.replaceChildren()}
   return {enter,leave};
 })();

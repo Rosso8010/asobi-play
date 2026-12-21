@@ -17,7 +17,7 @@
  if(typeof module!=='undefined'&&module.exports){module.exports={trace,progress};return;}
  const ui=document.getElementById('scr-spark');
  const find=s=>ui.querySelector(s);
- const titles=['はしの スイッチ','ほたるの 花','ふたつの はし','くもの みち'];
+ const titles=['はしの スイッチ','ほたるの 花','ふたつの はし','くもの みち','うみの とうだい'];
  const goals=['どの スイッチで はしが でる？','ふたつの 花で あかりを ともそう','どの じゅんで はしが つながる？','いわを よけて はたまで いこう'];
  const piece={a:'●',b:'▲',c:'◆',u:'↑',d:'↓',r:'→'};
  const names={a:'あか まる',b:'あお さんかく',c:'きいろ ひしがた',u:'うえ',d:'した',r:'みぎ'};
@@ -27,11 +27,11 @@
  const calm=()=>PREF.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
  let level=0,sessions,paused=false,job=0;
  function fresh(n){
-   const pool=['ab','ab','abc','udr'][n];
+   const pool=['ab','ab','abc','udr','ab'][n];
    const start=Math.floor(Math.random()*pool.length);
    const secret=pool[start]+(n===2?pool[(start+1+Math.floor(Math.random()*2))%3]:'');
    return {secret,seq:'',log:[],demo:n===0,raised:n===0?2:0,won:false,paths:new Set(),x:0,y:1,
-     msg:['ふたつ いっしょに おしたら、はしが でたよ。',PlayLevel.value('spark')<0?'花を ひとつずつ おせるよ。':'ゆびを ２ほん つかってみよう。',PlayLevel.value('spark')>0?'３つの いろを １かいずつ つかおう。':'ふたつ えらんで「ためす」を おそう。','↑ と ↓ は １こずつ、→ は ３こ つかえるよ。'][n]};
+     msg:['ふたつ いっしょに おしたら、はしが でたよ。',PlayLevel.value('spark')<0?'花を ひとつずつ おせるよ。':'ゆびを ２ほん つかってみよう。',PlayLevel.value('spark')>0?'３つの いろを １かいずつ つかおう。':'ふたつ えらんで「ためす」を おそう。','↑ と ↓ は １こずつ、→ は ３こ つかえるよ。','ふねに あかりを とどけよう。どっちから ためす？'][n]};
  }
  let cancelBridge=()=>{};
  function stop(){cancelBridge();RushStudio.stop();document.querySelector('.spark-film[open]')?.close();clearHeld();clearTimeout(job);paused=false;}
@@ -40,18 +40,53 @@
    s.log=s.log.filter(r=>r.seq!==seq);
    s.log.unshift({seq,result});s.log.length=Math.min(s.log.length,3);
  }
+ function lighthouse(){
+   // Vector scenery stays sharp when the board resizes. Only the beam and water move.
+   return `<svg class="beacon" aria-hidden="true" viewBox="0 0 960 340" preserveAspectRatio="xMidYMid slice">
+     <defs>
+       <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#192658"/><stop offset=".58" stop-color="#8268a0"/><stop offset="1" stop-color="#ffb888"/></linearGradient>
+       <linearGradient id="bay" x2="0" y2="1"><stop stop-color="#437b9e"/><stop offset="1" stop-color="#143365"/></linearGradient>
+       <radialGradient id="shine"><stop stop-color="#ffffcd"/><stop offset=".4" stop-color="#ffda61" stop-opacity=".8"/><stop offset="1" stop-color="#ffcb45" stop-opacity="0"/></radialGradient>
+     </defs>
+     <rect width="960" height="340" fill="url(#dusk)"/>
+     <circle cx="714" cy="92" r="32" fill="#fff6bd"/>
+     ${Array.from({length:52},(_,i)=>'<circle cx="'+(i*317%960)+'" cy="'+(i*71%162)+'" r="'+(1+i%3*.6)+'" fill="#fff5c8"/>').join('')}
+     <path fill="#3f467a" d="M0 220V141Q86 130 163 196Q246 140 365 211L630 214Q743 160 802 181Q880 113 960 157V225Z"/>
+     <path fill="url(#bay)" d="M0 209H960V340H0Z"/>
+     <g stroke-linecap="round" stroke="#8fcadc" stroke-width="4" opacity=".57">
+     ${Array.from({length:36},(_,i)=>'<path d="M'+(i*127%960)+' '+(216+i*31%122)+'h'+(18+7*(i%5))+'"/>').join('')}</g>
+     <g transform="translate(699 201)">
+       <path d="M0 19H93L78 39H18Z" stroke="#402f50" stroke-width="4" fill="#ea6349"/>
+       <path d="M23 17L38 0H66V17Z" stroke="#402f50" stroke-width="4" fill="#fff9da"/>
+       <rect x="43" y="4" width="17" height="9" rx="3" fill="#446899"/>
+       <circle class="porthole" cx="50" cy="29" r="5" fill="#782f39"/>
+       <path d="M53 -1V-18H76L68 -12L76 -6H53" stroke="#fff2ce" stroke-width="3" fill="#ffcf42"/>
+     </g>
+     <path fill="#27375a" d="M288 293Q296 236 377 248Q421 196 513 224Q635 212 666 293Z"/>
+     <g class="rays"><path d="M479 102L-30 11V181Z M481 102L990 11V181Z" fill="#fff7b4" opacity=".57"/><circle cx="480" cy="100" r="119" fill="url(#shine)"/></g>
+     <g stroke="#542e4c" stroke-width="5" stroke-linejoin="round">
+       <path d="M447 125H513L534 259H426Z" fill="#ffeac8"/>
+       <path d="M443 154H517L522 185H438ZM433 215H527L534 259H426Z" fill="#f36452" stroke="none"/>
+       <path d="M460 259V232A20 20 0 0 1 500 232V259Z" fill="#433961"/>
+       <rect class="lantern" x="445" y="81" width="70" height="49" rx="8" fill="#586594"/>
+       <path d="M431 80L480 45L529 80Z" fill="#ff755e"/><circle cx="480" cy="43" r="7" fill="#ffdb75"/>
+       <rect x="427" y="124" width="106" height="13" rx="5" fill="#ed8455"/>
+       <path d="M462 81V124M498 81V124" stroke-width="4"/>
+     </g><path d="M280 293Q480 266 670 293Q480 310 280 293" fill="#7abccc"/>
+   </svg>`;
+ }
  function scene(s){
    const night=level===1,route=level===3;
-   const controls=level>1?'':['a','b'].map(k=>{
+   const controls=level>1&&level!==4?'':['a','b'].map(k=>{
      const name=night?(k==='a'?'ももいろの 花':'あおい 花'):names[k];
      return button(k,night?'':'<span></span>','class="touch-target key-'+k+'" aria-label="'+name+'" aria-pressed="false"');
    }).join('');
    const flag='<span class="spark-flag" aria-hidden="true"></span>';
-   const scenery=route?flag:night?
+   const scenery=level===4?lighthouse():route?flag:night?
      '<div class="lamp"><div class="flame"></div></div>':
      '<canvas class="timber" aria-hidden="true" data-size="'+s.raised+'"></canvas>'+flag;
    const glints=Array.from({length:16},(_,i)=>'<i style="--x:'+(i*41%97)+'%;--y:'+(12+i*29%78)+'%;--t:'+(-i*.23)+'s"></i>').join('');
-   return '<div class="spark-scene scene-'+level+' '+(s.demo?'demo':s.won?'won':s.lit?'lit-once':'')+'">'+scenery+
+   return '<div class="spark-scene scene-'+level+(level===4?' scene-0 ':' ')+(s.demo?'demo':s.won?'won':s.lit?'lit-once':'')+'">'+scenery+
      '<div class="spark-player">'+TravelArt.star+'</div><div class="glints">'+glints+'</div>'+controls+
      (s.demo?'<span class="sample-tag">おてほん</span>':'')+'</div>';
  }
@@ -62,7 +97,7 @@
  }
  function render(crossing=false,keep=false){
    cancelBridge();
-   const s=sessions[level],route=level===3,solo=level<2;
+   const s=sessions[level],route=level===3,solo=level<2||level===4;
    clearHeld();
    const options=solo?'':(route?'udr':'abc').split('').map(k=>{
      const used=s.seq.split(k).length-1;
@@ -80,19 +115,19 @@
    const prompts=pace<0?['ひとつずつ おして くらべよう','花を ひとつずつ おしてみよう','はんぶん でたら １こめを のこそう','↑ か ↓ から はじめよう']:
      pace>0?['ひとつだけで はしを だそう','ふたつの 花を ２かい ともそう','３つの いろを じゅんに おそう','ちがう みちを ２つ みつけよう']:goals;
    ui.innerHTML='<div class="topbar">'+button('exit','⌂ きょうは おしまい')+'<strong>ひらめきラボ</strong>'+PlayLevel.button('spark')+button('name','<span data-star-name></span> ✎','aria-label="なまえを かえる"')+'</div>'+
-     '<div class="spark-body '+(solo?'hands':'')+'"><nav aria-label="ほかの めんへ">'+tabs+'</nav><h2>'+prompts[level]+'</h2>'+
+     '<div class="spark-body '+(solo?'hands':'')+'"><nav aria-label="ほかの めんへ">'+tabs+'</nav><h2>'+(level===4?(pace>0?'ひとつだけで あかりを つけよう':'とうだいの あかりを つけよう'):prompts[level])+'</h2>'+
      scene(s)+'<div class="spark-message '+(s.won?'success':'')+'" role="status">'+(s.won?'<strong>✓ できた！</strong>':level===0&&s.discovered?'<strong>✓ クリアずみ</strong>':s.demo?'<span data-star-name></span> が ':'')+s.msg+'</div>'+
      seq+(solo?'':'<div class="spark-row">'+options+button('try',route?'うごかす':'ためす','class="spark-run"')+'</div>')+
      '<div class="spark-log" aria-label="ためした けっか">'+(log|| (level===0?'赤と 青の スイッチを おしてみよう':level===1?'絵の 花に さわってみよう':' '))+'</div>'+
      '<footer>'+button('hint','ヒント')+button('reset','やりなおす')+(level===0?button('again','おてほん'):'')+
      (solo?button('assist',latch?'１本ゆび ✓':'１本ゆび','aria-pressed="'+latch+'"'):'')+
-     ((s.won||level===0&&s.discovered)&&level<3?button('next','つぎの めんへ','class="spark-run"'):'')+'</footer></div>';
+     ((s.won||level===0&&s.discovered)&&level<4?button('next','つぎの めんへ','class="spark-run"'):'')+'</footer></div>';
    find('[data-pace]').disabled=paused;
-   if(!route&&!s.demo&&level!==1&&s.won&&!crossing)s.x=1;
+   if(!route&&!s.demo&&level<3&&level!==1&&s.won&&!crossing)s.x=1;
    Journey.showNames();move(s.x,s.y);
    const player=find('.spark-player');
    TravelArt.react(player,crossing?'watch':s.won?'joy':s.demo||s.lit||s.raised===1?'idea':s.log.length||s.seq?'think':'watch');
-   if(!route&&level!==1&&s.raised){
+   if(!route&&level!==1&&level!==4&&s.raised){
      const canvas=find('.timber'),msg=find('.spark-message');
      if(crossing){
        msg.classList.remove('success');msg.textContent='はしが でた！';
@@ -191,7 +226,15 @@
    const s=sessions[level],night=level===1,both=k==='ab';
    s.demo=false;s.x=0;
    const hard=PlayLevel.value('spark')>0;
-   if(night&&both)s.lights=(s.lights||0)+1;
+   if(level===4){
+      s.won=k===s.secret||(!hard&&both);s.lit=s.won;
+      s.msg=s.won?(both?'とうだいが ひかった！ ひとつなら？':'ひとつで ひかった！ ふねに とどいたよ！'):
+        both?'ひとつずつ ためそう':'まだ くらいね。もう かたほうは？';
+      record(k,s.won?'ついた':'くらいまま');render();
+      for(const color of k)find('.key-'+color).classList.add('tested');
+      if(s.won)celebrate(s);return;
+    }
+    if(night&&both)s.lights=(s.lights||0)+1;
    s.won=hard?(night?both&&s.lights>=2:k===s.secret):both||(!night&&k===s.secret);
    if(level===0&&s.won)s.discovered=true;
    s.raised=s.won?2:0;
@@ -256,7 +299,7 @@
  window.addEventListener('blur',cancelHeld);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHeld();});
  window.addEventListener('keydown',e=>{
-   if(!ui.classList.contains('active')||level>1||e.repeat||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]'))return;
+   if(!ui.classList.contains('active')||(level>1&&level!==4)||e.repeat||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]'))return;
    const k={KeyZ:'a',KeyM:'b'}[e.code];if(k){e.preventDefault();down(e.code,k);}
  });
  window.addEventListener('keyup',e=>{if(held.has(e.code))experiment(held.get(e.code));});
@@ -314,12 +357,13 @@
    if(k==='name'){Journey.picker(true);return;}
    if(k==='level'||k==='next'){
      stop();level=k==='next'?level+1:n;
-     if(PlayLevel.value('spark')<0)latch=level===1;
+     latch=PlayLevel.value('spark')<0&&level===1;
      render();return;
    }
    if(k==='watch'){RushStudio.stop();demoVideo();return;}
    if(k==='hint'){
-     const last=level===2&&PlayLevel.value('spark')>0&&s.seq.startsWith(s.secret);
+    if(level===4){const clue='はしで ためしたみたいに、ひとつずつ おしてみよう';say(clue);RushStudio.say(clue);return;}
+    const last=level===2&&PlayLevel.value('spark')>0&&s.seq.startsWith(s.secret);
      ModeCoach.tip('lab',level===1&&latch?4:last?5:level,say);
      if(level<2)find('.spark-message').insertAdjacentHTML('beforeend',' '+button('watch',level===0?'▶ うごきを みる':'▶ どうがで みる'));
      return;
@@ -327,7 +371,7 @@
    if(k==='reset'||k==='again'){
      stop();
      const freshState=fresh(level);
-     if(k==='reset'&&level<2){freshState.demo=false;freshState.raised=0;freshState.msg='どれを ためす？';}
+     if(k==='reset'&&(level<2||level===4)){freshState.demo=false;freshState.raised=0;freshState.msg='どれを ためす？';}
      freshState.discovered=s.discovered;freshState.secret=s.secret;freshState.paths=s.paths;freshState.log=s.log;
      sessions[level]=freshState;render();return;
    }

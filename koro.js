@@ -249,6 +249,62 @@ window.createKoro=function(){
   level('にじの フィナーレ','４つの おんぷを あつめて ほしへ',120,130,835,65,
     [[N,252,254],[N,480,269],[P,580,324],[P,710,231],[N,710,166],[P,710,92],[P,835,252],[N,835,155]],
     [slope(120,345),flat(710,340),[F,835,390]]);
+  // The first two books keep their original indices so clears and builds still match.
+  const railStart=STAGES.length;
+  function route(name,hint,budget,x,y,gx,gy,...fixed){
+    level(name,hint,x,y,gx,gy,fixed);
+    STAGES.at(-1).budget=budget;
+  }
+  route('はじめの せん','ボールから おんぷを とおって ほしへ',620,170,170,655,310,[N,410,240]);
+  route('さかのぼり','みぎから ひだりへ のぼろう',720,812,365,228,115,[N,520,240],['block',530,410]);
+  route('やまの てっぺん','おんぷで むきを かえよう',860,105,355,790,325,[N,444,123],['block',444,326]);
+  route('かぜの ふきぬけ','おちる ちからで さいしょの おんぷへ',650,178,70,736,285,[N,178,246],[N,465,285],['plank',500,455]);
+  route('ドーナツの あな','あなを でたら みぎへ',360,141,70,817,345,[N,141,180],[P,141,305],[P,552,180],[N,685,262]);
+  route('チョコの たに','たにの おくで おりかえそう',905,165,104,805,110,[N,485,384],[N,670,222],['block',478,225]);
+  route('まほうの スプーン','かぜで あがったら せんに のろう',410,230,286,564,165,[F,230,390],[N,230,191],[N,408,130]);
+  route('ゼリーの しま','はねた あとの おんぷから ほしへ',330,140,130,845,160,slope(140,345),[N,360,240],[N,600,324]);
+  route('もぐって ふわり','したの あなから でて のぼろう',430,795,68,195,105,[N,795,167],[P,795,295],[P,475,363],[N,335,234]);
+  route('さんごの アーチ','３つの おんぷで アーチを つくろう',900,125,370,815,370,[N,290,220],[N,470,105],[N,650,220],['block',470,360]);
+  route('うみの ひきしお','おちる みちを ２かい つかおう',510,180,50,275,400,[N,180,146],[P,180,240],[P,720,78],[N,720,272],[N,500,340]);
+  route('ふたごの しお','ふたつの あなを くぐった さきは？',390,117,64,200,151,[N,117,174],[P,117,298],[P,805,78],[N,805,204],[P,805,335],[P,500,232],[N,350,191]);
+  route('ながれる ほし','ななめに とんで おんぷを むすぼう',350,820,130,100,135,slope(820,345,-1),[N,600,240],[N,360,324],[N,230,230]);
+  route('つきの つりばし','かぜに のって ワープ。つぎは ひだりへ',420,179,248,393,268,[F,179,395],[N,179,197],[P,179,105],[P,747,130],[N,560,202]);
+  route('ほしの ジグザグ','ふたつの かどで むきを かえよう',1120,130,125,825,398,[N,362,374],[N,594,106],[N,718,261],['block',478,249]);
+  route('ぎんが てつどう','かぜと ワープを つないで さいごの ほしへ',370,117,253,190,345,[F,117,398],[N,117,186],[P,117,95],[P,815,89],[N,815,187],[P,815,304],[P,485,188],[N,336,266]);
+  // World coordinates, never device pixels. Drawing a curve costs its full sampled path.
+  function allowance(i){
+    if(i<0)return Infinity;
+    if(i>=railStart)return STAGES[i].budget;
+    if(i>=newStart)return [490,420,380,360,220,200,185,175,165,160,155,150,145,140,135,130][i-newStart];
+    const start=STAGES[i].sp(),star=STAGES[i].build().find(p=>p.t==='star');
+    return Math.ceil((Math.hypot(start.x-star.x-26,start.y-star.y-26)+Math.max(64,250-8*i))/10)*10;
+  }
+  const costs=new WeakMap();
+  function cost(pts){
+    if(costs.has(pts))return costs.get(pts);
+    let n=0;
+    for(let i=2;i<pts.length;i+=2)n+=Math.hypot(pts[i]-pts[i-2],pts[i+1]-pts[i-1]);
+    costs.set(pts,n);return n;
+  }
+  const used=()=>parts.reduce((sum,p)=>sum+(p.t==='rail'&&!p.locked?cost(p.pts):0),0);
+  const meter=document.createElement('div');
+  meter.className='kr-meter';
+  meter.innerHTML='<b>レール</b><span class="kr-tape" role="meter" aria-label="のこりの レール" aria-valuemin="0"><i></i></span><strong></strong>';
+  stage.after(meter);
+  const tape=meter.querySelector('.kr-tape'),fill=tape.firstChild,amount=meter.querySelector('strong');
+  function gauge(){
+    const cap=allowance(mode),rest=cap-used()-(drag?.distance||0);
+    const remaining=Math.max(0,Math.floor(rest+.000001));
+    const free=mode<0,over=rest<-.000001;
+    meter.classList.toggle('low',!free&&rest<cap*.2);
+    meter.classList.toggle('free',free);
+    amount.textContent=free?'∞ つかいほうだい':over?'あと '+Math.ceil(-rest)+' けそう':'のこり '+remaining+' / '+cap;
+    tape.setAttribute('aria-valuemax',free?1:cap);
+    tape.setAttribute('aria-valuenow',free?1:remaining);
+    tape.setAttribute('aria-valuetext',amount.textContent);
+    fill.style.transform='scaleX('+(free?1:Math.max(0,rest/cap))+')';
+    launch.disabled=over;
+  }
   let history=[],drafts={},ghost=null,selectedPage=0;
   // A spring is a single segment, independent of drawing direction.
   function spring(x,y,x2,y2){return {t:'tramp',x,y,x2,y2};}
@@ -381,7 +437,7 @@ window.createKoro=function(){
   const railCache=new WeakMap();
   function validStroke(a){
     return Array.isArray(a)&&a.length>=4&&a.length<=1536&&a.length%2===0&&
-      a.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=(i%2?FLOOR:W))&&
+      a.every((v,i)=>Number.isFinite(v)&&v>=0&&v<=(i%2?FLOOR:W))&&
       a.some((v,i)=>i>1&&v!==a[i%2]);
   }
   function railShape(pts){
@@ -458,15 +514,24 @@ window.createKoro=function(){
   function extendStroke(e,final=false){
     const pts=drag.stroke,{x,y}=point(e);
     const a=Math.round(clamp(x,14,W-14)),b=Math.round(clamp(y,14,FLOOR-14));
-    if(pts.length&&Math.hypot(a-pts[pts.length-2],b-pts[pts.length-1])<(final?2:5))return;
-    // Keep the whole gesture, including its end, even on a high sampling rate stylus.
+    if(drag.full)return;
+    let dx=a-pts.at(-2),dy=b-pts.at(-1),len=Math.hypot(dx,dy);
+    if(pts.length&&len<(final?2:5))return;
     if(pts.length>=1536)pts.splice(2,pts.length-4,...pts.slice(2,-2).filter((_,i)=>i%4<2));
-    pts.push(a,b);railCache.delete(pts);
+    if(!pts.length){pts.push(a,b);return}
+    const remaining=Math.max(0,drag.available-drag.distance);
+    if(len>=remaining){
+      drag.full=true;
+      if(remaining>.000001)pts.push(pts.at(-2)+dx*remaining/len,pts.at(-1)+dy*remaining/len);
+      drag.distance+=remaining;say('レールを つかったよ。けすと もどるよ');
+    }else{pts.push(a,b);drag.distance+=len;}
+    railCache.delete(pts);if(mode>=0)gauge();
   }
   function finishStroke(e){
     extendStroke(e,true);
-    const {stroke:pts,before}=drag;drag=null;
-    if(railShape(pts).length<22){
+    const {stroke:pts,before,full}=drag;drag=null;gauge();
+    if(full&&pts.length===2){say('レールが ないよ。けすか もどしてね');return;}
+    if(railShape(pts).length<22&&!(full&&railShape(pts).length>=1)){
       const old=parts.slice().reverse().find(p=>p.t==='rail'&&railContact(p,pts[0],pts[1],Math.max(16,15/scale)));
       if(!old){say('ゆびで ながく せんを ひこう');return;}
       const flipped=[];
@@ -477,7 +542,7 @@ window.createKoro=function(){
     }
     if(before.length>=160){say('パーツが いっぱい！ ひとつ けしてみよう');return;}
     parts.push(makeRail(pts));commit(before,true);sfx('pop');
-    say('せんを タップで ぎゃくむき！');
+    say(full?'レールは ここまで！ けすと もどるよ':'せんを タップで ぎゃくむき！');
   }
   function makeRail(pts){return {t:'rail',x:pts[0],y:pts[1],pts};}
   // Finished rails are immutable. Reversing creates a new one, so undo can share points.
@@ -511,7 +576,7 @@ window.createKoro=function(){
   }
   const courseKey='asobi-koro-build-v2';
   const themes=['#139276','#ba4c59','#147ca0','#6249af'];
-  const zone=()=>mode<0?0:mode<newStart?Math.floor(mode/7):Math.floor((mode-newStart)/4);
+  const zone=()=>mode<0?0:mode<newStart?Math.floor(mode/7):Math.floor(((mode-newStart)%16)/4);
   const hasLevel=()=>mode>=newStart;
   const current=()=>STAGES[mode];
   const sys=$('#kr-brief'), hintBtn=$('#kr-hint'), undoBtn=$('#kr-undo'), launch=$('#kr-start');
@@ -539,17 +604,27 @@ window.createKoro=function(){
     history.push(before);if(history.length>40)history.shift();undoBtn.disabled=false;
     ghost=null;saveBuild();brief();
   }
-  function cancelDrag(){if(drag?.stroke||drag?.line){drag=null;return;}if(drag){const active=balls;restore(drag.before);drag=null;balls=active;}}
-  undoBtn.onclick=()=>{cancelDrag();if(history.length){restore(history.pop());saveBuild();brief();sfx('click');}undoBtn.disabled=!history.length;};
+  function cancelDrag(){if(drag?.stroke||drag?.line){drag=null;gauge();return;}if(drag){const active=balls;restore(drag.before);drag=null;balls=active;}}
+  undoBtn.onclick=()=>{if(replay)compare.click();cancelDrag();if(history.length){restore(history.pop());saveBuild();brief();sfx('click');}undoBtn.disabled=!history.length;};
   function say(str){if(sys.textContent!==str)sys.textContent=str;}
   function notes(){return parts.filter(p=>p.t===N&&p.locked);}
   function brief(){
+    gauge();
     const total=notes().length;
     const score=total?'♪ '+notes().filter(p=>balls[0]?.notes.has(p)).length+'/'+total+'　':'';
-    say(score+(mode<0?toolsText[tool]:tool==='ball'?current().hint:toolsText[tool]));
+    const guide=mode<0?toolsText[tool]:tool==='ball'||(tool==='rail'&&mode>=railStart)?current().hint:toolsText[tool];
+    say(launch.disabled?'まえの レールが ながいよ。けして みじかく しよう':score+guide);
   }
   function hint(){
-    if(tool==='rail'){ModeCoach.tip('roll',0,say);return;}
+    if(tool==='rail'&&mode>=0&&allowance(mode)-used()<1){
+      const msg='レールが ないよ。せんを けすと また ひけるよ';say(msg);RushStudio.say(msg);return;
+    }
+    if(mode>=railStart){say(current().hint);RushStudio.say(current().hint);return;}
+    if(tool==='rail'){
+      if(mode<0)ModeCoach.tip('roll',0,say);
+      else{const clue='レールを けすと、そのぶん また ひけるよ';say(clue);RushStudio.say(clue)}
+      return;
+    }
     if(!hasLevel()){
       if(tool==='tramp'){ModeCoach.tip('roll',1,say);return;}
       if(mode<0)ModeCoach.tip('roll',parts.length?3:2,say);
@@ -569,14 +644,14 @@ window.createKoro=function(){
   document.body.appendChild(map);
   function clearedStageCount(){return STAGES.filter((_,i)=>cleared[i]).length;}
   function showBook(page){
-    const tile=i=>'<button data-kr-mode="'+i+'" class="'+(cleared[i]?'won ':'')+(mode===i?'here':'')+'"><b>'+(i+1)+'</b><span>'+STAGE_TITLES[i]+'</span>'+(cleared[i]?'<i>★</i>':'')+'</button>';
+    const tile=i=>'<button data-kr-mode="'+i+'" class="'+(cleared[i]?'won ':'')+(mode===i?'here':'')+'"><b>'+(i+1)+'</b><span>'+STAGE_TITLES[i]+'<small>レール '+allowance(i)+'</small></span>'+(cleared[i]?'<i>⚑</i>':'')+'</button>';
     const group=(z,from,to)=>'<section style="--zone:'+themes[z]+'"><h3 class="world'+z+'"><span>'+zones[z]+'</span></h3><div>'+STAGES.slice(from,to).map((_,i)=>tile(i+from)).join('')+'</div></section>';
-    map.innerHTML='<header><strong>コロコロ　★ '+clearedStageCount()+' / '+STAGES.length+'</strong><button data-close>とじる</button></header>'+
-      '<nav><button data-kr-mode="-1">じゆうに つくる</button><button data-book="0" aria-pressed="'+(!page)+'">1 〜 26</button><button data-book="1" aria-pressed="'+!!page+'">NEW　27 〜 42</button></nav>'+
-      '<main>'+zones.map((_,z)=>page?group(z,newStart+4*z,newStart+4*z+4):group(z,z*7,Math.min(z*7+7,newStart))).join('')+'</main>';
+    map.innerHTML='<header><strong>コロコロ　⚑ '+clearedStageCount()+' / '+STAGES.length+'</strong><button data-close>とじる</button></header>'+
+      '<nav><button data-kr-mode="-1">じゆう ∞</button>'+['1 〜 26','27 〜 42','レール 43 〜 '+STAGES.length].map((s,j)=>'<button data-book="'+j+'" aria-pressed="'+(page===j)+'">'+s+'</button>').join('')+'</nav>'+
+      '<main>'+zones.map((_,z)=>{const first=(page===2?railStart:newStart)+4*z;return page?group(z,first,first+4):group(z,z*7,Math.min(z*7+7,newStart))}).join('')+'</main>';
     if(!map.open)map.showModal();map.scrollTop=0;
   }
-  krMapBtn.onclick=()=>{cancelDrag();showBook(mode<0||hasLevel()?1:0);};
+  krMapBtn.onclick=()=>{cancelDrag();showBook(mode>=railStart?2:mode<0||hasLevel()?1:0);};
   map.onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-book'))return showBook(+b.dataset.book);
@@ -586,7 +661,7 @@ window.createKoro=function(){
   function updateChips(){
     $('#kr-fresh').classList.toggle('hidden',mode>=0);
     krMapBtn.textContent='コース '+(mode<0?'えらび':String(mode+1))+' ▾';
-    $('#kr-stars').textContent='★ '+clearedStageCount()+'/'+STAGES.length;
+    $('#kr-stars').textContent='⚑ '+clearedStageCount()+'/'+STAGES.length;
     $('#kr-label').textContent=mode<0?'じゆうに つくる':(mode+1)+'　'+STAGE_TITLES[mode];
     $('#scr-koro').style.setProperty('--biome',themes[zone()]);
   }
@@ -597,14 +672,53 @@ window.createKoro=function(){
   function toggleTrace(on){showTrace=on;trailButton.setAttribute('aria-pressed',String(on));trailButton.textContent=on?'みちを かくす':'さっきの みち';}
   trailButton.hidden=true;
   trailButton.onclick=()=>{toggleTrace(!showTrace);if(showTrace)say('むらさきの みちと くらべよう')};
+  // Compare only the first fork. Playback reads path samples and never changes the simulation.
+  const compare=document.createElement('button');
+  compare.id='kr-compare';compare.hidden=true;compare.textContent='▶ くらべる';
+  meter.append(compare);
+  let replay=null,fork=-1;
+  function resetReplay(){
+    replay=null;fork=-1;compare.hidden=true;compare.textContent='▶ くらべる';
+  }
+  function findFork(){
+    if(fork>=0||!previousTrace.length)return;
+    const i=trace.length-1,a=trace[i],b=previousTrace[Math.min(i,previousTrace.length-1)];
+    if(i>=1&&Math.hypot(a.x-b.x,a.y-b.y)>24){fork=i;compare.hidden=false}
+  }
+  compare.onclick=()=>{
+    if(replay){replay=null;compare.textContent='▶ くらべる';brief();return}
+    if(fork<0)return;
+    cancelDrag();
+    replay={from:Math.max(0,fork-14),to:Math.min(Math.max(trace.length,previousTrace.length)-1,fork+24),time:0};
+    compare.textContent='もどる';say('むらさきの てんせんは まえ。みどりは いま');
+  };
+  function compareDraw(){
+    const {from,to,time}=replay;
+    const at=PREF.calm?to:Math.min(to,from+Math.floor(time*12));
+    ctx.save();ctx.fillStyle='#fffdf4ba';ctx.fillRect(0,0,W,H);
+    for(const [samples,col,dash] of [[previousTrace,'#783bba',[10,8]],[trace,'#007964',[]]]){
+      const last=Math.min(at,samples.length-1),p=samples[last],q=samples[Math.min(fork,samples.length-1)];
+      ctx.strokeStyle=col;ctx.lineWidth=6;ctx.lineCap='round';ctx.setLineDash(dash);ctx.beginPath();
+      for(let j=from;j<=last;j++){
+        const cur=samples[j],prev=samples[j-1];
+        if(j===from||Math.hypot(cur.x-prev.x,cur.y-prev.y)>70)ctx.moveTo(cur.x,cur.y);
+        else ctx.lineTo(cur.x,cur.y)
+      }
+      ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(q.x,q.y,27,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle='white';ctx.stroke();
+    }
+    ctx.restore();
+  }
   function loadStage(m){
+    resetReplay();
     trace=[];previousTrace=[];trailBall=null;toggleTrace(false);trailButton.hidden=true;
     RushStudio.stop();
     cancelDrag();mode=m;balls=[];history=[];ghost=null;acc=0;undoBtn.disabled=true;
     parts=m<0?[]:current().build();spawnPt=m<0?{x:68,y:38}:current().sp();
     if(drafts[m])restore(drafts[m].map(p=>({...p})));
     else if(m<0)starter();
-    updateChips();setTool('ball');setPage(hasLevel()?1:0);saveBuild();
+    updateChips();setTool(m>=railStart?'rail':'ball');setPage(hasLevel()?1:0);saveBuild();
   }
   function dims(t){
     if(t===N)return {w:44,h:44};
@@ -646,6 +760,7 @@ window.createKoro=function(){
     tl.scrollLeft=0;
   }
   function setTool(id){
+    if(replay)compare.click();
     if(drag)cancelDrag();
     tool=id;
     if(ghost&&ghost.t!==id)ghost=null;
@@ -665,8 +780,9 @@ window.createKoro=function(){
   const win=$('#kr-ovl');
   $('#kr-next').onclick=()=>{win.classList.add('hidden');loadStage(mode<STAGES.length-1?mode+1:-1);};
   $('#kr-stay').onclick=()=>win.classList.add('hidden');
-  $('#kr-reset').onclick=()=>{balls=[];brief();sfx('pop');};
+  $('#kr-reset').onclick=()=>{if(replay)compare.click();balls=[];brief();sfx('pop');};
   function resetLayout(original){
+    if(replay)compare.click();
     cancelDrag();
     if(!confirm(original?'はじめの かたちに もどす？':'じぶんで おいた パーツを ぜんぶ けす？'))return;
     const prev=snapshot();restore([]);
@@ -677,6 +793,8 @@ window.createKoro=function(){
   $('#kr-clear').onclick=()=>resetLayout(false);
   launch.onclick=()=>{cancelDrag();setTool('ball');spawnBall(spawnPt.x,spawnPt.y);};
   function spawnBall(x,y){
+    if(launch.disabled){say('レールを へらしてね');return;}
+    resetReplay();
     if(mode>=0)balls=[];
     balls.push({x:clamp(x,14,W-14),y:clamp(y,16,FLOOR-16),vx:0,vy:0,r:14,spin:0,warpCd:0,notes:new Set(),trail:[],smile:0});
     if(trace.length>2)previousTrace=trace;
@@ -720,12 +838,12 @@ window.createKoro=function(){
     p.x=clamp(p.x,0,W-d.w);p.y=clamp(p.y,0,FLOOR-d.h);
   }
   cv.addEventListener('pointerdown',e=>{
-    if(drag||e.button!==0||!started)return;
+    if(replay||drag||e.button!==0||!started)return;
     const {x,y}=point(e);
     if(x<0||x>W||y<0||y>H)return;
     if(tool==='tramp'){startSpring(e);return;}
     if(tool==='rail'){
-      drag={pid:e.pointerId,stroke:[],before:snapshot()};
+      drag={pid:e.pointerId,stroke:[],distance:0,available:allowance(mode)-used(),before:snapshot()};
       extendStroke(e);cv.setPointerCapture(e.pointerId);return;
     }
     const i=hitPart(x,y),before=snapshot();
@@ -757,7 +875,7 @@ window.createKoro=function(){
   });
   ['pointercancel','lostpointercapture'].forEach(type=>cv.addEventListener(type,e=>{if(drag?.pid===e.pointerId)cancelDrag();}));
   window.addEventListener('blur',cancelDrag);
-  function leave(){cancelDrag();map.close();win.classList.add('hidden');}
+  function leave(){if(replay)compare.click();cancelDrag();map.close();win.classList.add('hidden');}
   function actionPart(b,p,d){
     const dx=b.x-p.x-d.w/2,dy=b.y-p.y-d.h/2,dist=Math.hypot(dx,dy);
     if(p.t===N&&dist<=39&&!b.notes.has(p)){
@@ -844,7 +962,7 @@ window.createKoro=function(){
       if(b===trailBall&&trace.length<1200){
         const tail=trace.at(-1);
         if(!tail||Math.hypot(b.x-tail.x,b.y-tail.y)>8){
-          trace.push({x:b.x,y:b.y});if(trace.length===3)trailButton.hidden=false;
+          trace.push({x:b.x,y:b.y});findFork();if(trace.length===3)trailButton.hidden=false;
         }
       }
       if(!PREF.calm&&(!b.trail.length||Math.hypot(b.x-b.trail[b.trail.length-1].x,b.y-b.trail[b.trail.length-1].y)>10)){
@@ -948,7 +1066,7 @@ window.createKoro=function(){
         if(win.classList.contains('hidden'))ModeCoach.praise('yayRoll');
         if(!cleared[mode]){PLAY_STARS.earn('koro','stage:'+mode,1);cleared[mode]=true;saveCleared();}
         updateChips();
-        $('#kr-ovl-txt').textContent='★ '+(mode+1)+'　'+STAGE_TITLES[mode]+'　クリア！';
+        $('#kr-ovl-txt').textContent='⚑ '+(mode+1)+'　'+STAGE_TITLES[mode]+'　クリア！';
         $('#kr-next').textContent=(mode<STAGES.length-1)?'つぎの ステージ ▶':'🛠 フリーで あそぶ';
         $('#kr-ovl').classList.remove('hidden');
       }
@@ -958,6 +1076,7 @@ window.createKoro=function(){
   var acc=0;
   function tick(dt){
     if(!started||PlayLevel.paused()||map.open||!win.classList.contains('hidden'))return;
+    if(replay){replay.time+=dt;draw();compareDraw();return;}
     acc=Math.min(.08,acc+dt*[.62,1,1.28][PlayLevel.value('koro')+1]);
     var st=1/120,n=0;
     while(acc>=st&&n<10){if(!drag)step(st); acc-=st; n++;}
@@ -1133,7 +1252,17 @@ window.createKoro=function(){
     if(lastJump&&parts.includes(lastJump.p))Fine.jump(ctx,lastJump);
     if(ghost?.t==='tramp')drawSpring(ctx,ghost,'hint');
     if(drag?.line)drawSpring(ctx,drag.line,'preview');
-    if(drag?.stroke)drawRail(ctx,drag.stroke,false,true);
+    if(drag?.stroke){
+      const pts=drag.stroke;
+      drawRail(ctx,pts,drag.full,true);
+      if(mode>=0&&pts.length>=4){
+        const n=Math.max(0,Math.floor(drag.available-drag.distance+.000001));
+        const x=clamp(pts.at(-2),48,W-48),y=pts.at(-1)<77?pts.at(-1)+54:pts.at(-1)-47;
+        ctx.save();ctx.fillStyle=n?'#064b47':'#913615';ctx.strokeStyle='#fff';ctx.lineWidth=3;
+        rr(ctx,x-42,y-19,84,38,17);ctx.fill();ctx.stroke();
+        ctx.fillStyle='white';ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='bold 23px sans-serif';ctx.fillText(n,x,y+1);ctx.restore();
+      }
+    }
     for(const p of parts)if(p.t===N||p.t==='star'||p.t==='goal')drawPiece(p);
     if(!balls.length)face(ctx,spawnPt.x,Math.max(22,spawnPt.y),22);
     if(ghost&&ghost.t!=='tramp'){
@@ -1148,5 +1277,5 @@ window.createKoro=function(){
       face(ctx,b.x,b.y,17,b);
     }
   }
-  return {resize,tick,leave,dbg:()=>({balls,parts,mode,W,H,FLOOR,scale,ox,oy,spawnPt,ghost})};
+  return {resize,tick,leave,stageCount:STAGES.length,dbg:()=>({budget:allowance(mode),used:used(),balls,parts,mode,W,H,FLOOR,scale,ox,oy,spawnPt,ghost})};
 };

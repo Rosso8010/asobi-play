@@ -473,6 +473,21 @@ x.lineWidth=5;x.strokeStyle='#e7c974';x.strokeRect(13,13,574,824);x.strokeStyle=
       function paint(){grid.classList.remove('page-turn');void grid.offsetWidth;grid.classList.add('page-turn');grid.innerHTML='';var data=sample?examples.map(function(m,i){return{id:'sample-'+i,img:sampleImages[i],at:0,payload:{card:m}};}):rows;page=Math.min(page,Math.max(0,Math.ceil(data.length/6)-1));msg.textContent=sample?'おてほん３枚 · 自分の枚数には入りません':data.length+'まい · '+(page+1)+'ページ';prev.disabled=page===0;next.disabled=(page+1)*6>=data.length;if(!data.length){var empty=document.createElement('p');empty.textContent='さいしょの１まいを つくろう！';grid.appendChild(empty);}data.slice(page*6,page*6+6).forEach(function(row,j){var m=row.payload.card,b=button('',function(){detail(row,sample,page*6+j+1);});b.className='studio-card frame-'+m.frame;var im=document.createElement('img');im.alt=m.name;drawCard(row,'No. '+String(m.number||page*6+j+1).padStart(3,'0')).then(function(c){im.src=c.toDataURL('image/png');}).catch(function(){im.src=row.img;});var n=document.createElement('strong');n.textContent=m.name;var tag=document.createElement('small');tag.textContent=(sample?'おてほん':'No. '+String(m.number||page*6+j+1).padStart(3,'0'))+' · タップでひらく';b.appendChild(im);b.setAttribute('aria-label',m.name+'・カードを開く');b.appendChild(tag);grid.appendChild(b);});for(var slot=data.slice(page*6,page*6+6).length;slot<6;slot++){var pocket=document.createElement('div');pocket.className='studio-empty-pocket';pocket.textContent='◇';pocket.setAttribute('aria-label','空のカードポケット');grid.appendChild(pocket);}}
       tabs.appendChild(button('じぶんのカード',function(){sample=false;page=0;paint();}));tabs.appendChild(button('おてほん３枚',function(){sample=true;page=0;paint();}));tabs.appendChild(button('＋ えをかく',d.close));d.box.appendChild(prev);d.box.appendChild(next);msg.textContent='よみこみちゅう…';var token=++loading;ARTSAVE.all().then(function(a){if(token!==loading)return;rows=a.filter(function(w){return w.payload&&w.payload.card;});paint();}).catch(function(){msg.textContent='カードを読み込めません。閉じてもう一度開いてください。';});
       function detail(row,isSample,number){var dd=dialog(isSample?'おてほん':row.payload.card.name),im=document.createElement('img'),text=document.createElement('p');im.alt=row.payload.card.name;drawCard(row,'No. '+String(row.payload.card.number||number).padStart(3,'0')).then(function(c){im.src=c.toDataURL('image/png');}).catch(function(){im.src=row.img;});im.className='studio-card-preview';text.textContent=row.payload.card.description;dd.box.classList.add('studio-card-detail');dd.box.appendChild(im);dd.box.appendChild(text);dd.box.appendChild(button('🔊 よんで',function(){if(window.speak)speak(row.payload.card.name+'。'+row.payload.card.description,'ja-JP',.9);}));if(isSample){dd.box.appendChild(button('じぶんのカードをつくる',function(){dd.close();d.close();note('すきなものを かいてみよう！');}));return;}
+        const stamp=button('パンやの ふくろに つかう',()=>{
+          try{
+            if(localStorage.getItem('asobi-bag-card')===String(row.id))localStorage.removeItem('asobi-bag-card');
+            else localStorage.setItem('asobi-bag-card',String(row.id));
+            mark();
+            text.textContent=stamp.getAttribute('aria-pressed')==='true'?'この えが パンの ふくろに つくよ！':'いつもの ふくろに もどしたよ';
+          }catch{ text.textContent='いまは ほぞん できないよ' }
+        });
+        function mark(){
+          const on=localStorage.getItem('asobi-bag-card')===String(row.id);
+          stamp.setAttribute('aria-pressed',String(on));
+          stamp.textContent=on?'✓ いつもの ふくろに もどす':'パンやの ふくろに つかう';
+        }
+        try{mark()}catch{}
+        dd.box.appendChild(stamp);
         dd.box.appendChild(button('画像で保存',function(){drawCard(row,'No. '+String(row.payload.card.number||number).padStart(3,'0')).then(function(c){c.toBlob(function(blob){ASOBI_BACKUP.download(blob,'カード-'+row.payload.card.name+'.png');},'image/png');}).catch(function(){text.textContent='画像を書き出せませんでした';});}));
         dd.box.appendChild(button('つづきをかく・名前を変える',function(){if(busy)return;busy=true;saveDraft().then(function(){return saveWork();}).then(function(){return unpack(Object.assign({},row.payload,{artId:row.id}));}).then(function(){history=[];future=[];editingCard=true;revision++;dd.close();d.close();changed();}).catch(function(e){text.textContent=e.message;}).finally(function(){busy=false;updateButtons();});}));
       }

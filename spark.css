@@ -123,3 +123,17 @@ dialog.spark-film{margin:auto;width:min(96vw,1060px);max-height:93vh;overflow:au
 .lesson-stage .touch-target:after{content:"";position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);width:45%;aspect-ratio:1;border:5px solid white;border-radius:50%;box-shadow:0 0 0 3px #1740497a}
 #scr-spark .lesson-stage.pressed .touch-target span{translate:0 18%;box-shadow:0 0 25px 10px #ffda57}
 .lesson-stage.pressed .touch-target:after{top:50%;background:#ffffff66}
+
+.scene-4 .beacon{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scene-4 .rays{opacity:0;transform-origin:480px 102px}
+.scene-4.won .rays{opacity:1}.scene-4.won .lantern{fill:#fff692}
+.scene-4 .spark-player{left:24%!important;top:54%!important;width:10%}
+.scene-4 .key-b{left:7%;right:auto}.scene-4 .key-a{right:7%;left:auto}
+#scr-spark .scene-4 .key-a span{--switch:#ff7138}
+#scr-spark .scene-4 .key-b span{--switch:#3f82f0}
+#scr-spark .scene-4 .tested span{outline:4px dashed white}
+@keyframes lampSweep{from{transform:rotate(-6deg)}to{transform:rotate(7deg)}}
+@media(prefers-reduced-motion:no-preference){body:not(.calm) .scene-4.won .rays{animation:lampSweep 3.5s ease-in-out alternate infinite}}
+@media(max-aspect-ratio:4/5){.scene-4 .beacon{object-fit:contain}.spark-scene.scene-4{max-height:39vw}}
+@media(max-width:900px){#scr-spark .spark-body nav{display:flex;gap:5px}#scr-spark .spark-body nav button{font-size:14px;padding:5px 8px}}
+.scene-4.won .porthole{fill:#fff697;filter:drop-shadow(0 0 6px #ffe033)}

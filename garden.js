@@ -72,10 +72,23 @@ const Garden=(()=>{
    note.textContent=op===1?'あおを かぞえてから あかを ひこう':'ひとつずつ おして かぞえよう';
  }
  function five(){
-   const d=Playroom.dialog('２ と ３ を くっつけよう'),row=d.querySelector('.play-row');
-   row.className='join-blocks';const a=document.createElement('div'),b=document.createElement('div');
-   a.textContent='● ●';b.textContent='● ● ●';row.append(a,b);
-   Playroom.btn(d,'くっつける',()=>{row.classList.toggle('joined',true);sfx('star');d.querySelector('p').textContent='２ ＋ ３ ＝ ５　ブロックを よこに ならべてみよう'});
+   const d=Playroom.dialog('５を ふたつに わけよう'),row=d.querySelector('.play-row'),msg=d.querySelector('p');
+   const strip=document.createElement('div');strip.className='five-strip';row.before(strip);
+   let cut=2,together=false;
+   const join=Playroom.btn(row,'くっつける',()=>{together=!together;draw();sfx(together?'star':'pop')});
+   function draw(){
+     strip.classList.toggle('apart',!together);strip.replaceChildren();
+     for(let i=0;i<5;i++){
+       const tile=Playroom.btn(strip,'●',()=>{cut=i===4?4:i+1;together=false;draw();sfx('pop')});
+       tile.className=i<cut?'sea':'peach';
+       tile.setAttribute('aria-label',(i+1)+'こめ');
+     }
+     msg.textContent=cut+' ＋ '+(5-cut)+(together?' ＝ ５　ぴったり！':'　ふたつに わけたよ');
+     join.textContent=together?'わける':'くっつける';
+   }
+   for(const n of [1,2,3,4])Playroom.btn(row,n+' ＋ '+(5-n),()=>{cut=n;together=false;draw();sfx('pop')});
+   Playroom.btn(d,'♪ きいてみる',()=>speak('かたちは ちがうね。ぜんぶで いくつかな？'));
+   draw();
  }
  function stroke(paths,index){
    const d=Playroom.dialog((index+1)+'かくめ　ゆっくり みよう');

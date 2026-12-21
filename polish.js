@@ -74,12 +74,13 @@ const Fine=(()=>{
     node.tabIndex=done?0:-1;node.setAttribute('aria-disabled',String(!done));node.setAttribute('aria-label',item.word+' を きく');
     node.onclick=()=>{if(!done)return;if(mode==='kanji')read();else speak(item.word.split(' … ').pop(),mode==='abc'?'en-US':'ja-JP',.84)};
   }
-  function letters(ch,i){
-    const {row,msg}=panel('「'+ch+'」の こもじは どっち？');row.append(Playroom.wordPic(i));
+  function letters(ch,i,word){
+    const {row,msg,d}=panel('「'+ch+'」の こもじは どっち？');row.append(Playroom.wordPic(i));
     const right=ch.toLowerCase(),other=String.fromCharCode(97+(ch.charCodeAt(0)-65+1+Math.floor(Math.random()*25))%26);
     (Math.random()<.5?[right,other]:[other,right]).forEach(c=>{
       const pick=button(row,c,()=>{
-        if(c===right){sfx('yay');msg.textContent=ch+' と '+c+' は なかま！';pick.classList.add('nearby');row.querySelectorAll('button').forEach(b=>b.disabled=true)}
+        if(c===right){sfx('yay');msg.textContent=ch+' と '+c+' は なかま！';pick.classList.add('nearby');row.querySelectorAll('button').forEach(b=>b.disabled=true);
+          button(d,'♪ '+ch,()=>speak(ch,'en-US',.78));button(d,'♪ '+word,()=>speak(word,'en-US',.78))}
         else{msg.textContent='「'+c+'」の おおもじは '+c.toUpperCase()+' だよ';sfx('pop')}
       });pick.className='large-case'
     });
@@ -87,6 +88,7 @@ const Fine=(()=>{
   function pair(ch,paths){
     const {row,msg}=panel('さいごの せんを くらべよう');
     msg.textContent='● から やじるしへ。おすと もういちど うごくよ';
+    const playLast={};
     for(const c of ('ソン'.includes(ch)?'ソン':'ツシ')){
       const b=button(row,'',()=>{speak(c,'ja-JP',.76);run()});b.className='pair-path';
       b.innerHTML='<svg viewBox="0 0 109 109">'+paths[c].map(d=>'<path d="'+d+'" fill="none" stroke="#a0b8d1" stroke-width="6" stroke-linecap="round"/>').join('')+'</svg>'+c;
@@ -94,8 +96,9 @@ const Fine=(()=>{
       path.setAttribute('stroke','#0a816e');
       b.querySelector('svg').insertAdjacentHTML('beforeend','<circle cx="'+a.x+'" cy="'+a.y+'" r="6" fill="#ef6751"/><path transform="translate('+z.x+' '+z.y+') rotate('+Math.atan2(z.y-p.y,z.x-p.x)*180/Math.PI+')" fill="#11493f" d="M6 0 -9 -8 -9 8Z"/>');
       function run(){if(!PREF.calm&&!matchMedia('(prefers-reduced-motion:reduce)').matches){path.style.strokeDasharray=l;path.animate([{strokeDashoffset:l},{strokeDashoffset:0}],{duration:1200})}}
-      run();
+      playLast[c]=run;run();
     }
+    PlayLab.sign(row.parentElement,ch,playLast);
   }
   function firstBlock(ctx,from,to,u){
     if(!from)return;
@@ -119,7 +122,10 @@ const Fine=(()=>{
   function transfer(a,b){
     const goal=Math.ceil(a/10)*10,need=goal-a;
     const {row,msg}=panel(a+' に あと いくつで '+goal+'？');
-    let moved=0;
+    let moved=0,other=0;
+    const formula=el('strong','lab-equation');
+    row.before(formula);
+    const flip=button(row,'まえの しき',()=>{[moved,other]=[other,moved];draw()});
     const l=el('div','chip-side'),r=el('div','chip-side'),arrow=el('b','','←');
     const tray=el('div','chip-tray');tray.append(l,arrow,r);row.append(tray);
     const undo=button(row,'↶ もどす',()=>{if(moved){moved--;draw()}});
@@ -133,6 +139,9 @@ const Fine=(()=>{
       for(let i=0;i<Math.min(rem,10);i++)r.append(el('i','right'));
       r.append(el('small','',rem>10?'10 ＋ '+(rem-10):rem+'こ'));
       go.disabled=moved===need;undo.disabled=!moved;
+      if(moved)other=0;
+      flip.disabled=!moved&&!other;flip.textContent=moved?'まえの しき':'うつした あと';
+      formula.textContent=a+' ＋ '+b+'　→　'+(a+moved)+' ＋ '+(b-moved);
       msg.textContent=moved===need?goal+' ＋ '+rem+' に なった！ あわせると？':b+' から '+moved+'こ うつしたよ';
     }
     r.onclick=move;draw()
@@ -164,6 +173,7 @@ const Fine=(()=>{
     const bridge=x=>'<svg viewBox="0 0 100 58"><rect width="100" height="58" rx="8" fill="#bae9fd"/><path d="M0 40Q10 31 20 40T40 40T60 40T80 40T100 40V58H0" fill="#52add1"/><path fill="#61a95d" d="M0 21H23V58H0ZM77 21H100V58H77Z"/>'+
       (level===1?'<circle cx="50" cy="26" r="20" fill="'+(x?'#ffe281':'#576084')+'"/><path d="M50 14V38M38 26H62" stroke="white" stroke-width="6"/>':
       Array.from({length:x},(_,i)=>'<rect width="12" height="10" rx="2" x="'+(20+i*12)+'" y="18" fill="#ffc16c" stroke="#8d582d" stroke-width="2"/>').join(''))+'</svg>';
+    if(level===4)return hit.result==='ついた'?' ◎ ':' ○ ';
     if(level===3)return '';
     const n=hit.result==='はんぶん'?2:['ついた','はしが でた','つながった'].includes(hit.result)?5:0;
     return '<div class="evidence">'+bridge(0)+'→'+bridge(n)+'</div>'
