@@ -1,7 +1,8 @@
 /* Bakery till. All values are whole yen. The till is separate from the star wallet. */
 const BakeryTill=(()=>{
   const sum=a=>a.reduce((s,n)=>s+n,0),pick=a=>a[Math.floor(Math.random()*a.length)];
-  const coins=level=>level<=2?[10]:level===4?[1,5,10,50,100]:level===6?[10,50,100,500]:[10,50,100];
+  const tender=[1,5,10,50,100,500,1000];
+  const stock=(q,n)=>(n===1000?4:12)+q.stored.filter(v=>v===n).length-q.tray.filter(v=>v===n).length-q.returned.filter(v=>v===n).length;
   function split(value,denoms){
     const out=[];
     for(const d of denoms.slice().reverse())while(value>=d){out.push(d);value-=d}
@@ -9,7 +10,7 @@ const BakeryTill=(()=>{
     return out;
   }
   function choices(n,step){
-    const first=Math.max(step,n-step*Math.floor(Math.random()*3));
+    const first=n-step*Math.min(Math.floor((n-1)/step),Math.floor(Math.random()*3));
     const a=[first,first+step,first+2*step];
     for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
     return a;
@@ -41,8 +42,8 @@ const BakeryTill=(()=>{
     shelf.sort((a,b)=>a-b);
     const fast=style==='till';
     return {level,style,items,ids,total,menu,shelf,
-      selected:fast?ids.slice():[],packed:fast?ids.map((_,i)=>i):[],paid:fast?cash:[],incoming:fast?[]:cash,extra,initial:payment,
-      returned:[],tray:[],stored:[],phase:fast?(level===6?'total':'compare'):'pick',
+      slots:[],selected:fast?ids.slice():[],packed:fast?ids.map((_,i)=>i):[],paid:[],incoming:style==='play'?[]:cash,extra,initial:payment,
+      returned:[],tray:[],stored:[],phase:style==='play'?'order':fast?(level===6?'total':'receive'):'pick',
       options:choices(total,10),added:false};
   }
   const same=(a,b)=>a.length===b.length&&a.slice().sort().join()===b.slice().sort().join();
@@ -61,60 +62,78 @@ const BakeryTill=(()=>{
     for(const v of q.stored)a.splice(a.indexOf(v),1);
     return a;
   }
-  function settle(q){
-    if(q.style==='full')q.phase='store';
-    else{q.stored=q.paid.slice();q.phase='hand'}
+  function settle(q){q.phase=pending(q).length?'store':'hand'}
+  // Moving money changes one physical item, never the whole denomination.
+  function moveCash(q,op,index,bin){
+    if(!tender.includes(bin)||!Number.isInteger(index)||index<0)return false;
+    const out=q.phase==='change',amounts=out?q.tray:q.incoming,side=out?'traySides':'inputSides';
+    if(!q[side]||q[side].length!==amounts.length)q[side]=amounts.map((_,i)=>i);
+    const sides=q[side];
+    if(op==='deposit'&&q.phase==='receive'&&q.incoming[index]===bin){
+      q.incoming.splice(index,1);sides.splice(index,1);q.paid.push(bin);q.stored.push(bin);
+      if(!q.incoming.length)q.phase='compare';
+    }else if(op==='stash'&&q.phase==='store'&&pending(q)[index]===bin){
+      q.stored.push(bin);settle(q);
+    }else if(op==='coin'&&q.phase==='change'&&stock(q,bin)>0&&q.tray.length<36){
+      sides.push(stock(q,bin)+tender.indexOf(bin));q.tray.push(bin);
+    }else if(op==='remove'&&q.phase==='change'&&q.tray[index]===bin){
+      q.tray.splice(index,1);sides.splice(index,1);
+    }else if(op==='spend'&&q.phase==='wallet'&&q.incoming.length<16&&sum(q.paid)+sum(q.incoming)+bin<=2000){
+      sides.push(16-q.incoming.filter(n=>n===bin).length+tender.indexOf(bin));q.incoming.push(bin);
+    }else if(op==='retrieve'&&q.phase==='wallet'&&q.incoming[index]===bin){
+      q.incoming.splice(index,1);sides.splice(index,1);
+    }else return false;
+    return true;
   }
   function take(q,a){
     const d=delta(q);
     switch(q.phase){
       case 'done':return false;
+      case 'order':
+        if(a!=='ordered'||!q.ids.length)return false;
+        q.items=q.ids.map(n=>q.menu[n]);q.total=sum(q.items);q.options=choices(q.total,10);
+        q.initial=0;q.extra=0;q.phase='pick';return true;
+      case 'wallet':
+        if(a!=='offer'||!q.incoming.length)return false;
+        if(!q.added)q.initial=sum(q.incoming);else q.extra=sum(q.incoming);
+        q.phase='receive';return true;
       case 'pick':
         if(a!=='wrap'||!same(q.selected,q.ids))return false;
         q.phase='bag';return true;
       case 'bag':
         if(a==='unbag')return q.packed.pop()!=null;
-        if(a==='shelf'){q.packed=[];q.phase='pick';return true}
+        if(a==='shelf'&&!q.packed.length){q.phase='pick';return true}
         if(Number.isInteger(a)&&a>=0&&a<q.selected.length&&!q.packed.includes(a)){
           q.packed.push(a);return true;
         }
         if(a!=='pack'||!same(q.packed.map(i=>q.selected[i]),q.ids))return false;
-        q.phase=q.level===6?'total':'receive';return true;
-      case 'receive':
-        if(a!=='receive'||!q.incoming.length)return false;
-        q.paid.push(...q.incoming);q.incoming=[];q.phase='compare';return true;
-      case 'store':{
-        const group=pending(q).filter(v=>v===a);
-        if(!group.length)return false;
-        q.stored.push(...group);if(!pending(q).length)q.phase='hand';return true;
-      }
+        q.phase=q.level===6?'total':q.style==='play'?'wallet':'receive';return true;
+      case 'receive':case 'store':return false;
       case 'hand':
-        if(a!=='hand'||d!==sum(q.returned)||!same(q.paid,q.stored)||!same(q.ids,q.selected))return false;
+        if(a!=='hand'||q.incoming.length||q.packed.length!==q.ids.length||d!==sum(q.returned)||!same(q.paid,q.stored)||!same(q.ids,q.selected))return false;
         q.phase='done';return true;
       case 'change':
         if(a!=='pay'||sum(q.tray)!==d)return false;
         q.returned=q.tray;q.tray=[];settle(q);return true;
     }
     if(a!==answer(q))return false;
-    if(q.phase==='total')q.phase=q.incoming.length?'receive':'compare';
+    if(q.phase==='total')q.phase=q.style==='play'?'wallet':q.incoming.length?'receive':'compare';
     else if(q.phase==='ask'){
-      const extras=split(q.extra,[1,5,10,50,100]);
       q.added=true;
-      if(q.style==='till'){q.paid.push(...extras);q.phase='compare'}
-      else{q.incoming=extras;q.phase='receive'}
-    }else if(q.level===1){
-      if(d<0){q.paid.push(q.extra);q.added=true}
-      if(d>0)q.returned=[d];
-      settle(q);
-    }else if(d<0){q.phase='ask';q.options=choices(-d,q.level===4?1:10)}
+      q.incoming=q.style==='play'?[]:split(q.extra,tender);
+      q.phase=q.style==='play'?'wallet':'receive';
+    }else if(d<0&&q.level===1){
+      q.added=true;q.incoming=q.style==='play'?[]:split(q.extra,tender);
+      q.phase=q.style==='play'?'wallet':'receive';
+    }else if(d<0){q.phase='ask';q.options=choices(-d,q.level===4||d%10?1:10)}
     else if(d)q.phase='change';else settle(q);
     return true;
   }
-  return {sum,coins,split,order,delta,answer,take,pending,same};
+  return {sum,coins:()=>tender.slice(),split,order,delta,answer,take,pending,same,moveCash,stock,tender};
 })();
 const Bakery=(()=>{
   'use strict';
-  const {sum,coins,split,order,delta,answer,take,pending}=BakeryTill;
+  const {sum,split,order,delta,answer,take,pending,moveCash,stock,tender}=BakeryTill;
   const lines={
   "start0": "いらっしゃいませ！ おかねと ねだんを くらべよう！",
   "compare0": "ねだんと、おあずかり。どっちが おおいかな？",
@@ -147,7 +166,13 @@ const Bakery=(()=>{
   "demo1": "おおい ぶんを おかえししたよ！"
 };
   const serviceLines={"pick0":"おきゃくさんと おなじ パンを えらんでね！","pick1":"パンの かたちと、かずを みてみよう。","pick2":"ちがう パンだけ、タップで もどせるよ。","pack0":"そろったね！ ふくろに いれよう！","receive0":"おきゃくさんが だした おかねを、みぎの おさらに うつそう！","receive1":"ひだりの おかねを、みぎの おさらに はこんでね。","store0":"もらった おかねを、おなじ すうじの ところに しまおう。","store1":"おなじ すうじの ばしょを さがそう。","store2":"おなじ おかねは まとめて しまえるよ。","wrong0":"おなじ すうじを もういちど さがそう！","p0":"しおパンを、ひとつ ください！","p1":"メロンパンを、ひとつ ください！","p2":"いちごパンを、ひとつ ください！","p3":"あんパンを、ひとつ ください！","p4":"クリームパンを、ひとつ ください！","bag0":"パンの ふくろを おきゃくさんに わたそう！","add0":"おきゃくさんが、おかねを たしてくれたよ。うけとろう！","yay6":"ありがとう！ また くるね！","total3":"じゅうえんずつ、あわせて かぞえよう！","more1":"おかねの おさらに もうすこし のせてみよう。","pack1":"おなじ ねだんでも、パンの かたちを みてみよう。","goBack0":"レジから おつりを おさらに のせて、おきゃくさんに かえそう！","pass0":"おきゃくさんに、パンを わたそう！","askMoney0":"おきゃくさんに、あと いくら おねがいする？","settled0":"もらった おかねと、パンの ねだんを くらべよう！","settled1":"もらった おかねは ぜんぶで いくらかな？ もういちど くらべよう！","auto0":"おかねは レジに しまったよ。パンを わたそう！","ready0":"おつりを かえしたよ。つぎは、もらった おかねを レジに しまおう。","give0":"おつりを かえしたよ。パンも わたそう！","bagIn0":"トレーの パンを、ひとつずつ ふくろに いれよう！","bagIn1":"パンを さわって、みぎの ふくろまで はこんでみよう。","bagIn2":"あと ひとつ！ ふくろに いれてね。"};
-  Object.assign(lines,serviceLines);
+  Object.assign(lines,serviceLines,{
+    bagClose:'ぜんぶ はいったね！ ふくろを とじよう。',
+    order:'たべたい パンを ３こまで えらんでね。',wallet:'おきゃくさんの ばん。おさいふから １まいずつ おさらに だそう。',
+    changeDirect:'レジから おきゃくさんの おさらへ、１まいずつ かえそう！',
+    pick2:'ちがう パンを たなに もどそう。',bagIn1:'トレーから ふくろへ ひとつずつ はこぼう。',
+    store0:'おさらから おなじ きんがくの ところへ １まいずつ しまおう。'
+  });
   const levels=['くらべよう','はじめての レジ','いろんな こうか','こまかい おかね','もう 1まい！','まとめがい'];
   const examples=['60えんに 50えん。どうする？','10えんずつ おつりを つくろう','50えんと 10えんを あわせよう','1えんと 5えんも つかうよ','おかねが ふえたら もういちど','パン 2〜3この ねだんを たそう'];
   const breads=['しおパン','メロンパン','いちごパン','あんパン','クリームパン'];
@@ -161,17 +186,17 @@ const Bakery=(()=>{
   const paint=id=>'url(#bk-'+id+')';
   const rect=(x,y,w,h,r,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
   const group=(k,art)=>'<g class="'+k+'">'+art+'</g>';
+  const soft=(id,a,b,c)=>'<radialGradient id="bk-'+id+'" cx=".37" cy=".26" r=".78"><stop stop-color="'+a+'"/><stop offset=".58" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></radialGradient>';
   function definitions(){
-    return '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+
+    return '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+mint()+
+      [['butter','#ffdc73','#ed8626','#a23915'],['toast','#e78127','#c04b11','#902a0d'],['cookie','#fffcad','#ffde67','#ef9b32'],
+       ['berry','#ff8673','#f33142','#bd1237'],['glaze','#ffc5d1','#ff7397','#e74066'],
+       ['honey','#fff896','#ffd135','#ff851b'],['fur','#fffefa','#fff2d8','#f1bc9c'],['chestnut','#f6b47c','#cc7946','#9f482e'],
+       ['tabby','#ffdc95','#faab56','#da6b27'],['charcoal','#61516a','#44384c','#362733'],
+       ['rose','#fc8077','#ef4a52','#a82747'],['blush','#ff8377','#ff9181aa','#ff978100'],['puff','#fff','#fffefd','#e9d4c9']].map(a=>soft(...a)).join('')+
+      grad('wicker','#ffdd90','#ea9644','#b4652c')+grad('linen','#fff8ec','#ffedc8','#eabd7d')+
       [['sun','#fff7a2','#ffce35','#f99626'],['bun','#ffe396','#f8a038','#b45123'],['cream','#fffef5','#fff0ca','#edb990'],['pink','#ffd4dd','#fa8ca3','#ed5573'],
       ['sable','#f4bb82','#c08152','#955739'],['cat','#ffdfa0','#f8ad5b','#d67838'],['snow','#fff','#fff7ed','#fed7b8'],['apron','#55c5a4','#138b7e','#116453'],['bag','#fff0b1','#efb163','#c77439']].map(a=>grad(...a)).join('')+'</defs></svg>';
-  }
-  function face(happy,look){
-    const eyes=[58,102].map(x=>oval(x,71,6,8,ink)+dot(x-1.9,68,2.25,'white')+dot(x+2,74,1,'#f8a579')).join('');
-    return oval(47,83,10,5.6,'#ff9980')+oval(113,83,10,5.6,'#ff9980')+
-      (happy?path('M51 74q7-13 15 0m28 0q7-13 15 0','none',ink,5):
-      '<g transform="translate('+look+' 1)">'+group('bk-eyes',eyes)+'</g>')+
-      (happy?path('M71 80Q80 83 89 80Q87 99 74 91Z','#eb6e72',ink):path('M74 79Q80 88 86 79','none',ink,4));
   }
   let bagImage='',bagVersion=0;
   const stamp=(x,y,w)=>bagImage?rect(x,y,w,w,5,'#fffefa')+'<image x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'" href="'+bagImage+'"/>':'';
@@ -203,64 +228,116 @@ const Bakery=(()=>{
       }).join(''),'0 0 110 120');
   }
   const inset=(a,x,y,w,h)=>a.replace('<svg ','<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" ');
+  // Art is mirrored about the centre of the counter. Eyes, ears, arms and
+  // the bag have separate pivots, so a nod never moves the customer's grip.
+  const pair=draw=>[0,1].map(s=>'<g transform="translate('+(s*200)+' 0) scale('+(s?-1:1)+' 1)">'+draw(s)+'</g>').join('');
+  const stroke=(d,c,w=3)=>path(d,'none',c,w);
+  function bow(x,y,tilt,color){
+    return '<g transform="translate('+x+' '+y+') rotate('+tilt+')">'+
+      path('M1 -5C-31 -31 -35 -8 -29 11Q-26 23 0 6Q31 26 30 9Q35 -28 1 -5Z',paint(color),'#843632',2.8)+
+      stroke('M-24 -9L-17 -7M11 -3L21 -8','#fff1bb',3)+stroke('M-19 4L-7 0M7 0L17 5','#79283077',3)+
+      rect(-8,-10,16,20,6,'#922e34')+rect(-6,-8,12,16,5,'#ffa345')+dot(-2,-4,2,'#fffa97')+'</g>';
+  }
+  function expression(who,happy){
+    const star=who===4,cat=who===1,dark='#452428',eyes=pair(()=>'<g transform="translate(68 103)">'+
+      oval(0,0,11,13,'#fffcf2')+
+      group('bk-gaze',oval(0,-1,9.7,12,dark)+oval(0,4,7,6,'#a75b2c')+oval(0,-3,8,8,'#311f2b')+
+        dot(-3,-6,3.9,'white')+dot(4,2,2,'#fff6d2')+dot(-1,7,1.3,'#ffc973'))+
+      stroke('M-10 -3Q-8 -15 2 -13',dark,2.6)+'</g>');
+    return pair(()=>oval(51,119,19,12,paint('blush'))+stroke('M45 120l2-4m5 5 2-4','#fff2c7',2.2)+
+      (who===3?'':stroke('M60 84q6-5 13-2','#9e5034',3.2)))+
+      (happy?stroke('M56 106Q66 86 79 104M121 104Q134 86 144 106',dark,6):
+        group('bk-lids',eyes))+
+      (star?'':path('M93 111Q100 107 107 111Q108 115 100 118Q92 115 93 111Z',cat||who===0?'#c26457':dark)+dot(98,112,1.5,'#ffd9b4'))+
+      (happy||star?'<g transform="translate(100 '+(star?111:122)+') scale('+(happy?1:.77)+')">'+
+        path('M-14 -2Q0 2 14 -2Q12 14 0 14Q-12 14 -14 -2Z',dark,dark,3)+path('M-9 8Q0 1 9 8Q0 18 -9 8','#ff8684')+'</g>':
+        stroke('M100 117Q94 128 85 120M100 117Q106 128 115 120',dark,3.7));
+  }
   function friend(which,happy,holding=false){
-    const f=paint(['snow','cat','sable','snow'][which]),black='#493b48';
-    let ears='';
-    for(const s of [1,-1]){
-      const c=which===3?black:f;
-      ears+='<g transform="translate('+(s<0?160:0)+' 0) scale('+s+' 1)">'+group('bk-ear',
-        which===0?path('M43 53C13 -9 55 -15 65 43',c,edge,3.4)+path('M49 43Q34 1 49 17L59 41','#ffa598'):
-        which===1?path('M25 66L26 18Q29 9 65 42',c,edge,3.5)+path('M35 54L34 28L55 43','#fe9e89'):
-        dot(37,40,23,ink)+dot(37,40,19,c)+dot(37,40,11,which===2?'#f2bd92':'#695461'))+'</g>';
-    }
-    return svg(oval(80,144,70,7,'#88412d42')+
-      path('M24 146Q24 99 80 94Q131 102 136 146Z',['#e56e68','#5e8ad5','#6c9870','#8475c1'][which],edge,3)+
-      path('M30 138V115L80 129L128 114V137','none','#ffec9d',6)+
-      group('bk-head',ears+path('M22 81C19 16 137 12 138 78C140 134 20 132 22 81Z',f,edge,3.5)+
-       path('M37 55Q50 37 76 37','none','#ffffff99',4)+
-       (which===1?path('M64 36l6 13m9-15v13m16-11-6 13M27 77l10 2m-9 8 9-2m95-8-9 2m9 8-9-2','none','#ba6334',5):
-       which===3?oval(55,72,13,15,'#796674')+oval(105,72,13,15,'#796674'):which===2?oval(80,81,23,15,'#ffdcaa'):'')+
-       face(happy,q?.phase==='receive'?3:1))+
-       (holding?inset(bag(q.ids),48,85,64,70):'')+
-       [0,1].map(j=>{const x=holding?(j?108:52):(j?130:30);return group('bk-paw paw'+j,
-        oval(x,131,17,14,edge)+oval(x,130,14,12,which===3?black:f)+path('M'+(x-6)+' 136v3m7-3v4','none','#a9655180',2))}).join(''),'0 -6 160 165');
+    const rabbit=which===0,cat=which===1,bear=which===2,panda=which===3;
+    const f=paint(['fur','tabby','chestnut','puff'][which]),fur=panda?paint('charcoal'):f;
+    const outline=panda?'#422834':'#783b27',shirt=['#e94d54','#2f89ae','#217c65','#8561a6'][which];
+    const ears=pair(s=>group('bk-perk ear-'+s,rabbit?
+      path('M43 72C29 49 21 6 41 5C65 2 71 47 73 66Z',f,outline,4)+path('M45 58Q29 13 44 17Q56 18 61 55Z',paint('pink')):
+      cat?path('M22 88Q18 41 29 25Q36 19 80 59Z',f,outline,4)+path('M34 72L34 36Q43 38 64 58Z','#ec8170'):
+      dot(47,55,31,outline)+dot(47,54,27,fur)+dot(48,56,17,bear?'#8e472b':'#261e2d')+dot(49,59,14,bear?'#f5a782':'#776477')+
+      stroke('M30 44Q36 34 46 34','#fff4d061',4)));
+    const cheeks=cat?path('M31 110Q31 99 59 100Q82 102 95 77Q100 65 105 77Q118 102 141 100Q169 99 169 110Q161 152 100 152Q39 152 31 110',paint('fur'))+
+      pair(()=>path('M27 85l23 7-24 4M26 100l16 4-15 5M76 52l10 23 1-25','#bd5726')+stroke('M39 117L12 113M42 124L18 133','#723825',3))+
+      path('M92 48L100 72L108 48','#bd5726'):
+      panda?pair(()=>path('M44 107C43 86 75 69 83 92Q86 118 58 120Q45 119 44 107Z',fur)):
+      bear?oval(100,119,33,24,paint('cream'))+stroke('M83 54L91 48L95 55L106 50','#ffcc89',4):oval(100,120,27,20,'#fff8eb');
+    const trim=rabbit?bow(150,57,24,'rose'):cat?'':
+      bear?'<g transform="rotate(-12 75 46)">'+dot(77,17,7,'#5a3629')+path('M23 51C24 10 112 1 129 40Q124 57 23 51Z',paint('apron'),'#543229',4)+
+      path('M61 47Q122 29 149 49Q142 68 61 47Z','#52b29a','#563326',3)+stroke('M38 37L57 29','#82dfbf',4)+'</g>':
+      path('M101 47Q102 14 61 13Q59 41 101 47Q110 7 146 17Q138 50 101 47Z',paint('apron'),'#28503d',3)+stroke('M77 25L101 47L128 27','#d6ee87',3);
+    const head=group('bk-crown',ears+path(cat?'M24 96C23 24 177 24 176 96L185 116L177 115Q174 155 100 155Q26 155 23 115L15 116Z':
+      'M22 107C21 75 47 42 100 42C153 42 179 75 178 107C185 175 15 175 22 107Z',f,outline,4)+
+      stroke('M44 79Q52 64 73 58','#fff5ca9e',5)+cheeks+expression(which,happy)+trim);
+    const torso=path('M27 194Q25 126 100 125Q175 126 173 194Z',shirt,outline,4)+
+      pair(()=>path('M48 142L59 137L81 193H65Z','#fff2bf')+dot(69,178,5,'#e89939'))+
+      path('M44 139Q59 188 100 162Q141 188 156 139Z','#ffebaf',outline,3)+dot(100,174,8,'#ffca62');
+    const paws=pair(s=>group('bk-mitt hand-'+s,
+      path('M25 190C9 182 16 162 30 160Q46 154 57 168Q65 181 51 190Q39 196 25 190Z',fur,outline,3.7)+
+      stroke('M30 190l1-7M43 192l1-8',panda?'#967c8a':'#b46749',2.6)+stroke('M24 174l5-5','#fff9df9c',3.4)));
+    const parcel=holding?group('bk-received',inset(bag(q.ids),60,128,80,78)):'';
+    return svg(oval(100,193,91,8,'#88412d42')+torso+head+parcel+paws,'0 0 200 203').replace('<svg ','<svg preserveAspectRatio="xMidYMax meet" ');
   }
   function clerk(happy){
-    const apron=path('M24 145Q29 96 80 95Q132 100 136 145Z',paint('apron'),edge,3)+
-      path('M51 117L55 145M109 117L105 145','none','#fae3ac',6);
-    const head=path('M69 25Q80 3 91 25L105 46L134 50Q156 52 141 72L119 91L123 116Q126 132 107 125L80 111L52 125Q34 132 38 114L41 91L19 70Q3 53 25 50L55 46Z',paint('sun'),'#ad5624',3.2)+
-      path('M49 44L44 26C20 12 51 -1 61 11C66 -1 92 -1 98 11C116 -1 143 16 116 28L111 44Z',paint('snow'),'#865144',3)+
-      path('M49 36H111V45H49Z','#df6558')+path('M51 28l-1-6m17 7-2-9m29 9 2-9m13 8 2-6','none','#e2b796',2.4)+
-      path('M35 57l14-2','none','#fff9ab',5)+face(happy,-3);
-    const bow=path('M80 104Q55 83 59 111T80 111Q104 133 101 107T80 104',paint('apron'),'#155550',3)+dot(80,107,6,'#62d3ad');
-    const arm=(j,x)=>group('chef-arm arm'+j,path('M'+x+' 111q'+(j?20:-20)+' 2 '+(j?21:-21)+' 21','none','#9e501f',19)+
-      path('M'+x+' 111q'+(j?20:-20)+' 2 '+(j?21:-21)+' 21','none','#ffd557',14)+
-      dot(x+(j?21:-21),132,12,'#97542a')+dot(x+(j?21:-21),131,9,paint('snow')));
-    return svg(apron+group('bk-head',head)+bow+arm(0,39)+arm(1,121),'0 -5 160 157');
+    const line='#8c3b1b';
+    const chef=path('M29 194Q28 132 100 122Q172 132 171 194Z',paint('puff'),edge,4)+
+      path('M54 194L46 138H59L67 158H133L141 138H154L146 194Z',paint('apron'),'#12554c',3)+
+      stroke('M64 165H136M62 188H138','#93dec3',2)+pair(()=>dot(72,173,5,'#ffc545')+dot(71,171,2,cream));
+    const toque='<g transform="rotate(-6 100 58)">'+
+      path('M57 66L52 45C25 27 51 6 75 17C83 -1 118 0 128 18C154 6 175 33 147 46L143 66Z',paint('puff'),'#733b2b',4)+
+      stroke('M55 31Q59 22 71 27M80 25Q84 13 97 13','white',5)+stroke('M66 47L63 39M82 47L79 33M118 47L122 34M134 47L137 40','#dec2ac',3)+
+      path('M54 52Q100 47 146 52L144 66Q100 61 56 66Z',paint('rose'),'#963322',2.7)+
+      dot(126,57,12,'#ac5132')+dot(126,56,10,'#ffdd6d')+stroke('M122 60L130 52M126 56v-4m0 4h5','#bf6125',2)+'</g>';
+    const head=path('M86 39Q100 17 114 39L135 64L181 69Q204 73 186 94L157 120L164 151Q167 173 147 166L100 145L53 166Q33 173 36 151L43 120L14 94Q-4 73 19 69L65 64Z',paint('honey'),line,4)+
+      path('M22 83L57 76L71 67L21 73Q12 76 22 83Z','#fff799')+stroke('M24 78L41 76','#fffef4',5)+
+      stroke('M45 150L48 136M154 150L152 140','#ffcf38',3)+expression(4,happy)+toque;
+    const arms=pair(s=>group('bk-chef-hand hand-'+s,
+      stroke('M44 157Q24 160 26 179',edge,28)+stroke('M44 157Q24 160 26 179','#fff4d6',20)+
+      path('M15 161Q29 157 43 169L38 179L11 174Z','#299c85','#184c3d',3)+
+      path('M13 191Q1 163 29 168C39 160 51 176 41 189Q32 199 13 191Z',paint('puff'),edge,3.5)+stroke('M19 191v-5m10 6v-5','#ca9d85',2.5)));
+    return svg(oval(100,194,92,7,'#6d352543')+chef+group('bk-crown',head)+bow(100,150,3,'rose')+arms,'0 0 200 203').replace('<svg ','<svg preserveAspectRatio="xMidYMax meet" ');
   }
-  // Every basket starts with three loaves. Even an all-same guess fits on the tray.
-  function crate(n){
-    const left=3-qty(q.selected,n);
-    const rack=path('M9 59L25 19Q27 12 37 12H167Q177 12 179 19L195 59L183 86H21Z','#b87337','#804421',4)+
-      path('M14 58L31 19H173L190 58Z','#814020')+
-      path('M16 64L21 25L47 29L68 18L92 24L155 16L183 24L188 68Z','#fff0ca','#efc38b',2);
-    const stock=[[13,0,100],[91,0,100],[39,3,126]].slice(0,left).map(([x,y,w],j)=>
-      '<g class="loaf-'+j+'">'+inset(bread(n),x,y,w,w*.69)+'</g>').join('');
-    const weave=path('M10 60Q102 74 194 60L183 87Q102 99 21 87Z','#de923e','#92451f',3)+
-      Array.from({length:15},(_,i)=>{
-        const x=19+i*11.8,y=64+6*Math.sin(i*Math.PI/14);
-        return path('M'+x+' '+y+'l'+(7-i)*.77+' 18','none',i%2?'#bf6427':'#ffca72',6)
-      }).join('')+path('M17 74Q102 88 187 74','none','#9f4d1e',3)+
-      path('M12 60Q102 75 192 60M21 86Q102 98 183 86','none','#88421e',9)+
-      path('M12 59Q102 74 192 59M21 85Q102 97 183 85','none','#ffca70',5);
-    return svg(oval(102,88,93,10,'#46200777')+rack+stock+weave,'0 -3 204 104');
+  // Store a shelf position alongside each tray entry, including identical buns.
+  // Older saves recorded the kind only. Allocate a distinct spot for each.
+  function stockSlots(order){
+    const used=new Set();
+    return order.selected.map((n,i)=>{
+      let slot=order.slots?.[i];
+      if(![0,1,2].includes(slot)||used.has(n+':'+slot))
+        slot=[1,2,0].find(s=>!used.has(n+':'+s));
+      used.add(n+':'+slot);
+      return slot;
+    });
   }
-  function products(){
-    return q.shelf.map(n=>{
-      const left=3-qty(q.selected,n);
-      return btn('bun:'+n,crate(n)+'<span class="bk-tag">'+breads[n]+'<b>'+q.menu[n]+'えん</b></span>',
-        'bk-bin','data-left="'+left+'" aria-label="'+breads[n]+' '+q.menu[n]+'えん　のこり '+left+'こ"'+(!left?' disabled':''));
+  function breadBasket(){
+    const rim=path('M4 95Q100 107 196 95L182 124Q104 137 18 124Z',paint('wicker'),'#804224',3);
+    const braid=Array.from({length:19},(_,i)=>{
+      const x=11+i*9.8,y=98+5*Math.sin(i*Math.PI/18),skew=(9-i)*.9;
+      return path('M'+x+' '+y+'l'+skew+' 24','none','#8f4a28',6)+path('M'+(x+.7)+' '+y+'l'+skew+' 24','none','#ffcc74',3.5);
     }).join('');
+    return svg(path('M4 96L23 24Q26 16 34 16H166Q174 16 177 24L196 96Z','#884124','#d08a44',7)+
+      path('M7 96L20 26L48 31L75 21L122 29L159 20L183 31L193 96L173 117H23Z',paint('linen'),'#ffd994',2)+
+      path('M10 98L38 86L26 46L54 73L149 71L176 40L161 87L190 100','#e4b577')+
+      [[100,56],[57,100],[142,100]].map(([x,y])=>oval(x,y,34,8,'#95552842')+dot(x-8,y-1,2,'#c17939')+dot(x+2,y+2,1.7,'#c17939')).join(''),'0 0 200 136')
+      .replace('<svg ','<svg class="bk-liner" preserveAspectRatio="none" ')+
+      svg(rim+braid+path('M5 96Q100 108 195 96M14 112Q100 124 186 112','none','#874523',9)+
+        path('M5 95Q100 107 195 95M14 111Q100 123 186 111','none','#f3ae5a',5)+
+        path('M6 94Q100 106 194 94M19 122Q100 134 181 122','none','#ffe39a',2),'0 0 200 136')
+        .replace('<svg ','<svg class="bk-rim" preserveAspectRatio="none" ');
+  }
+  const products=()=>q.shelf.map(product).join('');
+  function product(n){
+      const stock=['おく','ひだり','みぎ'].map((position,s)=>{
+        if(q.selected.some((id,i)=>id===n&&q.slots[i]===s))return '';
+        return btn('bun:'+n,bread(n),'bk-stock-bun','data-slot="'+s+'" aria-label="'+breads[n]+' '+position+'の パン '+q.menu[n]+'えん"');
+      }).join('');
+      return '<div class="bk-bin" data-rack="'+n+'" role="group" tabindex="0" data-zone="rack" aria-label="'+breads[n]+'の かご　のこり '+(3-qty(q.selected,n))+'こ">'+
+        '<div class="bk-basket">'+breadBasket()+stock+'</div><span class="bk-tag">'+breads[n]+'<b>'+q.menu[n]+'えん</b></span></div>';
   }
   function tongs(n){
     return bread(n)+svg(path('M24 100L74 19Q80 9 86 19L136 100','none','#754537',12)+
@@ -268,31 +345,72 @@ const Bakery=(()=>{
       path('M36 81L22 102M124 81L138 102','none','#12796c',14)+dot(80,18,6,'#ffcd61'),'0 0 160 120');
   }
   function kitchen(){
-    let goods='';
-    for(let j=0;j<2;j++)for(let i=0;i<5;i++)goods+=inset(bread((j+i)%5),-10+i*56,34+j*69,71,54);
-    const left=rect(-20,20,302,181,8,'#a65a31')+rect(-5,25,274,158,5,'#734226')+goods+
-      [78,148].map(y=>rect(-10,y,292,14,5,'#bf6733')+rect(-10,y,292,6,4,'#f4ac56')).join('');
+    // Keep the window free of decorative loaves: every bun on the shelf is playable.
+    const left=rect(-18,16,310,180,5,'#ae633c')+rect(-8,24,293,152,2,'#ffe8bf')+
+      rect(-5,32,280,132,1,'#ade3ed')+dot(49,76,24,'#fff6be')+
+      path('M-10 125Q44 83 104 116Q205 69 274 113V166H-10Z','#91c697')+
+      path('M-10 143Q65 91 161 146Q203 97 274 147V166H-10Z','#599e83')+
+      [63,202].map(x=>rect(x,30,10,141,1,'#ffedc4')).join('')+rect(-10,165,300,12,3,'#e69959');
     const oven=rect(735,27,256,175,32,'#b9673e')+rect(747,34,231,158,26,'#e89458')+
       path('M766 165V99C766 23 962 23 962 99V165Z','#743929','#ffd08b',9)+
-      path('M779 158V111Q869 27 951 111V158Z','#d3722c')+inset(bread(1),779,102,91,67)+inset(bread(0),864,98,91,67);
+      path('M779 158V111Q869 27 951 111V158Z','#d3722c')+path('M796 157Q783 132 818 111L816 138Q870 135 867 83Q900 100 904 138L929 112Q943 137 934 157Z','#ffc85e');
     const steam=[800,848,905].map((x,i)=>group('bk-steam s'+i,path('M'+x+' 100q14-8 1-16t1-15','none','#fff6c6cc',4))).join('');
     return svg(rect(0,0,1000,235,0,'#ffe2b2')+rect(288,14,420,174,0,'#b5e7e5')+path('M280 180Q320 45 475 112T720 60V211H280','#8fc99a')+
       [320,440,570,680].map(x=>rect(x,27,11,180,0,'#fff4d7')).join('')+left+oven+steam+
+      rect(0,14,1000,164,0,'#fff3d470')+
       rect(0,178,1000,58,0,'#d38b56')+rect(0,180,1000,14,2,'#ffcf8a')+
       Array.from({length:20},(_,i)=>path('M'+i*50+' 0h50v22a25 16 0 0 1-50 0Z',i%2?'#fff3d2':'#dc5946')).join(''),'0 0 1000 230').replace('<svg ','<svg preserveAspectRatio="none" ');
   }
+  // Baked goods share a light source at the upper left. Use the same artwork
+  // on the order slip, in the tongs, on the tray and in the paper bag.
+  const loafCache=[];
   function bread(i){
-    if(i===4)return svg(oval(80,94,68,10,'#71371120')+path('M12 56 Q15 13 55 23 Q74 1 101 21 Q149 14 148 65 Q135 107 81 96 Q18 107 12 56',paint('bun'),edge)+path('M54 24Q69 42 52 70M103 24Q94 44 110 69','none','#af5727',5)+path('M20 65Q48 48 79 65Q116 46 142 64Q126 94 84 86Q34 95 20 65',paint('cream'),'#ac571a',3)+path('M32 41l7-5m33-7 8-3m36 9 6 3','none','#fff4ae',6),'0 0 160 110');
-    const crust='#a94f24',gold='#ffb04a';
-    const shape=['M9 73Q12 44 36 44Q55 20 83 24Q116 9 138 40Q165 84 120 90Q13 120 9 73',
-    'M14 71C2 2 156 -11 147 69Q143 98 79 100Q25 103 14 71',
-    'M21 66C16 6 129 3 140 54Q158 96 92 99Q33 104 21 66',
-    'M14 68C14 0 137 0 146 64Q150 100 79 101Q22 100 14 68'][i];
-    const top=[path('M36 49Q55 51 53 83M80 31Q102 40 98 76','none','#be6128',6)+path('M24 61Q28 53 31 54M47 43Q57 35 66 35M98 28Q116 23 125 34','none','#ffeb99',7)+[36,42,69,77,110,119].map((x,j)=>dot(x,63-x*.2+j%2*6,2,'#fffbea')).join(''),
-      path('M23 44L76 89M50 24L116 82M87 19L139 63M22 71L78 20M49 85L116 26M91 90L137 47','none','#d0923d',4)+path('M37 37L48 30M60 23L71 21','none','#fff5a7',5),
-      path('M25 61C23 11 128 1 137 53Q125 84 106 60Q98 93 79 68Q51 90 51 61Q27 74 25 61',paint('pink'),'#da5965')+path('M65 31Q61 10 82 16Q110 3 100 32Q80 62 65 31','#e7464f','#b0353d')+path('M67 15L60 6L77 9L80 2L86 9L99 6L93 18','#59a866')+dot(77,24,3,'#ffc291')+dot(90,28,2,'#ffc291'),
-      path('M29 54Q36 33 59 30','none','#ffc05b',8)+[0,1,2,3,4,5,6,7].map(n=>oval(83+Math.sin(n*2.4)*n*2.6,44+Math.cos(n*2.4)*n*1.5,1.8,3.6,edge)).join('')][i];
-    return svg(oval(80,94,66,10,'#71371120')+path(shape,'#d6732f',crust,4)+'<g transform="translate(6 -1) scale(.92 .9)">'+path(shape,[paint('bun'),'#ffdf74',paint('bun'),'#dc772a'][i])+'</g>'+top,'0 0 160 110');
+    if(loafCache[i])return loafCache[i];
+    const line='#883e22',cut='#b65620';
+    const shine=d=>path(d,'none','#fff7c9',4);
+    const salt=points=>points.map(([x,y])=>path('M'+x+' '+y+'l4-1 1 4-4 1Z','#fff9d8','#ffecb2',1)).join('');
+    let a='';
+    if(i===0){
+      // Each folded layer rounds over the one underneath.
+      const roll=(d,h)=>path(d,paint('butter'),line,2.8)+shine(h);
+      a=roll('M45 83Q9 109 6 78Q2 58 30 47L117 31Q143 29 153 63Q157 83 123 80Z','M14 68Q18 59 25 58')+
+        roll('M30 91C6 77 18 39 44 32Q85 5 124 26Q149 38 138 75Q132 89 109 89Z','M28 55Q35 42 45 42M118 32L125 37')+
+        roll('M49 94C22 71 37 24 65 17Q92 5 112 31Q133 67 107 88C94 99 57 100 49 94Z','M47 46Q52 27 69 25M77 24L82 25')+
+        path('M45 74Q56 91 107 78Q93 99 54 91Z','#f6a02e')+path('M49 58Q49 71 60 75M96 25Q112 39 113 54','none','#ffd875',3)+
+        salt([[63,40],[78,32],[85,48],[73,54],[26,62],[127,48],[102,57],[57,61],[107,36]]);
+    }else if(i===1){
+      a=path('M9 66C5 12 149 5 151 61C155 115 10 115 9 66Z',paint('butter'),line,3)+
+        path('M9 68C2 28 40 8 80 8C126 8 159 36 150 65Q137 89 80 90Q22 90 9 68Z',paint('cookie'),'#aa6026',3);
+      const lattice='M13 44Q53 54 69 89M34 22Q88 40 109 87M66 10Q122 30 142 72M104 11Q137 28 150 50M10 60Q38 25 74 10M26 80Q56 33 111 15M59 88Q80 50 137 29M99 88Q122 58 149 49';
+      a+='<g transform="translate(0 2)">'+path(lattice,'none','#fff4b3',5)+'</g>'+path(lattice,'none','#d99031',3.3)+
+        shine('M21 41L28 33M44 28L53 24M62 19L74 16')+salt([[52,46],[34,57],[92,31],[115,50],[86,60],[70,36],[113,74],[80,21]]);
+    }else if(i===2){
+      a=path('M12 68C10 5 146 5 148 67Q149 102 81 102Q13 102 12 68Z',paint('butter'),line,3)+
+        path('M12 61C15 8 136 1 148 60Q147 79 127 68Q117 61 113 76Q108 95 91 79Q79 68 66 79Q44 95 40 68Q38 64 30 70Q13 81 12 61Z',paint('glaze'),'#b53847',3)+
+        shine('M27 51Q33 37 49 36M48 68L50 72M101 75L104 71')+
+        path('M47 41Q42 28 56 26Q53 14 76 22Q94 14 105 22Q119 24 112 39Q122 49 105 50Q95 60 79 55Q63 60 58 51Q44 53 47 41',paint('snow'),'#ec9f80',2)+
+        path('M58 22C55 6 79 10 81 15C92 5 111 14 101 33Q81 67 58 22Z',paint('berry'),'#a32636',2.5)+
+        path('M81 18Q69 23 59 8L74 10L80 2L86 10L104 5Q96 22 81 18Z','#489258','#386830',2)+
+        [[67,26],[78,24],[91,26],[84,35],[74,34],[82,43]].map(([x,y])=>oval(x,y,1.8,2.6,'#fff6b6')).join('')+
+        path('M35 59l6-3m23 5 4 4m44-6 6-3m12 3 4 3M81 62h5','none','#fff0cf',3);
+    }else if(i===3){
+      a=path('M9 62C9 26 41 11 80 12C119 9 151 29 151 64C149 113 8 116 9 62Z',paint('butter'),line,3)+
+        path('M14 60C13 26 47 9 80 12C115 10 147 31 146 59C142 93 21 100 14 60Z',paint('toast'))+
+        oval(81,44,31,14,'#8d29194a')+shine('M26 49Q29 32 51 26M56 24L63 23')+
+        path('M119 32Q131 39 134 51M64 58Q76 64 96 58','none','#f79338',3)+
+        Array.from({length:22},(_,j)=>{
+          const r=Math.sqrt(j)*5.2,x=80+r*Math.cos(j*2.4),y=43+r*.48*Math.sin(j*2.4);
+          return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+j*47+')">'+oval(0,0,2,3.6,'#482323')+dot(-.6,-1,1,'#885035')+'</g>';
+        }).join('');
+    }else{
+      a=path('M9 64C8 33 151 34 151 67Q148 101 82 102Q13 101 9 64Z',paint('butter'),line,3)+
+        path('M11 63Q80 27 148 61Q146 87 126 82Q114 97 91 89Q70 99 56 88Q38 94 30 81Q13 86 11 63Z',paint('cream'),cut,2)+
+        path('M30 80Q23 75 49 66M55 87Q44 76 77 65M91 88Q78 79 107 66M126 81Q111 76 135 66','none','#f1c57d',4)+
+        path('M8 64Q3 22 43 28Q53 7 81 15Q103 6 118 27Q154 19 153 64Q140 53 119 64Q103 77 82 66Q56 78 40 65Q25 56 8 64Z',paint('butter'),line,3)+
+        path('M43 28Q33 41 40 64M81 15Q70 32 82 65M118 27Q115 34 119 63','none',cut,4)+
+        shine('M17 47Q18 37 28 36M47 42Q46 28 62 22M86 34Q87 23 97 23M127 34L134 35');
+    }
+    return loafCache[i]=svg(oval(80,96,67,9,'#7d331936')+a,'0 0 160 110');
   }
   const coinStyle={1:['#f3f8f8','#b8c5cc','#445365'],5:['#ffec93','#d6a841','#785723'],10:['#ffcb99','#ce794a','#743515'],50:['#f9ffff','#a9b7c6','#3d5065'],100:['#fafcff','#b6c5cd','#36495a'],500:['#fff4b2','#dcac42','#725317']};
   function money(n){
@@ -300,24 +418,79 @@ const Bakery=(()=>{
     const [a,b,c]=coinStyle[n];
     return `<i class="bk-coin ${n===5||n===50?'hole':''}" style="--hi:${a};--lo:${b};--edge:${c}">${n}</i>`;
   }
+  // Display two sides at different angles. A coin with a hole shows the pile underneath.
+  function mint(){
+    const stamp=(t,y,size,c)=>'<text x="50" y="'+y+'" font-family="Arial,sans-serif" font-weight="900" text-anchor="middle" font-size="'+size+'" fill="'+c+'">'+t+'</text>';
+    const head=t=>'<g id="bk-cash-'+t+'">';
+    const money=tender.slice(0,6).map(n=>{
+      const [hi,lo,edge]=coinStyle[n],pierced=n===5||n===50;
+      const ring='M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0 -96'+(pierced?'M50 39a11 11 0 1 0 0 22a11 11 0 1 0 0 -22':'');
+      const metal='<linearGradient id="alloy'+n+'" x2=".75" y2="1"><stop stop-color="'+lo+'"/><stop offset=".22" stop-color="'+hi+'"/><stop offset=".53" stop-color="'+lo+'"/><stop offset=".82" stop-color="'+hi+'"/><stop offset="1" stop-color="'+lo+'"/></linearGradient>';
+      const disk='<path d="'+ring+'" fill-rule="evenodd" fill="url(#alloy'+n+')" stroke="'+edge+'" stroke-width="2"/>'+
+        '<circle cx="50" cy="50" r="44" fill="none" stroke="'+hi+'" stroke-width="3"/>'+
+        '<circle cx="50" cy="50" r="40" fill="none" stroke="'+edge+'" stroke-width="2.5" stroke-dasharray="1.1 3.6" opacity=".6"/>';
+      const flowers=(x,y,d)=>'<g transform="translate('+x+' '+y+')">'+Array.from({length:d},(_,i)=>'<g transform="rotate('+360*i/d+')">'+oval(0,-9,d===5?6:3,9,edge)+'</g>').join('')+dot(0,0,4,hi)+'</g>';
+      const stem=path('M50 77Q49 60 51 23M50 57L30 37M50 65L71 44M50 42L39 30','none',edge,3);
+      const leaves=path('M50 63Q21 64 23 38Q48 40 50 63M51 63Q51 41 77 37Q76 60 51 63M50 54Q31 30 50 19Q69 31 50 54',edge)+path('M50 68V27M50 62L29 45M50 62L71 44','none',lo,2);
+      const reverse={
+        1:stem+[[25,33],[37,25],[53,22],[73,39],[63,30],[33,51]].map(([x,y])=>oval(x,y,7,4,edge)).join(''),
+        5:path('M24 70H76M28 76H72M25 63Q15 35 47 22Q66 14 75 37','none',edge,3)+[0,1,2,3,4,5].map(i=>oval(25+8*i,38-Math.sin(i*.54)*15,3,6,edge)).join(''),
+        10:path('M18 67H82M21 60H79M25 60V45H75V60M34 60V44M43 60V44M57 60V44M66 60V44M18 44Q35 40 42 30H58Q65 40 82 44ZM35 30L50 21L65 30Z','none',edge,3),
+        50:flowers(29,31,11)+flowers(70,68,11),
+        100:flowers(31,53,5)+flowers(58,34,5)+flowers(60,65,5),
+        500:leaves+dot(50,73,4,edge)
+      }[n];
+      const size=pierced?24:n>99?34:44,y=pierced?34:63;
+      const text=stamp(n,y+1.7,size,hi)+stamp(n,y,size,edge)+stamp('★',pierced?81:80,16,edge);
+      return metal+head(n+'a')+disk+text+'</g>'+head(n+'b')+disk+'<g opacity=".82">'+reverse+'</g></g>';
+    }).join('');
+    const note=rect(2,2,196,96,5,'#e7ede6')+rect(6,6,188,88,5,'#7899aa')+rect(9,9,182,82,5,'#f4f4df')+
+      Array.from({length:15},(_,i)=>'<ellipse cx="'+(34+i*9)+'" cy="50" rx="23" ry="35" stroke="#5688a0" fill="none" opacity=".32"/>').join('')+
+      '<text x="15" y="29" fill="#274664" font-weight="900" font-size="23">1000</text><text x="20" y="81" font-weight="bold" fill="#3b637b" font-size="14">ほし銀行</text>'+
+      oval(148,50,33,35,'#cadcde')+path('M148 19L156 39L178 41L160 55L166 78L148 65L129 78L136 55L117 41L140 39Z','#edc36b','#a27536',2)+dot(140,48,2.7,ink)+dot(156,48,2.7,ink)+path('M144 54q4 6 8 0','none',ink,2);
+    return money+head('1000a')+note+'</g>';
+  }
+  function faceMoney(n,i=0){
+    const flip=n!==1000&&i%3===1;
+    return '<span class="bk-metal'+(n===1000?' banknote':'')+'" style="--twist:'+((i*41+n*17)%51-25)+'deg">'+
+      svg('<use href="#bk-cash-'+n+(flip?'b':'a')+'"/>',n===1000?'0 0 200 100':'0 0 100 100')+'</span>';
+  }
+  function pileMoney(n,num){
+    const spots=[[27,24],[67,23],[41,56],[73,65],[31,80],[50,31],[72,43],[24,48],[56,74],[39,37],[68,53],[40,68]];
+    const items=n===1000?Math.min(num,4):Math.min(num,spots.length);
+    const seed=tender.indexOf(n)+1;
+    let html='';
+    for(let i=0;i<items;i++){
+      const id=num-items+i;
+      let [x,y]=n===1000?[49+i,36+i*10]:spots[i];
+      if(n!==1000){
+        if(seed%2)x=100-x;
+        x+=Math.round(Math.sin(13*id+seed*7)*5);
+        y+=Math.round(Math.cos(17*id+seed*3)*6);
+      }
+      html+='<span class="bk-layer" style="left:'+x+'%;top:'+y+'%">'+faceMoney(n,id+seed)+'</span>';
+    }
+    return html+(n===1000?'<i class="bk-clip"></i>':'');
+  }
   const key='asobi-bakery-v1';
   let root,stats,q,hint,caption,voice,guest,count,drag,skipIndex,dialog,waitUntil=0;
   const btn=(cmd,label,kind='',attr='')=>`<button type="button" class="${kind}" data-act="${cmd}" ${attr}>${label}</button>`;
   const find=s=>root.querySelector(s);
   const yen=n=>`<strong>${n}</strong><small>えん</small>`;
   const names={short:'たりないよ',exact:'ぴったり',over:'おつりを かえす'};
-  const service={easy:'かんたん',full:'ほんかく',till:'レジだけ'};
-  let stylePick,activeCoin=0,packingTimer=0;
+  const service={easy:'かんたん',full:'ほんかく',till:'レジだけ',play:'おみせごっこ'};
+  let stylePick,held=null;
   const calm=()=>PREF.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const title=()=>({pick:'たなから トレーに のせよう',bag:'ひとつずつ ふくろに いれよう',receive:q.added?'たしてくれた おかねを もらおう':'おきゃくさんから もらおう',total:'パンは あわせて いくら？',compare:'ねだんと くらべよう',ask:'あと いくら もらう？',change:'おつり',store:'しまった おかね',hand:'おきゃくさんに パンを どうぞ',done:'ありがとう！'})[q.phase];
-  const prompt=()=>({pick:q.ids.length===1?'p'+q.ids[0]:'pick0',bag:'bagIn0',receive:q.added?'add0':'receive0',total:q.ids.length>2?'total3':'total0',compare:q.added?'settled1':'settled0',ask:'askMoney0',change:'goBack0',store:q.returned.length?'ready0':'store0',hand:q.style==='full'?'pass0':q.returned.length?'give0':'auto0',done:'yay6'})[q.phase];
+  const title=()=>({order:'おきゃくさんの ばん',wallet:'おさいふから おかねを だそう',pick:'たなから トレーに のせよう',bag:'ひとつずつ ふくろに いれよう',receive:q.added?'たしてくれた おかねを もらおう':'おきゃくさんから もらおう',total:'パンは あわせて いくら？',compare:'ねだんと くらべよう',ask:'あと いくら もらう？',change:'おつり',store:'しまった おかね',hand:'おきゃくさんに パンを どうぞ',done:'ありがとう！'})[q.phase];
+  const prompt=()=>({order:'order',wallet:'wallet',pick:q.ids.length===1?'p'+q.ids[0]:'pick0',bag:'bagIn0',receive:'store0',total:q.ids.length>2?'total3':'total0',compare:q.added?'settled1':'settled0',ask:'askMoney0',change:'changeDirect',store:'store0',hand:'pass0',done:'yay6'})[q.phase];
   // Persist the till and counts together, so a receipt cannot be awarded twice.
   function save(){
-    stats.order=q&&q.phase!=='done'&&(q.phase!=='pick'||q.selected.length)?{q,guest}:null;
+    stats.order=q&&q.phase!=='done'&&(q.style==='play'||q.phase!=='pick'||q.selected.length)?{q,guest}:null;
     try{localStorage.setItem(key,JSON.stringify(stats))}
     catch(_){root.classList.add('bk-nosave')}
   }
   function speak(k){
+    if(['order','wallet','changeDirect','store0','pick2','bagIn1','bagClose'].includes(k))return RushStudio.say(lines[k]);
     if(k)RushStudio.say(lines[k],'ja-JP',.98,{keys:[(k in serviceLines?'&':'%')+k]});
   }
   function message(k,text){
@@ -328,49 +501,34 @@ const Bakery=(()=>{
   const qty=(a,n)=>a.filter(k=>k===n).length;
   const summary=a=>unique(a).map(n=>breads[n]+' '+qty(a,n)+'こ').join(' ＋ ');
   const disc=(n,count)=>money(n)+(count>1?'<small>×'+count+'<b>'+count*n+'えん</b></small>':'');
-  function piles(arr,kind=''){
-    if(!arr.length)return '<span class="bk-empty">'+(kind==='remove'?'ここに おく':'−')+'</span>';
-    const together=arr.length>4||kind==='stash';
-    return (together?unique(arr):arr).map(n=>{
-      const content=disc(n,together?qty(arr,n):1);
-      return kind?btn(kind+':'+n,content,'bk-stack'+(activeCoin===n?' active':''),
-        'aria-label="'+n+'えんを '+(kind==='remove'?'1まい もどす':'しまう')+'"'):'<span class="bk-stack">'+content+'</span>';
-    }).join('');
+  function piles(arr){
+    return (arr.length>6?unique(arr):arr).map(n=>'<span class="bk-stack">'+disc(n,arr.length>6?qty(arr,n):1)+'</span>').join('');
   }
   const arrow='<b aria-hidden="true">→</b>';
   function picture(a,b,t){return '<span class="bk-icon" aria-hidden="true">'+a+(['hand','change'].includes(q.phase)?'<b>←</b>':arrow)+b+'</span>'+t}
-  const drawer=svg(rect(5,14,150,96,16,'#125b53')+rect(10,19,140,81,11,'#8ed3be')+
-    rect(25,28,110,43,8,'#21443e')+rect(13,79,134,43,7,'#714333')+
-    [21,64,107].map(x=>rect(x,84,33,32,5,'#ffeac0')+dot(x+16,100,12,'#d6894b')).join(''));
   function actions(){
     switch(q.phase){
+      case 'order':return btn('lessBread','↶ １こ もどす','',q.ids.length?'':'disabled')+btn('ordered','この パン ください →','bk-primary',q.ids.length?'':'disabled');
       case 'pick':return btn('unpick','↶ もどす','',!q.selected.length?'disabled':'')+
         (BakeryTill.same(q.selected,q.ids)?btn('wrap',picture(bread(q.ids[0]),bag([]),'ふくろへ'),'bk-primary'):'');
-      case 'bag':return btn('shelf','← たなに もどる')+btn('unbag','↶ １こ もどす','',q.packed.length?'':'disabled');
-      case 'receive':return btn('receive',picture(friend(guest,false),clerk(false),sum(q.incoming)+'えん うけとる'),'bk-primary');
+      case 'bag':return btn('shelf','← たなへ','',q.packed.length?'disabled':'')+btn('unbag','↶ １こ もどす','',q.packed.length?'':'disabled')+
+        btn('pack','ふくろを とじる →','bk-primary',q.packed.length===q.ids.length?'':'disabled');
+      case 'wallet':return btn('offer','てんいんさんに こうたい →','bk-primary',q.incoming.length?'':'disabled');
+      case 'receive':case 'store':return '';
       case 'compare':return Object.keys(names).map((a,i)=>btn(a,'<span>'+['＋','＝','↩'][i]+'</span>'+names[a],'bk-choice '+a)).join('');
       case 'ask':case 'total':return q.options.map(n=>btn('num:'+n,yen(n),'bk-choice')).join('');
-      case 'change':return btn('undo','↶ 1まい','',q.tray.length?'':'disabled')+btn('clear','ぜんぶ もどす','',q.tray.length?'':'disabled')+
-        btn('pay',picture(friend(guest,false),clerk(false),q.tray.length?sum(q.tray)+'えん かえす':'おつりを かえす'),'bk-primary',q.tray.length?'':'disabled');
-      case 'store':return btn('storeHelp',picture(money(activeCoin||pending(q)[0]),drawer,activeCoin?'レジに しまう':'ひきだしを さがす'),'bk-primary');
-      case 'hand':return btn('hand',picture(friend(guest,false),bag(q.selected),'パンを わたす'),'bk-primary');
-      case 'done':return btn('next',count%3?'つぎの おきゃくさん →':'あと さんにん むかえる →','bk-primary')+(q.style==='till'?'':btn('regular','おなじ こが また くる','bk-repeat'));
+      case 'change':return btn('undo','↶ １まい もどす','',q.tray.length?'':'disabled')+
+        btn('pay','おつりを かくにん ✓','bk-primary',q.tray.length?'':'disabled');
+      case 'hand':return '';
+      case 'done':return btn('next',count%3?'つぎの おきゃくさん →':'あと さんにん むかえる →','bk-primary')+(['till','play'].includes(q.style)?'':btn('regular','おなじ こが また くる','bk-repeat'));
     }
   }
   // The customer is always on the left and the cashier is always on the right.
-  // A prepared refund stays on the counter until the handover succeeds.
+  // Change goes straight onto the customer's one reversible cash plate.
   const role={guest:'おきゃくさん',clerk:'てんいん（きみ）'};
   const route=(way,label)=>'<div class="bk-route '+way+'" aria-hidden="true">'+
     (way==='check'?'<strong>？</strong>':way==='wait'?'':svg(path('M7 16H47V5L73 25L47 45V34H7Z',way==='in'?'#146957':'#a44320','#fff8ea',3),'0 0 80 50'))+
     '<small>'+label+'</small></div>';
-  function purse(){
-    return svg(oval(80,104,68,8,'#b2784a35')+rect(19,20,120,80,15,'#8a412b')+
-      path('M27 32V22L106 8L116 43','#fef9db','#9c5630')+
-      path('M47 28L117 13L128 43','#ffe095','#9c5630')+
-      rect(16,32,124,70,14,'#e9893c')+rect(22,38,112,58,9,'#ffb452')+
-      path('M141 51H115Q96 67 115 83H141Z','#aa532d','#904126')+dot(119,67,7,'#fff5ab')+
-      path('M61 45L68 58L83 61L72 71L74 86L61 79L47 86L50 71L39 61L54 58Z','#fff6d0','#e58436'),'0 0 160 118')
-  }
   function basket(){
     return svg(oval(80,112,70,8,'#ab62302e')+
       path('M45 57Q70 -19 109 54','none','#844827',14)+
@@ -380,59 +538,48 @@ const Bakery=(()=>{
       rect(7,46,146,19,9,'#d67939')+rect(11,49,138,10,5,'#ffbe6b')+
       path('M71 50L62 41M91 50L100 41','none','#df6848',6)+dot(82,58,8,'#e45547'),'0 0 160 126')
   }
-  function tray(){
-    return '<div class="bk-label">おつり<span>'+yen(sum(q.tray))+'</span></div>'+
-      '<div class="bk-piles">'+piles(q.tray,'remove')+'</div>';
-  }
   function paymentPanel(){
-    const {phase:p,paid,returned,incoming}=q;
-    const back=sum(returned),received=sum(paid),left=pending(q),store=p==='store';
+    const p=q.phase;
+    if(cashPhase())return counter();
     const label=(name,value)=>'<div class="bk-label">'+name+(value==null?'':'<span>'+yen(value)+'</span>')+'</div>';
-    const moneyRow=(a,kind='')=>'<div class="bk-piles">'+piles(a,kind)+'</div>';
-    const card=(cls,content)=>{
-      const cmd=cls.includes('bk-destination')?(p==='change'?'pay':p==='hand'?'hand':''):
-        p==='receive'&&cls==='bk-paid'?'receive':'';
-      if(cmd){
-        const desc={pay:'おきゃくさんに おつりを かえす',hand:'おきゃくさんに パンを わたす',receive:'おきゃくさんから おかねを うけとる'};
-        return btn(cmd,content,'bk-tray bk-target '+cls,'aria-label="'+desc[cmd]+'"');
-      }
-      return '<div class="bk-tray '+cls+'">'+content+'</div>';
-    };
+    const card=(cls,content)=>'<div class="bk-tray '+cls+'">'+content+'</div>';
     const sides=(a,b,c)=>'<div class="bk-mat">'+a+b+c+'</div>';
-    const held=card('bk-paid',label(store?'レジに しまう':received?'もらった おかね':'うけざら',store?sum(left):received||null)+
-      (received?moneyRow(store?left:paid,store?'stash':''):'<div class="bk-piles bk-drop">ここに うけとる</div>')+
-      (q.added&&p==='compare'?'<small class="bk-add">'+q.initial+' ＋ '+q.extra+' ＝ '+received+'えん</small>':''));
-    if(p==='receive')return sides(
-      btn('receive',label(q.added?'ついかの おかね':'おきゃくさんから',sum(incoming))+moneyRow(incoming),'bk-tray bk-wallet','aria-label="おきゃくさんから '+sum(incoming)+'えん うけとる"'),
-      route('in','うけとる'),held);
+    const held=card('bk-paid',label('もらった おかね',sum(q.paid))+'<div class="bk-piles">'+piles(q.paid)+'</div>');
     if(p==='total')return sides(card('bk-customer',label('ちゅうもん')+'<div class="bk-piles">'+q.items.map(n=>n+'えん').join(' ＋ ')+'</div>'),
       route('check','ぜんぶで'),card('bk-paid',label('おかいけい')+'<div class="bk-piles">あわせて いくら？</div>'));
     if(p==='compare'||p==='ask')return sides(card('bk-customer',label('パンの ねだん',q.total)+
       '<div class="bk-piles bk-order-mini">'+q.ids.map(id=>bread(id)).join('')+'</div>'),route('check','くらべる'),held);
-    const guest=card('bk-customer bk-destination',label(p==='change'?'おきゃくさんへ':back?'かえした おつり':'ぴったり もらったよ',back||null)+
-      (back?moneyRow(returned):'<div class="bk-piles bk-open-purse">'+purse()+'<span>'+(p==='change'?'ここに かえす':'おつりは ないよ')+'</span></div>'));
-    if(p==='change')return sides(guest,route('out','かえす'),
-      '<div class="bk-cash-area">'+card('bk-back',tray())+held+'</div>');
-    if(p==='hand')return sides(
-      card('bk-customer bk-destination',label('おきゃくさんへ')+
-        '<div class="bk-piles bk-open-purse">'+basket()+'<span>ここに わたす</span></div>'),route('out','わたす'),
-      btn('parcel',label('わたす パン')+'<div class="bk-piles">'+bag(q.selected)+'<span>'+summary(q.selected).split(' ＋ ').join('<br>')+'</span></div>','bk-tray bk-gift','aria-label="'+summary(q.selected)+' を おきゃくさんに わたす"'));
-    return sides(guest,route('wait',''),held);
+    return sides(
+      btn('deliver',label('おきゃくさんへ')+'<div class="bk-piles bk-open-purse">'+basket()+'<span>ここに わたす</span></div>','bk-tray bk-destination bk-target'),route('out','わたす'),
+      btn('parcel',label('わたす パン')+'<div class="bk-piles">'+bag(q.selected)+'<span>'+summary(q.selected).split(' ＋ ').join('<br>')+'</span></div>','bk-tray bk-gift','aria-label="'+summary(q.selected)+' の ふくろ"'));
+  }
+  const cashPhase=()=>['wallet','receive','store','change'].includes(q.phase);
+  function counter(){
+    const p=q.phase,out=p==='change',wallet=p==='wallet',legacy=p==='store';
+    const items=out?q.tray:legacy?pending(q):q.incoming;
+    const op=out?'remove':wallet?'retrieve':legacy?'stash':'deposit';
+    const label=out?'おきゃくさんの おつり':legacy?'しまう おかね':wallet?'はらう おかね':'おきゃくさんから';
+    const sides=out?q.traySides:legacy?null:q.inputSides;
+    const list=items.map((n,i)=>btn(op+':'+i,faceMoney(n,sides?.[i]??i)+'<small>'+n+'</small>','bk-single'+(n===1000?' wide':''),'data-value="'+n+'" aria-label="'+n+'えん '+(i+1)+'まいめ"')).join('');
+    return '<div class="bk-counter"><div class="bk-paid-info"><span>'+(wallet?'パンの ねだん':p==='receive'?'レジに いれた':'もらった おかね')+'</span><b>'+yen(wallet?q.total:sum(q.paid))+'</b>'+
+      (out||wallet&&q.paid.length?'<small>'+(out?'パン '+q.total+'えん':'さきに '+sum(q.paid)+'えん')+'</small>':'')+'</div>'+
+      '<div class="bk-one-tray" tabindex="0" data-zone="plate" role="group" aria-label="'+label+'"><b>'+label+'</b><div class="bk-scatter">'+
+      (list||'<span class="bk-here">＋　ここに おく</span>')+'</div></div></div>';
   }
   function till(){
-    const store=q.phase==='store'||q.phase==='hand';
-    const values=store?[1,5,10,50,100,500,...(q.paid.includes(1000)?[1000]:[])]:coins(q.level);
-    return '<div class="bk-drawer '+(store?'deep':'')+'" role="group" aria-label="'+(store?'おかねを しまう':'おつりを とる')+'">'+values.map(n=>{
-      const kept=qty(q.stored,n);
-      return btn((store?'bin:':'coin:')+n,'<span class="bk-roll">'+money(n)+'</span>'+
-        (kept?'<em>＋'+kept+'</em>':''),'bk-slot '+(n===1000?'note':''),
-        'aria-label="'+n+'えん'+(store?'の ひきだし　'+kept+'まい しまった':'を 1まい とる')+'"');
-    }).join('')+'</div>';
+    const wallet=q.phase==='wallet',out=q.phase==='change';
+    const op=wallet?'spend':out?'coin':'bin';
+    return '<div class="bk-drawer bk-vault'+(wallet?' bk-leather':'')+'" role="group" aria-label="'+(wallet?'おきゃくさんの おさいふ':'レジの ひきだし')+'">'+
+      tender.map(n=>{
+        const num=wallet?16-qty(q.incoming,n):stock(q,n);
+        return btn(op+':'+n,'<span class="bk-well">'+pileMoney(n,num)+'</span><strong>'+n+'<small>円</small></strong>',
+          'bk-pocket'+(n===1000?' notes':''),'data-value="'+n+'" aria-label="'+n+'えん'+(wallet?'を だす':out?'を １まい とる':'を しまう')+'"');
+      }).join('')+'</div>';
   }
   function registerFace(){
-    const value=({change:sum(q.tray),store:sum(q.stored),total:'？',compare:sum(q.paid),ask:'？'})[q.phase];
-    const name=q.phase==='compare'?'もらった おかね':q.phase==='total'?'ごうけい':q.phase==='ask'?'あと':title();
-    const mode=q.phase==='change'?'とりだす':q.phase==='store'?'しまう':'レジ';
+    const value=({receive:sum(q.incoming),wallet:sum(q.incoming),change:sum(q.tray),store:sum(q.stored),total:'？',compare:sum(q.paid),ask:'？'})[q.phase];
+    const name=q.phase==='receive'?'おさらの のこり':q.phase==='wallet'?'だす おかね':q.phase==='compare'?'もらった おかね':q.phase==='total'?'ごうけい':q.phase==='ask'?'あと':title();
+    const mode=q.phase==='change'?'とりだす':q.phase==='wallet'?'おさいふ':['store','receive'].includes(q.phase)?'しまう':'レジ';
     const paper='<span class="bk-paper" aria-hidden="true"><i></i></span>';
     return '<span class="bk-mode">'+mode+'</span>'+paper+'<span class="bk-lcd"><span>'+name+'</span><b class="bk-readout">¥'+value+'</b></span>';
   }
@@ -441,10 +588,11 @@ const Bakery=(()=>{
       q.ids.slice(q.selected.length).map((_,i)=>'<span class="bk-place">'+(q.selected.length+i+1)+'</span>').join('');
   }
   function surface(){
+    if(q.phase==='order')return '<div class="bk-shelf">'+q.menu.map((amount,i)=>btn('orderBun:'+i,bread(i)+'<span class="bk-tag">'+breads[i]+'<b>'+amount+'えん</b></span>','bk-bin',q.ids.length>=3?'disabled':'')).join('')+'</div>';
     if(q.phase==='bag')return wrapping();
     if(q.phase==='pick'){
       return '<div class="bk-shelf" role="group" aria-label="パンの たな">'+products()+'</div>'+
-        '<div class="bk-selection"><b>トレー</b><div>'+selection()+'</div><output>'+q.selected.length+' / '+q.ids.length+'こ</output></div>';
+        '<div class="bk-selection" data-zone="bread" tabindex="0" aria-label="パンを おく トレー"><b>トレー</b><div>'+selection()+'</div><output>'+q.selected.length+' / '+q.ids.length+'こ</output></div>';
     }
     return paymentPanel();
   }
@@ -452,41 +600,38 @@ const Bakery=(()=>{
     const machine=cash||['compare','total','ask'].includes(q.phase);
     const heading=done&&!(count%3)?PlayWords.people(count)+'に わたせたね！':title();
     const help=btn('repeat','♪ きく','',PREF.speech?'':'hidden')+
-      '<h2>'+(machine?registerFace():heading)+'</h2>'+(open?btn('hint','ヒント','bk-hint'):'');
+      '<h2>'+(machine?registerFace():heading)+'</h2>'+(open&&q.phase!=='order'?btn('hint',q.phase==='change'&&hint>=2?'おてほん':'ヒント','bk-hint'):'');
     return '<div class="bk-panel'+(machine?' bk-machine':'')+'"><div class="bk-help">'+help+'</div>'+
       '<div class="bk-tip" role="status">'+caption+'</div>'+(cash?till():'')+
       '<div class="bk-actions">'+actions()+'</div><div class="bk-foot">'+
-      (done?btn('close','おみせを しめる'):btn('skip','べつの もんだい'))+btn('level','しごと ／ むずかしさ')+'</div></div>';
+      (done?btn('close','おみせを しめる'):btn('skip',q.style==='play'?'ちゅうもんから':'べつの もんだい'))+
+      (q.style==='play'?btn('level','れんしゅうへ'):btn('roleplay','おみせごっこ'))+'</div></div>';
   }
   function render(){
     save();
-    const done=q.phase==='done',open=q.phase!=='hand'&&!done,collect=['pick','bag'].includes(q.phase),cash=q.phase==='change'||q.phase==='store';
+    const done=q.phase==='done',open=q.phase!=='hand'&&!done,collect=['pick','bag','order'].includes(q.phase),cash=cashPhase();
     const prev=find('.bk-body')?.scrollTop||0;
-    root.dataset.phase=q.phase;
+    root.dataset.phase=q.phase;root.classList.toggle('cash-open',cash);root.classList.toggle('bk-customer-turn',['order','wallet'].includes(q.phase));
     root.innerHTML=definitions()+'<div class="bk-bar">'+btn('home','⌂ ホーム')+'<b>おみせやさん</b><span class="bk-count">きょう '+(stats.today?PlayWords.people(stats.today):'これから！')+'</span>'+
-      btn('level',service[q.style]+' ・ '+q.level+' '+levels[q.level-1]+' ⌄','bk-select')+btn('close','へいてん')+'</div>'+
+      btn('level',service[q.style]+(q.style==='play'?'': ' ・ '+q.level+' '+levels[q.level-1])+' ⌄','bk-select')+btn('close','へいてん')+'</div>'+
       '<div class="bk-body"><div class="bk-scene '+(done?'served':'')+'"><div class="bk-interior">'+kitchen()+'</div>'+
-      '<div class="bk-sign" aria-hidden="true"><i></i><b>★　ほしの パンやさん　★</b><i></i></div><div class="bk-guest">'+friend(guest,done,done)+'<b>'+role.guest+'</b></div>'+
-      '<div class="bk-order"><div class="bk-goods">'+(q.previous&&q.phase==='pick'?'<div class="bk-past">'+svg(q.previous.map((p,j)=>inset(bread(p),j*160/q.previous.length,0,160/q.previous.length,110)).join(''),'0 0 160 110')+'<span>まえ</span></div>':'')+q.ids.map(n=>'<div>'+bread(n)+'<span>'+(q.previous&&q.phase==='pick'&&q.ids.length===1?'いま ':'')+breads[n]+(q.ids.length>1?'<small>'+q.menu[n]+'えん</small>':'')+'</span></div>').join('')+'</div>'+
+      '<div class="bk-sign" aria-hidden="true"><i></i><b>★　ほしの パンやさん　★</b><i></i></div><div class="bk-guest">'+friend(guest,done,done)+'<b>'+(root.classList.contains('bk-customer-turn')?'おきゃくさん（きみ）':role.guest)+'</b></div>'+
+      '<div class="bk-order"><div class="bk-goods">'+(!q.ids.length?'<b>どの パンに する？</b>':'')+(q.previous&&q.phase==='pick'?'<div class="bk-past">'+svg(q.previous.map((p,j)=>inset(bread(p),j*160/q.previous.length,0,160/q.previous.length,110)).join(''),'0 0 160 110')+'<span>まえ</span></div>':'')+q.ids.map(n=>'<div>'+bread(n)+'<span>'+(q.previous&&q.phase==='pick'&&q.ids.length===1?'いま ':'')+breads[n]+(q.ids.length>1?'<small>'+q.menu[n]+'えん</small>':'')+'</span></div>').join('')+'</div>'+
       '<div class="bk-price">'+(q.ids.length>1?'ごうけい':'ねだん')+'<div>'+yen(q.level===6&&(collect||q.phase==='total')?'？':q.total)+'</div></div></div>'+
-      '<div class="bk-clerk">'+clerk(!open)+(collect||!open?'':btn('packed',bag(q.selected),'bk-parcel','aria-label="'+summary(q.selected)+' の ふくろ" '+(open?'disabled':'')))+'<b>'+role.clerk+'</b></div></div>'+
+      '<div class="bk-clerk">'+clerk(!open)+(collect||!open?'':btn('packed',bag(q.selected),'bk-parcel','aria-label="'+summary(q.selected)+' の ふくろ" '+(open?'disabled':'')))+'<b>'+(root.classList.contains('bk-customer-turn')?'てんいんさん':role.clerk)+'</b></div></div>'+
       (done?'<div class="bk-finish">'+controls(done,open,cash)+receipt()+'</div>':surface()+controls(done,open,cash))+'</div>';
     if(cash)find('.bk-body').scrollTop=prev;
-    if(q.phase==='receive'&&q.added){
-      const purse=document.createElement('span');purse.className='bk-purse';
-      purse.innerHTML='<svg viewBox="0 0 120 88"><rect x="6" y="17" width="101" height="64" rx="12" fill="#99382a"/><rect x="9" y="21" width="94" height="49" rx="8" fill="#ffd790"/><rect x="6" y="28" width="101" height="50" rx="11" fill="#de5738"/><rect x="68" y="41" width="46" height="24" rx="8" fill="#94342a"/><circle cx="82" cy="53" r="6" fill="#ffe08c"/></svg><b>＋'+q.extra+'えん</b>';
-      find('.bk-wallet')?.append(purse);
-    }
   }
   function regularOrder(){
     return 'こんどは '+q.ids.map(id=>breads[id]).join(' と ')+'を ください！';
   }
   function next(skip=false,regular=false){
-    clearTimeout(packingTimer);stopFoley();cancelDrag();activeCoin=0;
+    stopFoley();cancelDrag();releaseHeld();
     if(skip)skipIndex++;
     const level=stats.level,idx=stats.steps[level-1]+skipIndex;
     const previous=regular?q.ids:null;
     q=order(level,idx,stats.style,previous);
+    if(q.style==='play'){q.ids=[];q.items=[];q.total=0;q.initial=q.extra=0}
     if(previous){
       q.previous=previous;
       for(const id of previous)if(!q.shelf.includes(id))q.shelf.push(id);
@@ -498,18 +643,18 @@ const Bakery=(()=>{
     render();if(previous)RushStudio.say(caption);else speak(voice);
   }
   function changeLesson(){
-    const goal=delta(q),now=sum(q.tray),left=goal-now,denoms=coins(q.level);
+    const goal=delta(q),now=sum(q.tray),left=goal-now,denoms=tender;
     const cue=txt=>{caption=txt;find('.bk-tip').textContent=txt;RushStudio.say(txt)};
     const key=find('[data-act="hint"]');
     if(hint===0){
       hint++;key.textContent='つぎの ヒント';
       cue('いま おさらは '+now+'えん。'+q.total+'えんから '+sum(q.paid)+'えんまで かぞえよう');
-      find('.bk-back').classList.add('glow');return;
+      find('.bk-one-tray').classList.add('glow');return;
     }
     const panel=Playroom.dialog('おつりを くらべよう');
     const row=panel.querySelector('.play-row'),msg=panel.querySelector('p');
     const steps=document.createElement('div');steps.className='money-steps';row.before(steps);
-    const unit=denoms.find(v=>goal%v===0&&goal/v<=10)||goal||1;
+    const unit=goal%10===0&&goal<=100?10:denoms.find(v=>goal%v===0&&goal/v<=10)||goal||1;
     for(let i=0;i<=goal;i+=unit){
       const mark=document.createElement('b');mark.textContent=q.total+i;mark.classList.toggle('filled',i<=now);steps.append(mark);
     }
@@ -524,15 +669,15 @@ const Bakery=(()=>{
         });chime('coin');RushStudio.say(title)};
       };
       const describe=arr=>unique(arr).map(v=>v+'えんを '+qty(arr,v)+'まい').join('、');
-      if(!left)option('このまま かえせるよ',q.tray);
+      if(!left)option('これで ぴったり！',q.tray);
       else if(left>0){
         const add=split(left,denoms);
         option('あと '+describe(add)+' のせる',add);
-        if(now)option('ぜんぶ もどして '+describe(split(goal,denoms)),split(goal,denoms));
+        if(now)option('１まいずつ もどして '+describe(split(goal,denoms)),split(goal,denoms));
       }else{
         const drop=q.tray.find(n=>n===-left);
         if(drop)option(drop+'えんを １まい もどす',[drop]);
-        else option('ぜんぶ もどして '+describe(split(goal,denoms)),split(goal,denoms));
+        else option('１まいずつ もどして '+describe(split(goal,denoms)),split(goal,denoms));
       }
       row.firstChild.click();
     };
@@ -553,10 +698,15 @@ const Bakery=(()=>{
       return;
     }
     if(q.phase==='bag'){
+      if(q.packed.length===q.ids.length){message(null,'ぜんぶ はいったね。「ふくろを とじる」を おそう');return}
       message('bagIn1');find('.bk-loose')?.classList.add('glow');find('.bk-sack').classList.add('glow');return;
     }
-    if(q.phase==='receive'){message('receive1');find('.bk-wallet').classList.add('glow');return}
-    if(q.phase==='store'){const n=activeCoin||pending(q)[0];find('[data-act="bin:'+n+'"]').classList.add('glow');message(qty(pending(q),n)>1?'store2':'store1',n+'えんを しまおう');return}
+    if(q.phase==='wallet'){message(null,'パンは '+q.total+'えん。おさいふから おさらに はこぼう。');return}
+    if(q.phase==='receive'||q.phase==='store'){
+      const n=(q.phase==='receive'?q.incoming:pending(q))[0];
+      find('[data-act="bin:'+n+'"]').classList.add('glow');
+      find('.bk-single').classList.add('glow');message('store1',n+'えんを おなじ すうじの ところに しまおう');return;
+    }
     if(hint<2){
       const k=q.phase;
       if(k==='compare'&&!hint)message('compare0','ねだん '+q.total+'えん　と　もらった おかね '+sum(q.paid)+'えん');
@@ -635,24 +785,13 @@ const Bakery=(()=>{
       (baked.length?baked.map((n,j)=>inset(bread(n),(bagImage?78:57)+j*146/baked.length,111,146/baked.length,67)).join(''):
        path('M120 117H140V141H157L130 170L103 141H120Z','#207463'));
     return '<div class="bk-mat bk-wrapping"><div class="bk-prep"><b>トレー</b><div>'+slots+'</div></div>'+
-      route('in','いれる')+'<div class="bk-sack'+(complete?' filled':'')+'">'+svg(back+contents+front+stamp(25,119,53),'0 0 260 208')+
+      route('in','いれる')+'<div data-zone="bag" tabindex="0" role="button" aria-label="ふくろに いれる" class="bk-sack'+(complete?' filled':'')+'">'+svg(back+contents+front+stamp(25,119,53),'0 0 260 208')+
       '<output>ふくろ　'+baked.length+' / '+q.ids.length+'こ</output></div></div>';
   }
   function startWrapping(){
     if(q.phase!=='pick'||!take(q,'wrap'))return;
-    clearTimeout(packingTimer);cancelDrag();
-    voice=prompt();caption='パンを タップしても いれられるよ';render();chime('paper');speak(voice);
-  }
-  function schedulePacking(){
-    clearTimeout(packingTimer);
-    const ready=q.phase==='pick'&&BakeryTill.same(q.ids,q.selected);
-    if(!ready&&!(q.phase==='bag'&&q.packed.length===q.ids.length))return;
-    const current=q;
-    packingTimer=setTimeout(()=>{
-      if(current!==q||dialog?.open||!find('.bk-body'))return;
-      if(drag){schedulePacking();return}
-      if(ready)startWrapping();else choose('pack');
-    },ready?560:calm()?320:760);
+    cancelDrag();
+    voice=prompt();caption=lines[voice];render();chime('paper');speak(voice);
   }
   function insertBread(i,dragged=false){
     if(q.phase!=='bag'||!take(q,i))return;
@@ -670,103 +809,105 @@ const Bakery=(()=>{
     chime('paper',dragged||calm()?0:.21,1+q.packed.length*.045);
     caption=left?'あと '+left+'こ いれよう':'ぜんぶ はいったね！';
     find('.bk-tip').textContent=caption;
-    voice=left===1?'bagIn2':left?'bagIn1':'pack0';
+    voice=left===1?'bagIn2':left?'bagIn1':'bagClose';
+    if(!left)find('.bk-help h2').textContent='ふくろを とじよう';
     if(left===1)speak(voice);
-    schedulePacking();
+
   }
 
-  function pickBread(i,dragged=false){
-    if(q.phase!=='pick')return;
+  function pickBread(i,button,dragged=false){
+    if(q.phase!=='pick'||qty(q.selected,i)>=3)return;
     if(q.selected.length>=q.ids.length){message(BakeryTill.same(q.selected,q.ids)?'pack0':'pick2');return}
-    const source=find('[data-act="bun:'+i+'"]>svg').getBoundingClientRect();
-    q.selected.push(i);editSelection();
+    const source=button.getBoundingClientRect();
+    q.slots.push(Number(button.dataset.slot));
+    q.selected.push(i);editSelection(i);
     if(!dragged)fly(tongs(i),source,find('.bk-selection button:last-of-type'),'tongs');
     chime('lift');
     const stage=find('.bk-scene');stage.classList.remove('reach');void stage.offsetWidth;stage.classList.add('reach');
     if(q.selected.length===q.ids.length){
       if(!BakeryTill.same(q.selected,q.ids))message(q.selected.some(id=>q.ids.some(other=>other!==id&&q.menu[other]===q.menu[id]))?'pack1':'pick2');
-      else schedulePacking();
+      else message('pack0');
     }
   }
   function putBack(index,dragged=false){
     if(q.phase!=='pick'||!q.selected.length)return;
     const source=root.querySelectorAll('.bk-piece')[index].getBoundingClientRect();
-    const [id]=q.selected.splice(index,1);
-    editSelection();sfx('tak');
-    if(!dragged)fly(tongs(id),source,find('[data-act="bun:'+id+'"]>svg'),'tongs');
+    const [id]=q.selected.splice(index,1),[slot]=q.slots.splice(index,1);
+    editSelection(id);sfx('tak');
+    if(!dragged)fly(tongs(id),source,find('[data-act="bun:'+id+'"][data-slot="'+slot+'"]'),'tongs');
   }
-  function editSelection(){
+  function editSelection(changed){
     save();
-    clearTimeout(packingTimer);
-    for(const b of root.querySelectorAll('.bk-bin')){
-      const n=Number(b.dataset.act.split(':')[1]),left=3-qty(q.selected,n);
-      if(b.dataset.left===String(left))continue;
-      b.dataset.left=left;
-      b.querySelector('svg').outerHTML=crate(n);
-      b.disabled=!left;
-      b.setAttribute('aria-label',breads[n]+' '+q.menu[n]+'えん　のこり '+left+'こ');
-    }
+    find('[data-rack="'+changed+'"]').outerHTML=product(changed);
     find('.bk-selection div').innerHTML=selection();
     find('.bk-selection output').textContent=q.selected.length+' / '+q.ids.length+'こ';
-    find('.bk-help h2').textContent=BakeryTill.same(q.selected,q.ids)?'そろったね！':q.selected.length===q.ids.length?'ちゅうもんと くらべよう':title();
+    find('.bk-help h2').textContent=BakeryTill.same(q.selected,q.ids)?'つぎは ふくろづめ':q.selected.length===q.ids.length?'ちゅうもんと くらべよう':title();
     find('.bk-actions').innerHTML=actions();
     root.querySelectorAll('.glow').forEach(b=>b.classList.remove('glow'));
-    find('.bk-tip').textContent=q.selected.length?summary(q.selected):lines.pick0;
+    caption=q.selected.length?summary(q.selected):lines.pick0;
+    find('.bk-tip').textContent=caption;
     voice='pick0';
   }
-  document.getElementById('scr-bakery').addEventListener('pointerdown',e=>{
-    const b=e.target.closest('[data-act^="coin:"]');if(!b||q?.phase!=='change')return;
-    const ghost=document.createElement('span');ghost.className='math-ghost';
-    ghost.innerHTML=money(Number(b.dataset.act.split(':')[1]));find('.bk-back').append(ghost);
-    const clear=()=>{ghost.remove();document.removeEventListener('pointerup',clear,true);document.removeEventListener('pointercancel',clear,true)};
-    document.addEventListener('pointerup',clear,true);document.addEventListener('pointercancel',clear,true);
-  },true);
-  function coin(action,n,dragged=false){
-    if(q.phase!=='change')return;
-    const t=q.tray;
-    if(action==='coin'){
-      if(!coins(q.level).includes(n))return;
-      if(t.length>=Math.max(100,Math.ceil(delta(q)/Math.min(...coins(q.level))))){message('less0','おおきい おかねも つかってみよう');return}
-      t.push(n);chime('coin',dragged?0:.17,1.06-Math.log10(n)*.048);
-    }else{
-      if(action==='clear')t.length=0;
-      else if(action==='undo')t.pop();
-      else if(t.includes(n))t.splice(t.lastIndexOf(n),1);
-      chime('deposit',0,.82);
+  function transfer(item,dragged){
+    const {type,n,value,art,b}=item,phase=q.phase;
+    const from=b.getBoundingClientRect();
+    if(!moveCash(q,type,n,value)){
+      const text=phase==='wallet'?'１かいに 16まい、ぜんぶで 2000えん までだよ':stock(q,value)<=0?'ここは からっぽ。ほかの おかねを つかおう':'おさらが いっぱい。すこし もどそう';
+      message(null,text);return;
     }
-    save();
-    find('.bk-drawer').classList.remove('glow');find('.bk-readout').textContent='¥'+sum(t);
-    find('.bk-back').innerHTML=tray();find('.bk-actions').innerHTML=actions();
-    if(action==='coin'){
-      const slot=find('[data-act="coin:'+n+'"]');
-      const landing=Array.from(root.querySelectorAll('[data-act="remove:'+n+'"]')).at(-1);
-      landing.style.setProperty('--fall',dragged?'0s':'.26s');
-      landing.classList.add('landed');
-      if(!dragged)fly(money(n),slot.getBoundingClientRect(),landing);
-    }
-    find('.bk-back').classList.remove('glow');
-    if(hint>=2){
-      const left=delta(q)-sum(t);
-      find('.bk-tip').textContent=left>0?'あと '+left+'えん':left<0?-left+'えん おおいよ':'ぴったり！';
+    save();hint=0;
+    const adding=type==='coin'||type==='spend';
+    chime(value===1000?'paper':adding?'coin':'deposit',dragged?0:.16,1.1-Math.log10(value)*.05);
+    if(phase!==q.phase){
+      const dest=find(item.dest).getBoundingClientRect();
+      if(!dragged)fly(art,from,dest,'single');
+      voice=prompt();caption=lines[voice];
+      const machine=find('.bk-machine');
+      const finish=()=>{if(!root.contains(machine))return;render();chime('close');speak(voice)};
+      if(calm())finish();
+      else{
+        find('.bk-counter').outerHTML=counter();
+        find('.bk-vault').outerHTML=till();
+        find('.bk-readout').textContent='¥'+sum(q.stored);
+        find('.bk-help .bk-lcd span').textContent='しまった おかね';
+        find('.bk-tip').textContent='ぜんぶ しまったよ！';
+        machine.classList.add('closing');machine.inert=true;
+        machine.classList.toggle('direct',dragged);
+        setTimeout(finish,dragged?240:660);
+      }
       return;
     }
-    if(hint<3){caption='のせた おかねは タップで もどせるよ';find('.bk-tip').textContent=caption;voice='goBack0'}
+    const i=adding?(q.phase==='wallet'?q.incoming:q.tray).length-1:0;
+    const coinsOnPlate=q.phase==='change'?sum(q.tray):sum(q.incoming);
+    if(phase==='change'){
+      const left=delta(q)-coinsOnPlate;
+      caption=left===0?'ぴったり！ おつりを かくにんしよう':left<0?'おおいね。おさらから １まいずつ もどそう':
+        q.style==='easy'?'あと '+left+'えん':'おつりは これで いいかな？';
+    }else if(phase==='wallet')caption='これで いいなら てんいんさんに こうたい！';
+    else caption=value+'えんを しまったよ。あと '+(phase==='store'?pending(q):q.incoming).length+'まい';
+    find('.bk-counter').outerHTML=counter();
+    find('.bk-vault').outerHTML=till();
+    find('.bk-help h2').innerHTML=registerFace();
+    find('.bk-actions').innerHTML=actions();
+    find('.bk-tip').textContent=caption;
+    find('[data-act=hint]').textContent='ヒント';
+    const zone=adding?root.querySelectorAll('.bk-single')[i]:find(item.dest);
+    if(!dragged)fly(art,from,zone,'single');
+    if(!calm()){
+      const token=adding?zone?.querySelector('.bk-metal'):zone?.querySelector('.bk-layer:last-of-type .bk-metal');
+      token?.animate?.([{transform:'translateY(-9px) rotate(-12deg)'},{transform:'translateY(1px)'},{transform:'translateY(-2px) rotate(4deg)'},{transform:'none'}],{duration:280,delay:dragged?0:310});
+    }
   }
   function choose(a,dragged=false){
-    if(performance.now()<waitUntil)return;
     cancelDrag();
-    const previous=q.phase,from=find(({bag:'.bk-sack>svg',receive:'.bk-wallet',change:'.bk-back',store:'.bk-paid [data-act="stash:'+a+'"]',hand:'.bk-gift .bk-piles svg'})[previous]||'.bk-order')?.getBoundingClientRect();
-    const slot=previous==='store'?find('[data-act="bin:'+a+'"]')?.getBoundingClientRect():null;
-    const payment=q.incoming.slice(),stored=qty(pending(q),a);
+    const previous=q.phase,from=find(previous==='bag'?'.bk-sack>svg':'.bk-gift .bk-piles svg')?.getBoundingClientRect();
     if(!take(q,a)){
       if(previous==='pick')showHint();
-      else if(previous==='store')message('wrong0');
-      else if(previous==='change')message(sum(q.tray)<delta(q)?(q.tray.length?'more1':'more0'):'less0');
-      else message('retry0');return;
+      else if(previous==='change')message(sum(q.tray)<delta(q)?'more1':'less0');
+      else message('retry0');
+      return;
     }
-    if(q.phase!=='done')save();
-    waitUntil=performance.now()+(previous==='store'?120:285);
-    activeCoin=hint=0;
+    hint=0;
     if(q.phase==='done'){
       if(stats.day!==new Date().toDateString()){stats.day=new Date().toDateString();stats.today=0}
       count++;stats.today++;stats.total++;stats.steps[q.level-1]++;save();skipIndex=0;
@@ -775,70 +916,28 @@ const Bakery=(()=>{
       chime('paper');chime('printer',calm()?0:.42);
     }else{
       voice=prompt();
-      const travel=dragged||calm()?0:.32;
-      if(previous==='receive'||previous==='change'){
-        const transferred=previous==='receive'?payment:q.returned;
-        chime(transferred.every(n=>n===1000)?'paper':'cash',travel);
-      }else if(previous==='store'){
-        chime(a===1000?'paper':'deposit',travel);
-        if(q.phase==='hand')chime('close',travel+.09);
-      }else if(previous==='bag')chime('seal');
+      if(previous==='bag')chime('seal');
+      else if(previous==='change')chime('close');
       else chime('key');
     }
     caption=lines[voice];
-    if(previous==='ask')caption=q.phase==='receive'?'あと '+a+'えん おねがいしたら、'+q.extra+'えん くれたよ！':lines[voice];
-    if(previous==='change')caption=sum(q.returned)+'えんを かえしたよ！'+(q.phase==='store'?' つぎは レジに しまおう':' パンを わたそう');
-    if(previous==='store')caption=q.phase==='hand'?(q.returned.length?'おつり '+sum(q.returned)+'えんを かえして、':'')+sum(q.stored)+'えんを しまったよ！':a+'えん × '+stored+'まい しまったよ！';
-    if(previous==='compare'&&q.level===1&&q.added)caption='あと '+q.extra+'えん もらったよ！';
-    if(previous==='compare'&&q.level===1&&q.returned.length)caption=sum(q.returned)+'えんを おきゃくさんに かえしたよ！';
+    if(q.phase==='wallet'&&q.added)caption='あと '+(-delta(q))+'えん おねがいします。おかねを たしてね';
+    if(previous==='ask'&&q.phase==='receive')caption='あと '+a+'えん おねがいしたら、'+sum(q.incoming)+'えん くれたよ！';
+    if(previous==='change')caption=sum(q.returned)+'えんを かえしたよ！ '+(q.phase==='store'?'のこりを しまおう':'パンを はこぼう');
     if(q.phase==='done')caption=q.ids.length>1?'パンを '+q.ids.length+'こ わたしたよ！':breads[q.ids[0]]+'を わたしたよ！';
-    if(previous==='store'&&q.phase==='hand'&&!calm()){
-      const machine=find('.bk-machine');
-      find('.bk-readout').textContent='¥'+sum(q.stored);
-      find('.bk-drawer').outerHTML=till();
-      find('.bk-tip').textContent=sum(q.stored)+'えん しまったよ！';
-      find('.bk-paid .bk-label').innerHTML='レジに しまう<span>'+yen(0)+'</span>';
-      find('.bk-paid .bk-piles').innerHTML='✓ ぜんぶ しまったよ';
-      machine.classList.add('closing');machine.inert=true;machine.classList.toggle('direct',dragged);
-      const current=q;
-      waitUntil=performance.now()+(dragged?230:660);
-      setTimeout(()=>{
-        if(current!==q||!root.contains(machine))return;
-        render();speak(voice);
-      },dragged?230:660);
-      if(!dragged)fly(disc(a,stored),from,slot,'deposit');
-      return;
-    }
-    if(previous==='store'&&q.phase==='store'){
-      find('.bk-mat').outerHTML=paymentPanel();
-      find('.bk-drawer').outerHTML=till();
-      find('.bk-readout').textContent='¥'+sum(q.stored);
-      find('.bk-actions').innerHTML=actions();find('.bk-tip').textContent=caption;
-    }else render();
-    if(['store','change'].includes(q.phase)&&previous!=='change'&&previous!=='store'){
+    render();
+    if(cashPhase()&&q.phase!=='wallet'){
       find('.bk-drawer').classList.add('opening');chime('drawer',.06);
     }
     speak(voice);
-    if(dragged){find('.bk-scene').classList.add('direct');return}
     if(previous==='bag'){
-      find('.bk-scene').classList.add('packing');
-      fly(bag(q.selected),from,find('.bk-parcel'),'packed');
+      find('.bk-scene').classList.add('packing');fly(bag(q.selected),from,find('.bk-parcel'),'packed');
     }
-    if(previous==='hand')fly(bag(q.selected),from,find('.bk-guest>svg'),'handoff');
-    if(previous==='change'||previous==='receive'){
-      const arr=previous==='change'?q.returned:payment;
-      const target=find(previous==='change'?'.bk-destination .bk-piles':'.bk-paid .bk-piles');
-      if(!calm()&&target&&root.animate){
-        target.classList.add('arriving');
-        const prior=previous==='receive'?q.paid.slice(0,q.paid.length-payment.length):[];
-        if(prior.length){
-          const old=document.createElement('div');old.className='bk-prior';old.innerHTML=piles(prior);
-          target.append(old);setTimeout(()=>old.remove(),420);
-        }
-      }
-      unique(arr).forEach((n,i)=>fly(disc(n,qty(arr,n)),from,target,'',i));
+    if(previous==='hand'){
+      if(dragged)find('.bk-scene').classList.add('direct');
+      waitUntil=performance.now()+(calm()?200:650);
+      if(!dragged)fly(bag(q.selected),from,find('.bk-guest>svg'),'handoff');
     }
-    if(previous==='store')fly(disc(a,stored),from,slot,'deposit');
   }
   function receipt(){
     const now=new Date(),pad=n=>String(n).padStart(2,'0');
@@ -856,37 +955,101 @@ const Bakery=(()=>{
       '<div class="bk-bars" aria-hidden="true"></div><small>ありがとうございました</small></div></div></section>';
   }
   function sheet(close){
-    clearTimeout(packingTimer);cancelDrag();RushStudio.stop();stylePick=stats.style;
+    cancelDrag();releaseHeld();RushStudio.stop();stylePick=stats.style;
     dialog=document.createElement('dialog');dialog.className='bk-modal';
     dialog.innerHTML=close?`<div class="bk-stamp">${clerk(true)}</div><h2>おつかれさま！</h2><p>${stats.today?'きょうは '+PlayWords.people(stats.today)+'に パンを わたしたよ！':'きょうは ここまで。また あそぼうね！'}</p><p>いままで　${PlayWords.people(stats.total)}</p><p>${btn('readCount','♪ きく')}</p><div class="bk-actions">${btn('resume','つづける')}${btn('home','おみせを しめる','bk-primary')}</div>`:
-    `<h2>どんな おしごと？</h2>${bagImage?btn('plainBag','いつもの ふくろに もどす'):''}<div class="bk-roles">${Object.keys(service).map((id,i)=>btn('style:'+id,'<b>'+service[id]+'</b><small>'+['しまうのは おまかせ','ぜんぶ じぶんで','けいさん だけ'][i]+'</small>',stylePick===id?'current':'')).join('')}</div><p>↓ けいさんを えらんで スタート</p><div class="bk-steps">${levels.map((s,i)=>btn('set:'+(i+1),'<b>'+(i+1)+'　'+s+'</b><small>'+examples[i]+'</small>',i+1===q.level?'current':'')).join('')}</div>${btn('resume','いまの もんだいに もどる')}`;
+    `<h2>どんな おしごと？</h2>${bagImage?btn('plainBag','いつもの ふくろに もどす'):''}<div class="bk-roles">${Object.keys(service).map((id,i)=>btn('style:'+id,'<b>'+service[id]+'</b><small>'+['ヒントと いっしょ','ぜんぶ じぶんで','おかねの れんしゅう','ちゅうもんも はらうのも じぶんで'][i]+'</small>',stylePick===id?'current':'')).join('')}</div><p>↓ けいさんを えらんで スタート</p><div class="bk-steps">${levels.map((s,i)=>btn('set:'+(i+1),'<b>'+(i+1)+'　'+s+'</b><small>'+examples[i]+'</small>',i+1===q.level?'current':'')).join('')}</div>${btn('newOrder','べつの おきゃくさん')}${btn('resume','いまの おしごとに もどる')}`;
     root.append(dialog);dialog.onclose=e=>{
       e.target.remove();
-      if(e.target===dialog){dialog=null;if(find('.bk-body'))schedulePacking()}
+      if(e.target===dialog)dialog=null;
     };dialog.showModal();
     if(close&&stats.today)speak('finish0');
   }
-  // A touch that follows a drag may produce pointerup without a native click.
-  // Complete draggable controls on release and ignore that gesture's later click.
-  let consumedTouch=false;
-  function act(e){
-    if(consumedTouch&&e.isTrusted&&e.detail)return;
-    if(drag)return;
-    const b=e.target.closest('[data-act]');
-    if(!b||b.disabled||!root.contains(b))return;
+  // Both dragging and pick-then-place use the same source and destination.
+  function itemFor(b){
+    if(!b||b.disabled)return null;
+    const [type,arg]=b.dataset.act.split(':'),n=Number(arg)||0;
+    let dest,art,tip,value=Number(b.dataset.value);
+    if(type==='bun'&&q.selected.length>=q.ids.length)return null;
+    if(type==='bun'){dest='.bk-selection';art=tongs(n);tip='トレーに おこう'}
+    else if(type==='drop'){dest='[data-rack="'+q.selected[n]+'"]';art=tongs(q.selected[n]);tip='もとの たなに もどそう'}
+    else if(type==='insert'){dest='.bk-sack';art=bread(q.selected[n]);tip='ふくろに いれよう'}
+    else if(type==='parcel'){dest='.bk-destination';art=bag(q.selected);tip='おきゃくさんの かごへ'}
+    else if(['coin','spend','retrieve','deposit','stash','remove'].includes(type)){
+      const adding=type==='coin'||type==='spend';
+      dest=adding?'.bk-one-tray':'.bk-pocket[data-value="'+value+'"]';
+      art=(adding?b.querySelector('.bk-layer:last-of-type .bk-metal'):b.querySelector('.bk-metal'))?.outerHTML||faceMoney(value,n);
+      tip=value+'えんを '+(adding?'おさらに おこう':'おなじ ところに しまおう');
+    }else return null;
+    return {type,b,n,value,dest,art,tip};
+  }
+  function highlight(item){
+    if(['bun','drop','insert','parcel'].includes(item.type)){
+      const stage=find('.bk-scene');
+      stage.classList.add('watching');
+      followBread(stage,item.b.getBoundingClientRect().left+item.b.offsetWidth/2);
+    }
+    item.b.classList.add('taking');item.b.setAttribute('aria-pressed','true');
+    const dest=find(item.dest);
+    if(dest&&(q.style==='easy'||!['deposit','stash'].includes(item.type)))dest.classList.add('waiting');
+    find('.bk-tip').textContent=item.tip;
+  }
+  function followBread(stage,x){
+    const r=stage.getBoundingClientRect();
+    stage.style.setProperty('--look-x',(Math.max(-1,Math.min(1,(x-r.left)*2/r.width-1))*3).toFixed(1)+'px');
+  }
+  function releaseHeld(){
+    held=null;
+    find('.bk-scene')?.classList.remove('watching');
+    root.querySelectorAll('.taking,.waiting,.target,.lifting').forEach(b=>{
+      b.classList.remove('taking','waiting','target','lifting');b.removeAttribute('aria-pressed');
+    });
+    if(find('.bk-tip'))find('.bk-tip').textContent=caption||'';
+  }
+  function place(item,dragged){
+    const {type,n}=item;releaseHeld();
+    if(type==='bun')pickBread(n,item.b,dragged);
+    else if(type==='drop')putBack(n,dragged);
+    else if(type==='insert')insertBread(n,dragged);
+    else if(type==='parcel')choose('hand',dragged);
+    else transfer(item,dragged);
+  }
+  function activate(target){
+    const b=target.closest('[data-act]');
+    if(held&&target.closest(held.dest)){place(held,false);return}
+    if(held&&target.closest('.bk-pocket')&&held.dest.startsWith('.bk-pocket')){
+      find('.bk-tip').textContent='そこは '+target.closest('.bk-pocket').dataset.value+'えん。'+held.value+'えんは どこかな？';speak('wrong0');return;
+    }
+    if(!b||b.disabled||!root.contains(b)){releaseHeld();return}
+    const same=held?.b===b;releaseHeld();if(same)return;
+    const item=itemFor(b);
+    if(item){held=item;highlight(item);sfx('click');return}
     const [action,arg]=b.dataset.act.split(':'),n=Number(arg);
+    if(action==='bun'){message(BakeryTill.same(q.selected,q.ids)?'pack0':'pick2');return}
+    if(action==='roleplay'){
+      if(q.phase==='done'||q.phase==='pick'&&!q.selected.length){
+        stats.style='play';skipIndex=0;next();return;
+      }
+      sheet(false);dialog.querySelector('[data-act="style:play"]').click();return;
+    }
+    if(action==='orderBun'||action==='lessBread'){
+      if(action==='lessBread')q.ids.pop();else if(q.ids.length<3)q.ids.push(n);
+      q.items=q.ids.map(i=>q.menu[i]);q.total=sum(q.items);render();chime('key');return;
+    }
+    if(action==='undo'&&q.phase==='change'){
+      const last=[...root.querySelectorAll('.bk-single')].at(-1);
+      if(last)place(itemFor(last),false);return;
+    }
+    if(['bin','deliver'].includes(action)){message(null,action==='bin'?'さきに おさらの おかねを えらんでね':'ふくろを えらんで はこぼう');return}
     if(action==='wrap'){startWrapping();return}
-    if(action==='insert'){insertBread(n);return}
     if(action==='unbag'||action==='shelf'){
       if(q.phase==='bag'&&take(q,action)){
-        clearTimeout(packingTimer);
-        if(action==='shelf')q.selected.pop();
+
         voice=prompt();caption=lines[voice];render();chime('paper');
       }
       return;
     }
     if(action==='home'){show('home');return}
-    if(find('.bk-machine.closing'))return;
     if(action==='level'||action==='close'){sheet(action==='close');return}
     if(action==='readCount'){RushStudio.say([...dialog.querySelectorAll('p')].slice(0,2).map(p=>p.textContent).join('。'));return}
     if(action==='fresh'){dialog.close('fresh');return}
@@ -896,83 +1059,71 @@ const Bakery=(()=>{
       dialog.querySelectorAll('[data-act^="style:"]').forEach(b=>b.classList.toggle('current',b.dataset.act==='style:'+arg));
       return;
     }
+    if(action==='newOrder'){dialog.close();next(true);return}
     if(action==='set'){dialog.close();stats.level=n;stats.style=stylePick;skipIndex=0;next();return}
     if(action==='regular'&&q.phase==='done'){if(performance.now()>=waitUntil)next(false,true);return}
     if(action==='plainBag'){
       try{localStorage.removeItem('asobi-bag-card')}catch{return}
       bagVersion++;bagImage='';dialog.close();dialog=null;render();return;
     }
-    if(action==='repeat'){if(q.previous&&q.phase==='pick')RushStudio.say(regularOrder());else speak(voice);return}
-    if(action==='pay'&&!q.tray.length){message('goBack0');find('.bk-drawer').classList.add('glow');return}
-    if(action==='hint'){showHint();return}
-    if(action==='bun'){pickBread(n);return}
-    if(action==='unpick'||action==='drop'){putBack(action==='drop'?n:q.selected.length-1);return}
-    if(action==='stash'){activeCoin=n;find('.bk-paid .bk-piles').innerHTML=piles(pending(q),'stash');find('.bk-actions').innerHTML=actions();root.querySelectorAll('.glow').forEach(b=>b.classList.remove('glow'));message('store1',n+'えんの ひきだしを えらぼう');return}
-    if(action==='bin'){
-      if(activeCoin&&n!==activeCoin){message('wrong0');return}
-      choose(n);return;
+    if(action==='repeat'){
+      if(!voice||q.phase==='wallet'&&q.added)RushStudio.say(caption);
+      else if(q.previous&&q.phase==='pick')RushStudio.say(regularOrder());
+      else if(q.phase==='pick')RushStudio.say(summary(q.ids)+' ください！');
+      else speak(voice);
+      return;
     }
-    if(action==='storeHelp'){if(activeCoin)choose(activeCoin);else showHint();return}
-    if(['coin','remove','clear','undo'].includes(action)){coin(action,n);return}
+    if(action==='hint'){showHint();return}
+    if(action==='unpick'){putBack(q.selected.length-1);return}
     if(action==='next'||action==='skip'){if(performance.now()>=waitUntil)next(action==='skip');return}
-    choose(action==='num'?n:action==='parcel'?'hand':action);
+    if(['pack','short','exact','over','num','pay','ordered','offer'].includes(action))choose(action==='num'?n:action);
+  }
+  let blockClickUntil=0;
+  function act(e){
+    if(drag||e.isTrusted&&e.detail&&performance.now()<blockClickUntil)return;
+    if(find('.bk-machine.closing')&&!e.target.closest('[data-act=home]'))return;
+    activate(e.target);
   }
   function cancelDrag(){
     if(!drag)return;
-    drag.ghost.remove();root.querySelectorAll('.target').forEach(b=>b.classList.remove('target'));drag=null;
+    drag.ghost.remove();drag=null;releaseHeld();
   }
   function down(e){
-    consumedTouch=false;
-    const b=e.target.closest('.bk-bin,.bk-piece,.bk-loose,.bk-wallet,.bk-slot,button.bk-stack,.bk-gift,.bk-back');
-    if(!b||b.disabled||e.button!==0||drag||find('.bk-machine.closing'))return;
-    const [op,n]=b.dataset.act?.split(':')||[];
-    let type=op,dest,art;
-    if(op==='bun'){dest='.bk-selection';art=tongs(+n)}
-    else if(op==='drop'){dest='[data-act="bun:'+q.selected[+n]+'"]';art=tongs(q.selected[+n])}
-    else if(op==='insert'){dest='.bk-sack';art=bread(q.selected[+n])}
-    else if(op==='coin'){dest='.bk-back';art=money(+n)}
-    else if(op==='stash'){dest='[data-act="bin:'+n+'"]';art=disc(+n,qty(pending(q),+n))}
-    else if(op==='receive'){dest='.bk-paid';art=b.querySelector('.bk-piles').innerHTML}
-    else if(op==='parcel'){dest='.bk-destination';art=bag(q.selected)}
-    else if(q.phase==='change'&&b.closest('.bk-back')&&q.tray.length){dest='.bk-destination';art=piles(q.tray);type='pay'}
-    else return;
-    const ghost=document.createElement('span');ghost.className='bk-flight'+(['bun','drop'].includes(op)?' tongs':'');ghost.innerHTML=art;ghost.hidden=true;
-    root.append(ghost);b.setPointerCapture(e.pointerId);
-    drag={b,ghost,dest,type,n:+n,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};
+    if(drag||e.button!==0||!e.isPrimary||find('.bk-machine.closing'))return;
+    blockClickUntil=0;
+    if(held&&e.target.closest(held.dest))return;
+    if(held&&held.dest.startsWith('.bk-pocket')&&e.target.closest('.bk-pocket'))return;
+    const item=itemFor(e.target.closest('[data-act]'));if(!item)return;
+    const ghost=document.createElement('span');
+    ghost.className='bk-flight single'+(['bun','drop'].includes(item.type)?' tongs':'');
+    ghost.innerHTML=item.art;ghost.hidden=true;root.append(ghost);
+    item.b.setPointerCapture(e.pointerId);
+    drag={...item,ghost,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};
   }
   function move(e){
     if(drag?.id!==e.pointerId)return;
-    if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<12)return;
-    drag.moved=true;drag.ghost.hidden=false;
-    drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
-    drag.ghost.style.transform='translate(-50%,-50%)';
+    if(!drag.moved){
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9)return;
+      drag.moved=true;releaseHeld();highlight(drag);drag.b.classList.add('lifting');
+      drag.tracking=find('.bk-scene.watching');
+    }
+    const g=drag.ghost;g.hidden=false;
+    if(drag.tracking)followBread(drag.tracking,e.clientX);
+    g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.style.transform='translate(-50%,-67%)';
     const zone=find(drag.dest);if(!zone)return;
-    const r=zone.getBoundingClientRect();
     const inside=r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
-    const actor=drag.dest==='.bk-destination'?find('.bk-guest'):drag.type==='receive'?find('.bk-clerk'):null;
-    drag.valid=inside(r)||(actor&&inside(actor.getBoundingClientRect()));
+    drag.valid=inside(zone.getBoundingClientRect())||drag.type==='parcel'&&inside(find('.bk-guest').getBoundingClientRect());
     zone.classList.toggle('target',drag.valid);
   }
   function up(e){
     if(drag?.id!==e.pointerId)return;
-    move(e);
-    const {b,n,type,moved,valid}=drag;
+    move(e);blockClickUntil=performance.now()+400;
+    const item=drag;
+    if(!item.moved){item.ghost.remove();drag=null;activate(item.b);return}
     cancelDrag();
-    if(e.pointerType==='touch'){
-      consumedTouch=true;
-      if(!moved){b.click();return}
-    }else{
-      if(!moved)return;
-      const block=ev=>{ev.stopImmediatePropagation();ev.preventDefault()};
-      b.addEventListener('click',block,{once:true,capture:true});
-      setTimeout(()=>b.removeEventListener('click',block,true),120);
-    }
-    if(!valid){if(type==='stash')message('wrong0');return}
-    if(type==='bun')pickBread(n,true);
-    else if(type==='drop')putBack(n,true);
-    else if(type==='insert')insertBread(n,true);
-    else if(type==='coin')coin(type,n,true);
-    else choose(type==='stash'?n:type==='parcel'?'hand':type,true);
+    if(item.valid)place(item,true);
+    else if(item.type==='deposit'||item.type==='stash')message('wrong0');
+    else find('.bk-tip').textContent=item.tip;
   }
   function enter(){
     root=document.getElementById('scr-bakery');loadFoley();prepareStamp();
@@ -983,21 +1134,32 @@ const Bakery=(()=>{
       level:[1,2,3,4,5,6].includes(data?.level)?data.level:2,steps:levels.map((_,i)=>valid(data?.steps?.[i]))};
     root.onclick=act;root.onpointerdown=down;root.onpointermove=move;root.onpointerup=up;
     root.onpointercancel=root.onlostpointercapture=e=>{if(drag?.id===e.pointerId)cancelDrag()};
-    consumedTouch=false;count=skipIndex=waitUntil=0;guest=Math.floor(Math.random()*4);
+    root.onkeydown=e=>{
+      if(e.key==='Escape')releaseHeld();
+      if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-zone]')){e.preventDefault();activate(e.target)}
+    };
+    held=null;blockClickUntil=0;count=skipIndex=waitUntil=0;guest=Math.floor(Math.random()*4);
     if(!resumeOrder(data?.order))next();
   }
   function resumeOrder(draft){
     const v=draft?.q;
     if(!v||v.level!==stats.level||v.style!==stats.style||
-       !['pick','bag','total','receive','compare','ask','change','store','hand'].includes(v.phase))return false;
+       !['pick','bag','total','receive','compare','ask','change','store','hand','wallet','order'].includes(v.phase))return false;
     const list=(a,n,max)=>Array.isArray(a)&&a.length<=n&&a.every(x=>Number.isInteger(x)&&x>=0&&x<=max);
     if(!['ids','shelf','selected','packed'].every(k=>list(v[k],5,4))||
       !['menu','items','options','paid','stored','tray','incoming','returned'].every(k=>list(v[k],1000,5000))||
-      !v.ids.length||v.menu.length!==5||!v.ids.every(i=>v.shelf.includes(i))||
+      (!v.ids.length&&v.phase!=='order')||v.menu.length!==5||!v.ids.every(i=>v.shelf.includes(i))||
       v.packed.some(i=>i>=v.selected.length)||v.total!==sum(v.ids.map(i=>v.menu[i]))||
       !Number.isInteger(v.extra)||v.extra<0||v.extra>1000||!Number.isInteger(draft.guest)||draft.guest<0||draft.guest>3)return false;
+    if(['paid','stored','tray','incoming','returned'].some(k=>!v[k].every(n=>tender.includes(n)))||
+      ['wallet','order'].includes(v.phase)&&v.style!=='play'||v.stored.some(n=>qty(v.stored,n)>qty(v.paid,n))||
+      v.phase==='receive'&&!v.incoming.length||v.phase==='store'&&!pending(v).length)return false;
     if(!list(v.previous,3,4))delete v.previous;
-    q=v;guest=draft.guest;hint=activeCoin=0;voice=prompt();caption=lines[voice];render();
+    if(v.phase==='ask'&&!v.options.includes(-delta(v)))v.options=choices(-delta(v),1);
+    for(const k of ['inputSides','traySides'])if(!list(v[k],1000,1010))delete v[k];
+    if(v.selected.length>v.ids.length||v.selected.some(n=>qty(v.selected,n)>3||!v.shelf.includes(n)))return false;
+    v.slots=stockSlots(v);
+    q=v;guest=draft.guest;hint=0;voice=prompt();caption=lines[voice];render();
     dialog=document.createElement('dialog');dialog.className='bk-modal';
     dialog.innerHTML='<h2>つづきから あそぶ？</h2><div class="resume-buns">'+q.ids.map(breadId=>bread(breadId)).join('')+'</div><p>'+summary(q.ids)+'　・　'+title()+'</p><div class="bk-actions">'+btn('resume','つづきから','bk-primary')+btn('fresh','あたらしい おきゃくさん')+'</div>';
     root.append(dialog);
@@ -1005,10 +1167,10 @@ const Bakery=(()=>{
       e.target.remove();
       if(dialog!==e.target||!find('.bk-body'))return;
       dialog=null;
-      if(e.target.returnValue==='fresh')next(true);else{schedulePacking();speak(voice)}
+      if(e.target.returnValue==='fresh')next(true);else speak(voice)
     };
     dialog.showModal();return true;
   }
-  function leave(){bagVersion++;bagImage='';clearTimeout(packingTimer);stopFoley();cancelDrag();dialog?.close();RushStudio.stop();root.replaceChildren()}
+  function leave(){bagVersion++;bagImage='';stopFoley();cancelDrag();releaseHeld();dialog?.close();RushStudio.stop();root.replaceChildren()}
   return {enter,leave};
 })();
