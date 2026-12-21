@@ -72,7 +72,7 @@ window.RushStudio = (() => {
   const scheduled=new Set(),cache=new Map();
   function loadBank(extra=false){
     if(!banks.has(extra)){
-      const url=extra==='guide'?'audio/guide-v1.bin':extra==='bakery'?'audio/bakery-v1.bin':extra==='book'?'audio/book-v1.bin':extra==='trail'?'audio/trail-v1.bin':
+      const url=extra==='counter'?'audio/counter-v1.bin':extra==='guide'?'audio/guide-v1.bin':extra==='bakery'?'audio/bakery-v1.bin':extra==='book'?'audio/book-v1.bin':extra==='trail'?'audio/trail-v1.bin':
         extra==='friends'?'audio/friends-v1.bin':extra?'audio/coach-v1.bin':'audio/zunda-v1.bin';
       banks.set(extra,fetch(url).then(async r=>{
         if(!r.ok)throw Error('voice bank');
@@ -96,7 +96,7 @@ window.RushStudio = (() => {
   async function playLine(c,keys,id,done){
     const pieces=await Promise.all(keys.map(async k=>{
       if(cache.has(k))return cache.get(k);
-      const extra=k.startsWith('?')?'guide':k.startsWith('%')?'bakery':k.startsWith('^')?'book':k.startsWith('~')?'trail':k.startsWith('!')?'friends':k.startsWith('@');
+      const extra=k.startsWith('&')?'counter':k.startsWith('?')?'guide':k.startsWith('%')?'bakery':k.startsWith('^')?'book':k.startsWith('~')?'trail':k.startsWith('!')?'friends':k.startsWith('@');
       const {data,index,base}=await loadBank(extra);
       if(id!==serial)return;
       const key=extra?k.slice(1):k;

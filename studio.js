@@ -338,7 +338,7 @@
     effects.append(toolButtons.mix,toolButtons.blur,toolButtons.smudge);
     toolbar.appendChild(effects);
     function range(label,min,max,value,fn,parent){var box=document.createElement('label');box.textContent=label;var r=document.createElement('input');r.type='range';r.min=min;r.max=max;r.value=value;r.setAttribute('aria-label',label);r.addEventListener('input',function(){fn(Number(r.value));});box.appendChild(r);(parent||side).appendChild(box);return r;}
-    range('ふとさ',2,100,size,function(v){size=v;},toolbar);
+    range('ふとさ',2,100,size,function(v){size=v;},toolbar).parentElement.classList.add('basic','line-size');
     var clearAll=button('全消し',function(){if(!ready||busy)return;confirmDialog('全部のレイヤーの絵を消す？','保存済みのカードは消えません。この紙の絵を全消しします。「ひとつ戻す」で取り消せます。',function(){commitSelection();remember();layers.forEach(function(l){l.canvas.getContext('2d').clearRect(0,0,WIDTH,HEIGHT);});selection=null;floating=null;changed();return Promise.resolve();},'全消しする');});clearAll.dataset.action='clear-all';toolbar.appendChild(clearAll);
     toolbar.appendChild(button('☷ どうぐ',function(){side.classList.toggle('hidden');}));
     side.appendChild(button('× とじる',function(){side.classList.add('hidden');}));
@@ -390,7 +390,7 @@
     let compact=true;
     try{compact=localStorage.getItem('asobi-draw-layout')!=='all';chip(localStorage.getItem('asobi-last-mixed'))}catch{}
     layout(compact);
-    document.getElementById('oe-save').textContent='▣ さくひんに のこす';
+    Fine.tools(toolbar,()=>[tool,color,size,opacity,stamp]);
     function updateButtons(){document.getElementById('oe-undo').disabled=!history.length||busy;redo.disabled=!future.length||busy;}
     document.getElementById('oe-undo').addEventListener('click',function(){if(!history.length||busy)return;commitSelection();future.push(snapshot());restore(history.pop());});
     document.getElementById('oe-clear').textContent='＋ あたらしい絵';document.getElementById('oe-clear').addEventListener('click',function(){if(!ready||busy)return;saveDraft().then(function(){confirmDialog('新しい絵をはじめる？','今の絵を作品として保存してから、新しい紙をひらきます。',function(){return saveWork().then(function(){history=[];future=[];layers=[layer('背景'),layer('色'),layer('線')];active=2;artId=null;cardMeta=null;zoom=1;angle=0;pan={x:0,y:0};layerUI();changed();});});}).catch(function(){note('保存できないため、新しい絵に切り替えません');});});
@@ -482,6 +482,6 @@ x.lineWidth=5;x.strokeStyle='#e7c974';x.strokeRect(13,13,574,824);x.strokeStyle=
     var input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;side.appendChild(input);side.appendChild(button('画像をレイヤーに追加',function(){if(layers.length>=6){note('レイヤーは６枚までです');return;}input.click();}));input.addEventListener('change',function(){var f=input.files[0];if(!f)return;if(f.size>12*1024*1024){note('画像は12MB以下にしてください');input.value='';return;}var url=URL.createObjectURL(f);image(url).then(function(im){commitSelection();remember();var l=layer('とりこみ');var s=Math.min(WIDTH/im.width,HEIGHT/im.height);l.canvas.getContext('2d').drawImage(im,(WIDTH-im.width*s)/2,(HEIGHT-im.height*s)/2,im.width*s,im.height*s);layers.push(l);active=layers.length-1;layerUI();changed();}).catch(function(){note('この画像は読み込めません');}).finally(function(){URL.revokeObjectURL(url);input.value='';});});
     layers=[layer('背景'),layer('色'),layer('線')];active=2;busy=true;draftIO().then(function(p){if(p)return unpack(p);}).then(function(){ready=true;busy=false;layerUI();render();updateButtons();queueCardGlow();note('✓ ２本指で拡大・回転 · カードもつくれるよ');}).catch(function(){ready=true;busy=false;layerUI();render();note('前の下書きを読み込めません。バックアップを確認してください');});
     document.addEventListener('visibilitychange',function(){if(document.hidden)saveDraft().catch(function(){});});window.addEventListener('pagehide',function(){saveDraft().catch(function(){});});
-    return {usePaint:function(hex){if(!/^#[0-9a-f]{6}$/i.test(hex))return;chip(hex);try{localStorage.setItem('asobi-last-mixed',hex)}catch{}toolButtons.pen.click();colorInput.value=color=hex;note('まぜた いろで かいてみよう！');},suspend:function(){ready=false;busy=true;clearTimeout(saveTimer);note('復元しました。アプリを開き直してください');},resize:function(){render();queueCardGlow();},leave:function(){clearTimeout(cardGlowTimer);cardBtn.classList.remove('studio-card-ready');pointer=null;mixSource=null;pointers={};gesture=null;saveDraft().catch(function(){});},saveDraft:saveDraft,validate:validate,pack:pack,openBook:openBook};
+    return {usePaint:function(hex){if(!/^#[0-9a-f]{6}$/i.test(hex))return;chip(hex);try{localStorage.setItem('asobi-last-mixed',hex)}catch{}toolButtons.pen.click();colorInput.value=color=hex;colorInput.dispatchEvent(new Event('input',{bubbles:true}));note('まぜた いろで かいてみよう！');},suspend:function(){ready=false;busy=true;clearTimeout(saveTimer);note('復元しました。アプリを開き直してください');},resize:function(){render();queueCardGlow();},leave:function(){clearTimeout(cardGlowTimer);cardBtn.classList.remove('studio-card-ready');pointer=null;mixSource=null;pointers={};gesture=null;saveDraft().catch(function(){});},saveDraft:saveDraft,validate:validate,pack:pack,openBook:openBook};
   };
 })();

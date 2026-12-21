@@ -65,7 +65,25 @@
    Coach.speak(line);
  }
  body.appendChild(el('p','quest-earned',run.continuous?('ほしが '+stars+'こ に なったよ！'):'スペシャルスター：'+stars));var row=controls();if(run.continuous){if(rests()&&run.clears%5===0){updateBar();intermission();return;}body.appendChild(el('div','rush-next-count','つぎの あそびへ'));row.appendChild(btn('つぎへ ▶',advance,'quest-primary'));row.appendChild(btn('もういちど',replay));row.appendChild(btn('おやすみ',pause));addMsg();updateBar();clocks.quest.setTimeout(advance,mapSuccess?3400:run.clears%5===0?2400:1450);return;}if(run.route.length===1){row.appendChild(btn('もういちど',replay));row.appendChild(btn('ゲームを えらぶ',()=>window.QUEST.menu('library')))}if(run.index+1<run.route.length){row.appendChild(btn('次へ ▶',function(){run.index++;run.step=0;run.task=null;persist();launch();},'quest-primary'));}else{row.appendChild(btn('クリアボーナス ★＋２',function(){try{C.reward(localStorage,run.id+':complete',2);localStorage.removeItem('asobi-quest-run-v1');run=null;active=false;show('quest');lobby();}catch(e){notify(e.message);}},'quest-primary'));}row.appendChild(btn('おやすみ',pause));addMsg();updateBar();}
- function launch(){if(!run||run.index>=run.route.length){lobby();return;}stopTimers();active=true;won=false;paused=false;var task=run.route[run.index];engine=task.kind;RushBook.remember(task);document.body.classList.add('quest-playing');var minutes=parent().session;if(minutes>0){clocks.quest.setTimeout(function(){if(!active)return;sessionStart=Date.now();pause();if(overlay)overlay.box.querySelector('p').textContent='設定した利用時間の目安になりました。再開するか、コース選択へ戻るか選べます。';},Math.max(1000,minutes*60000-(Date.now()-sessionStart)));}if(['brain','rush','adventure'].indexOf(engine)>=0){show(engine);var module=engine==='brain'?BRAIN:engine==='rush'?RUSH:ADVENTURE;module.questStart(task.index||0,PlayLevel.value('rush')===0?parent().brain:2+PlayLevel.value('rush'));updateLegacyBars();return;}show('quest');renderTask();}
+ const seenMoves=new Set();
+ function gesture(task){
+   document.querySelectorAll('.first-gesture').forEach(n=>n.remove());
+   const i=task.index;
+   const drag=task.kind==='map'||task.kind==='rush'&&[38,41,42,43,50,51,52,53,54].includes(i);
+   const seq=task.kind==='rush'&&([8,10,18,58].includes(i)||/じゅんに/.test(document.getElementById('rush-instr').textContent))||task.kind==='adventure'&&i===1;
+   const mode=drag?'slide':seq?'order':'tap',key='asobi-first-gesture-'+mode;
+   if(seenMoves.has(mode))return;
+   try{if(localStorage.getItem(key))return}catch{}
+   const host=document.querySelector('.screen.active .quest-bar');if(!host)return;
+   const n=el('div','first-gesture '+mode);
+   n.innerHTML='<svg viewBox="0 0 96 48" aria-hidden="true">'+(seq?'<text x="6" y="20" fill="#145956" font-size="20">① ② ③</text>':drag?'<path d="M21 15H80l-9-8m9 8-9 8" fill="none" stroke="#18736a" stroke-width="4"/>':'<circle cx="43" cy="13" r="11" fill="#f4ab38"/>')+
+    '<g transform="translate('+(drag||seq?9:34)+' 4)"><path d="M8 27V11a4 4 0 0 1 8 0v9q19 0 16 11l-4 10H11L1 30q-3-9 7-3" fill="#ffdaa5" stroke="#76412e" stroke-width="2"/></g></svg>'+
+    (seq?'じゅんに':drag?'ひく':'おす');
+   host.querySelector('.quest-progress').after(n);
+   seenMoves.add(mode);try{localStorage.setItem(key,'1')}catch{}
+   clocks.quest.setTimeout(()=>n.remove(),3400);
+ }
+ function launch(){if(!run||run.index>=run.route.length){lobby();return;}stopTimers();active=true;won=false;paused=false;var task=run.route[run.index];engine=task.kind;RushBook.remember(task);document.body.classList.add('quest-playing');var minutes=parent().session;if(minutes>0){clocks.quest.setTimeout(function(){if(!active)return;sessionStart=Date.now();pause();if(overlay)overlay.box.querySelector('p').textContent='設定した利用時間の目安になりました。再開するか、コース選択へ戻るか選べます。';},Math.max(1000,minutes*60000-(Date.now()-sessionStart)));}if(['brain','rush','adventure'].indexOf(engine)>=0){show(engine);var module=engine==='brain'?BRAIN:engine==='rush'?RUSH:ADVENTURE;module.questStart(task.index||0,PlayLevel.value('rush')===0?parent().brain:2+PlayLevel.value('rush'));updateLegacyBars();gesture(task);return;}show('quest');renderTask();gesture(task);}
  function start(route,label,continuous){if(route.some(function(t){return t.kind==='stop'||t.kind==='traffic'||t.kind==='adventure'&&t.index===3;})){beginRush();return;}sessionStart=Date.now();stopTimers();run={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),route:route,index:0,step:0,label:label,continuous:!!continuous,round:0,bag:[],started:Date.now(),lastAward:null};persist();launch();}
  function guide(text){if(window.speak)speak(text,'ja-JP',.9);}
  function catalogue(){var a=[];RUSH.questGames().forEach(function(name,i){a.push({kind:'rush',index:i,name:name,key:'rush:'+i});});BRAIN.questGames().forEach(function(game,i){a.push({kind:'brain',index:i,name:game.n,key:'brain:'+i});});['ジュエル・ハンター','まほうのおつかい','スカイ・チェンジ'].forEach(function(name,i){a.push({kind:'adventure',index:i,name:name,key:'adventure:'+i});});a.push({kind:'math',name:'宝箱のカギ',key:'math:0'});try{if(state().owned.length)a.push({kind:'map',name:'ピース・アトラス',key:'map:0'});if(state().exhibits.length)a.push({kind:'find',name:'てんじひん さがし',key:'find:0'});}catch(ignore){}return a;}

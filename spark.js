@@ -72,8 +72,8 @@
    const seq=solo?'':'<div class="spark-slots">'+Array.from({length:route?5:PlayLevel.value('spark')>0?3:2},(_,i)=>button('slot',s.seq[i]?label(s.seq[i]):i+1,'data-index="'+i+'" aria-label="'+(i+1)+'ばん '+(s.seq[i]?names[s.seq[i]]+' を はずす':'から')+'" '+(s.seq[i]?'':'disabled'))).join('')+button('undo','↶','aria-label="ひとつ もどす"')+'</div>';
    const log=level===0?['a','b','ab'].map(k=>{
       const item=s.log.find(r=>r.seq===k);
-      return '<span class="lab-photo">'+brief(k)+' '+(!item?'？':'<i class="'+(item.result==='はしが でた'?'with-bridge':'')+'"></i>'+item.result)+'</span>';
-   }).join(''):route&&s.paths.size?[...s.paths].map(keys=>'<span>✓ '+brief(keys)+'</span>').join(''):s.log.map(row=>'<span>'+brief(row.seq)+'　'+row.result+'</span>').join('');
+      return '<span class="lab-photo">'+brief(k)+(item?Fine.evidence(0,item):'')+' '+(!item?'？':'<i class="'+(item.result==='はしが でた'?'with-bridge':'')+'"></i>'+item.result)+'</span>';
+   }).join(''):route&&s.paths.size?[...s.paths].map(keys=>'<span>✓ '+brief(keys)+'</span>').join(''):s.log.map(row=>'<span>'+brief(row.seq)+Fine.evidence(level,row)+'　'+row.result+'</span>').join('');
    const tabs=titles.map((t,i)=>button('level',(i+1)+'　'+t,'data-index="'+i+'" aria-pressed="'+(i===level)+'"')).join('');
    ui.classList.toggle('quiet',calm());
    const pace=PlayLevel.value('spark');
@@ -199,7 +199,7 @@
    const effect=night?(s.lit?'ついた':'くらいまま'):(s.won?'はしが でた':'でない');
    record(k,effect);
    s.msg=night?(both?'あかりが ついたよ！':'花が ひとつ ひかったね。もうひとつは？'):
-     both?'ふたつで はしが でた！ ひとつなら？':s.won?'ひとつでも はしが でたね！':'はしは まだ みずの なか。ほかの おしかたは？';
+     both?(s.won?'ふたつで はしが でた！ ひとつなら？':'ふたつは そのまま。ひとつずつ ためそう'):s.won?'ひとつでも はしが でたね！':'はしは まだ みずの なか。ほかの おしかたは？';
    if(level===0&&s.discovered){
      const remaining=['a','b'].find(c=>!s.log.some(entry=>entry.seq===c));
      if(remaining)s.msg+=(remaining==='a'?'　あかだけも ためす？':'　あおだけも ためす？');

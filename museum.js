@@ -1,6 +1,6 @@
 (function(){
  'use strict';
- var C=WORLD_CORE,selected='japan',priceTimer;
+ var C=WORLD_CORE,selected='japan',priceTimer,arrival;
  var planets=['水星','金星','地球','火星','木星','土星','天王星','海王星'],fossils=['あたま','せぼねとあばら','しっぽ','うしろあし','まえあし','こし'];
  var themes={japan:{name:'日本のガチャ',icon:'🗾',index:0},planet:{name:'惑星のガチャ',icon:'🪐',index:1},fossil:{name:'化石のガチャ',icon:'🦴',index:2},kanji:{name:'漢字のガチャ',icon:'字'},zodiac:{name:'干支のガチャ',icon:'🐲'}};
  function el(tag,cls,text){var e=document.createElement(tag);e.className=cls||'';if(text!==undefined)e.textContent=text;return e;}
@@ -35,12 +35,12 @@
    }
    setTimeout(()=>sky.remove(),1300);
  }
- function reveal(container,result){var info=itemFor(result.id);if(!info.item)return;var card=el('section','capsule-reveal');card.appendChild(el('span','discovery-kicker',info.item.rare?'✦ レア発見！ ✦':'あたらしい はっけん！'));card.appendChild(sprite(info.item,info.series));card.appendChild(el('h2','',info.item.name));if(info.item.reading)card.appendChild(el('p','',info.item.reading));card.appendChild(el('p','','ミュージアムに保存しました'));card.appendChild(button('展示を見に行く',function(){show('collection');},'museum-primary'));card.appendChild(button('台にもどる',shop));container.replaceChildren(card);container.scrollTop=0;if(!animated())card.classList.add('quiet-crank');burst(card,info.item.rare);}
+ function reveal(container,result){var info=itemFor(result.id);if(!info.item)return;var card=el('section','capsule-reveal');card.appendChild(el('span','discovery-kicker',info.item.rare?'✦ レア発見！ ✦':'あたらしい はっけん！'));card.appendChild(Fine.shelf(sprite(info.item,info.series)));card.appendChild(el('h2','',info.item.name));if(info.item.reading)card.appendChild(el('p','',info.item.reading));card.appendChild(el('p','','ミュージアムに保存しました'));card.appendChild(button('展示を見に行く',function(){selected=info.series;arrival=result.id;show('collection');},'museum-primary'));card.appendChild(button('台にもどる',shop));container.replaceChildren(card);container.scrollTop=0;if(!animated())card.classList.add('quiet-crank');burst(card,info.item.rare);}
  function preview(parent,series,target,trySpin){
    const pane=el('dialog','look-pair'),status=el('strong','','みほん　・　おなじ かたちは どれ？');
    const example=sprite(target,series),row=el('div','look-picks');
    status.setAttribute('role','status');
-   pane.append(status,example,row,el('small','','れんしゅうだよ。星も もちものも かわらないよ。'),button('とじる',()=>pane.close()));
+   if(trySpin)pane.append(el('strong','sample-ribbon','☆ おためし ・ みほん'));pane.append(status,example,row,el('small','','れんしゅうだよ。星も もちものも かわらないよ。'),button('とじる',()=>pane.close()));
    const alt=list(series).find(x=>x.id!==target.id);
    (Math.random()<.5?[alt,target]:[target,alt]).forEach(item=>{
      const pick=button('',()=>{
@@ -158,7 +158,7 @@
      }
    }
  }
- function collection(drawMap,playMap){var b=document.getElementById('collection-body');b.innerHTML='';b.classList.add('museum-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}b.appendChild(el('h1','','はっけん ミュージアム'));b.appendChild(el('p','museum-welcome','見つけたものが、自分だけの展示になる。'));tabs(b,function(){collection(drawMap,playMap);});var items=list(selected),found=items.filter(function(i){return owned(s,i.id);});b.appendChild(el('p','museum-count',found.length+' / '+items.length+' 展示品'));const sample=found[0]||items[selected==='planet'?5:0];
+ function collection(drawMap,playMap){var b=document.getElementById('collection-body');b.innerHTML='';b.classList.add('museum-room');var s;try{s=C.read(localStorage);}catch(e){b.appendChild(el('p','',e.message));return;}b.appendChild(el('h1','','はっけん ミュージアム'));b.appendChild(el('p','museum-welcome','見つけたものが、自分だけの展示になる。'));tabs(b,function(){collection(drawMap,playMap);});var items=list(selected),found=items.filter(function(i){return owned(s,i.id);});b.appendChild(el('p','museum-count',found.length+' / '+items.length+' 展示品'));const focus=arrival;arrival=null;const sample=found.find(i=>i.id===focus)||found[0]||items[selected==='planet'?5:0];
  const shelf=el('div','star-pouch');shelf.append(sprite(sample,selected),el('strong','',(found.length?'じぶんの てんじ':'きょうの みほん')+'　'+sample.name),
  button('くらべる',()=>preview(b,selected,sample)),button('ガチャポンへ',()=>show('shop')));
  const clue=items.find(t=>!owned(s,t.id));
@@ -172,16 +172,17 @@
       if(!found.length&&id===sample.id){preview(b,selected,sample);return}
       choose(id);
     });
+    Fine.map(map,found,id=>{const item=items.find(i=>i.id===id);if(owned(s,id)){choose(id);actions.scrollIntoView({block:'nearest'})}else preview(b,selected,item)});
     if(!found.length){
       const demo=map.querySelector('[data-pref="'+sample.id+'"]');
       if(demo){demo.setAttribute('fill','#ffd271');demo.setAttribute('stroke','#975407');demo.setAttribute('stroke-width','2.7')}
       caption.textContent='きいろは みほん。'+sample.name+' を おして くらべよう';
-    }stage.appendChild(caption);if(found.length){stage.appendChild(select);stage.appendChild(actions);select.onchange=function(){choose(select.value);};choose(found[0].id);}if(found.length)b.appendChild(button('手に入れた県でパズル',function(){playMap();},'museum-primary'));}
+    }stage.appendChild(caption);if(found.length){stage.appendChild(select);stage.appendChild(actions);select.onchange=function(){choose(select.value);};choose(sample.id);}if(found.length)b.appendChild(button('手に入れた県でパズル',function(){playMap();},'museum-primary'));}
   else if(selected==='planet'){stage.appendChild(el('div','museum-sun','☀'));var orbit=el('div','planet-orbit');stage.appendChild(orbit);items.forEach(function(item){var tile=el('div','orbit-planet'+(owned(s,item.id)?' found':' missing'));if(owned(s,item.id))tile.appendChild(sprite(item,selected));else tile.appendChild(el('span','','？'));tile.appendChild(el('small','',owned(s,item.id)?item.name:'未発見'));orbit.appendChild(tile);});stage.appendChild(el('small','model-note','太陽からの順。大きさ・距離は模式的な表示です。'));}
   else if(selected==='kanji'||selected==='zodiac'){stage.appendChild(el('h2','',selected==='kanji'?'漢字の展示':'十二支の展示'));if(selected==='zodiac')stage.appendChild(el('p','museum-count','子から亥まで、十二支を集めよう。'));}
   else{stage.appendChild(el('h2','',found.length===6?'恐竜の展示が完成！':'恐竜の化石展示'));if(found.length===6){var full=el('img','complete-skeleton');full.width=1536;full.height=1024;full.src='museum-skeleton.webp';full.alt='６部位がそろった恐竜の全身骨格展示';stage.appendChild(full);}var skeleton=el('div','fossil-assembly');stage.appendChild(skeleton);items.forEach(function(item){var part=el('div','fossil-part part-'+item.index+(owned(s,item.id)?' found':' missing'));part.appendChild(owned(s,item.id)?sprite(item,'fossil'):el('span','','？'));part.appendChild(el('small','',item.name));skeleton.appendChild(part);});stage.appendChild(el('small','model-note','６つの部位を集める展示模型です。画像は模式的なイラストです。'));}
   if(s.featured){var favorite=itemFor(s.featured);if(favorite.item&&owned(s,s.featured)){var spot=el('div','museum-featured');spot.appendChild(el('strong','','きょうの主役'));spot.appendChild(sprite(favorite.item,favorite.series));spot.appendChild(el('span','',favorite.item.name));b.appendChild(spot);}}
-  var grid=el('div','exhibit-grid');b.appendChild(grid);found.forEach(function(item){var tile=button('',function(){try{C.update(localStorage,function(s){s.featured=item.id;});collection(drawMap,playMap);}catch(e){tile.title=e.message;}},'exhibit-plinth');tile.appendChild(sprite(item,selected));tile.appendChild(el('strong','',item.name));tile.appendChild(el('small','',item.reading||'タップで主役の展示へ'));grid.appendChild(tile);});if(!found.length)b.appendChild(el('p','museum-empty','まだ空の展示室。最初のカプセルを開けよう。'));b.appendChild(button('ガチャポンへ',function(){show('shop');},'museum-primary'));b.scrollTop=0;
+  var grid=el('div','exhibit-grid');b.appendChild(grid);found.forEach(function(item){var tile=button('',function(){try{C.update(localStorage,function(s){s.featured=item.id;});collection(drawMap,playMap);}catch(e){tile.title=e.message;}},'exhibit-plinth');if(item.id===focus){tile.classList.add('arrived');tile.append(el('small','','★ ここだよ'));requestAnimationFrame(()=>{if(tile.isConnected){tile.scrollIntoView({block:'center'});tile.focus({preventScroll:true})}})}tile.appendChild(sprite(item,selected));tile.appendChild(el('strong','',item.name));tile.appendChild(el('small','',item.reading||'タップで主役の展示へ'));grid.appendChild(tile);});if(!found.length)b.appendChild(el('p','museum-empty','まだ空の展示室。最初のカプセルを開けよう。'));b.appendChild(button('ガチャポンへ',function(){show('shop');},'museum-primary'));b.scrollTop=0;
  }
  function challenge(container,id,onChoose){var info=itemFor(id);if(!info.item)return;var target=sprite(info.item,info.series);const detail=info.series!=='japan';
  target.classList.add('silhouette-target');

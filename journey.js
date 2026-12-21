@@ -53,6 +53,7 @@
   if(typeof module!=='undefined'&&module.exports){module.exports={calendar,plan,progress,soundLevel,paintLevel};return;}
   const screen=document.querySelector('#scr-journey');
   const find=s=>screen.querySelector(s),make=(act,label,extra='')=>`<button data-j="${act}" ${extra}>${label}</button>`;
+  let lastMove=null;
   let state,date,grade=0,page=0,at,route,task,finished=false,serial=0,sound,badSave=false;
   const tabKey='asobi-trail-tab-v1';
   function rememberTab(){
@@ -319,7 +320,7 @@
     try{old=JSON.parse(localStorage.getItem(saveKey))||{};}catch(_){}
     const safe=(x,n)=>Array.from({length:n},(_,i)=>x?.[i]===true);
     const trip=safe(old.trip,1000);
-    state={date,trip,later:progress(trip,old.later).later,daily:grades.map((_,i)=>safe(date===old.date?old.daily?.[i]:null,10))};
+    state={date,trip,moves:{...old.moves},later:progress(trip,old.later).later,daily:grades.map((_,i)=>safe(date===old.date?old.daily?.[i]:null,10))};
   }
   function save(){
     badSave=false;
@@ -330,6 +331,7 @@
     if(!badSave)read();
     if(state.trip[at])return map();
     if(!state.later.includes(at))state.later.push(at);
+    if(lastMove)state.moves[at]=lastMove;
     save();
     const {next,frontier}=progress(state.trip,state.later);
     page=Math.floor(next/10);
@@ -551,7 +553,7 @@
     const clear=count();
     const routeHTML=route.map(({kind,d},i)=>{
       const id=i,done=completed()[id],label=titles[kinds.indexOf(kind)];
-      return make('start',`<span class="trail-flag">${done?'★ ':''}${id+1}</span>${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
+      return make('start',`<span class="trail-flag">${done?'★ ':''}${id+1}</span>${i===2||i===5?'<i class="tea-break" aria-label="ここで ひとやすみ">🍵</i>':''}${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
         `data-task="${i}" class="trail-node ${done?'won':id===now?'next':''}" aria-label="${id+1} ${label} ${grades[d]} ${done?'クリア':''}"`);
     }).join('');
     screen.style.setProperty('--sky',skies[grade]);
@@ -576,6 +578,7 @@
     if(grade>=0&&date!==calendar()){map();return;}
     stop();finished=false;at=page*10+i;task=route[i];
     const {kind,seed}=task,r=rng(seed),key='trip-'+kind;
+    lastMove=null;
     let {d,tier}=task;
     const offer=grade===3&&d===2&&!completed()[at]&&!v;
     const land=grade<0?page%20:(i+Number(date.split('-')[2]))%20;
@@ -590,6 +593,14 @@
     screen.innerHTML=nav(false)+`<div class="journey-body"><div class="trail-mission"><b>${grade<0?'大冒険':'デイリー'}　${at+1} / ${length()}</b><b>${titles[kinds.indexOf(kind)]} ・ ${grades[d]}</b></div>
     <section class="trail-question"></section><div class="trail-note" role="status"></div></div>`;
     find('.trail-total').insertAdjacentHTML('beforebegin',PlayLevel.button(key));
+    const memo=grade<0&&state.later.includes(at)&&state.moves[at];
+    if(memo&&(kind==='mix'||kind==='ear')){
+      const rem=document.createElement('span');rem.className='past-move';rem.textContent='⚑ まえは ';
+      if(kind==='mix'&&/^#[0-9a-f]{6}$/i.test(memo)){
+        const chip=document.createElement('i');chip.style.backgroundColor=memo;rem.append(chip)
+      }else if(kind==='ear'&&typeof memo==='string')rem.append(document.createTextNode('♪ '+memo.slice(0,6)));
+      if(rem.childNodes.length>1)find('.trail-mission b').after(rem)
+    }
     react('watch');
     const box=find('.trail-question'),msg=text=>find('.trail-note').textContent=text;
     // Keep attempts with this question, including a mixer resumed from the map.
@@ -726,7 +737,7 @@
       });
       if(split)assist(true);
       buttons.forEach(b=>b.onclick=()=>{
-        const k=+b.dataset.tone;
+        const k=+b.dataset.tone;lastMove=label(k);
         RushStudio.stop();
         if(k!==seq[n]){retried=true;react('think');play(k);return;}
         b.classList.remove('sung');
@@ -748,7 +759,7 @@
       body.className='atelier journey-studio';
       box.remove();find('.trail-note').remove();
       const host=document.createElement('div');host.className='trip-paint';body.append(host);
-      Atelier.journeyMix(host,{...mission,seed,
+      Atelier.journeyMix(host,{...mission,seed,onPaint:color=>{lastMove=color},
         react(mood){
           if(mood==='idea')usedHelp=true;
           if(mood==='think')retried=true;
@@ -816,7 +827,7 @@
     if(grade>=0&&calendar()!==date){map();return;}
     if(!badSave)read();
     const marks=completed(),first=!marks[at];marks[at]=true;
-    if(grade<0)state.later=state.later.filter(id=>id!==at);
+    if(grade<0){delete state.moves[at];state.later=state.later.filter(id=>id!==at)}
     save();
     const full=marks.every(Boolean),chapter=marks.slice(page*10,page*10+10).every(Boolean);
     const next=grade<0?progress(marks,state.later).next:marks.findIndex(v=>!v);
@@ -835,7 +846,7 @@
       else screen.innerHTML=nav(false)+`<div class="journey-body"><section class="journey-win">
         ${hero()}<h1>${detail} ${title}</h1>
         <p>${badSave?'きろくを ほぞんできませんでした':prize?'★ ５こ ゲット！':'👣 '+count()+' / '+length()}</p>
-        <div>${make('map','地図をみる')}${next<0?'':make('resume','つぎへ →','class="travel-go"')}</div></section></div>`;
+        <div>${(at===2||at===5)&&!chapter?make('map','🍵 ひとやすみ'):make('map','地図をみる')}${next<0?'':make('resume','つぎへ →','class="travel-go"')}</div></section></div>`;
       if(grade>=0)TravelArt.react(find('.journey-win .trip-hero'),'joy');
       // Map navigation cancels old audio. Start the cheer after it, even on treasure stages.
       if(!hold)ModeCoach.praise(praise);

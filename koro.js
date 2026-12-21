@@ -298,10 +298,14 @@ window.createKoro=function(){
       say('ゆびを すべらせて せんを ひこう');return;
     }
     if(index<0&&before.length>=160){say('パーツが いっぱい！ ひとつ けしてみよう');return;}
+    if(index>=0){
+      const old=parts[index];
+      if(Math.abs(Math.sin(Math.atan2(old.y2-old.y,old.x2-old.x)-Math.atan2(p.y2-p.y,p.x2-p.x)))>.035)tilted.add(p);
+    }
     if(index<0)parts.push(p);else parts[index]=p;
     commit(before,true);sfx('pop');say('はしの まるを うごかして かたむけよう');
   }
-  const impacts=new WeakMap();
+  const impacts=new WeakMap(),tilted=new WeakSet();let lastJump=null;
   function bounceSpring(b,p){
     const radius=b.r+6;
     if(b.x<Math.min(p.x,p.x2)-radius||b.x>Math.max(p.x,p.x2)+radius||
@@ -319,6 +323,7 @@ window.createKoro=function(){
     b.vx=(b.vx-2*vn*nx)*gain;b.vy=(b.vy-2*vn*ny)*gain;
     if(b===trailBall&&trace.length<1200)trace.push({x:b.x,y:b.y,jump:true});
     b.smile=.52;
+    if(tilted.has(p))lastJump={p,time:performance.now(),angle:Math.atan2(b.vy,b.vx),x:p.x+(p.x2-p.x)*t,y:p.y+(p.y2-p.y)*t};
     if(!PREF.calm)impacts.set(p,{time:performance.now(),t,nx,ny});
     sfxThrottle('boing');
   }
@@ -1125,6 +1130,7 @@ window.createKoro=function(){
     for(const p of parts)if(p.t!=='rail'&&p.t!=='tramp'&&p.t!==N&&p.t!=='star'&&p.t!=='goal')drawPiece(p);
     for(const p of parts)if(p.t==='rail')drawRail(ctx,p.pts,balls.some(b=>b.rail===p));
     for(const p of parts)if(p.t==='tramp'&&parts[drag?.index]!==p)drawSpring(ctx,p);
+    if(lastJump&&parts.includes(lastJump.p))Fine.jump(ctx,lastJump);
     if(ghost?.t==='tramp')drawSpring(ctx,ghost,'hint');
     if(drag?.line)drawSpring(ctx,drag.line,'preview');
     if(drag?.stroke)drawRail(ctx,drag.stroke,false,true);

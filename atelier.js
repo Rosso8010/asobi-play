@@ -294,7 +294,7 @@
         if(pair)compare.innerHTML='<i style="background-color:'+pair[0]+'"></i>'+pair[1]+'<i style="background-color:'+hex(paint(counts))+'"></i>いま';
         if(revealed!==null&&previous){
           const diff=revealed-previous.pct;
-          compare.innerHTML='<i style="background-color:'+previous.color+'"></i>まえ '+previous.pct+'%'+compare.innerHTML+' '+(diff>0?'＋':'')+diff;
+          compare.innerHTML='<i style="background-color:'+previous.color+'"></i>まえ '+previous.pct+'%'+compare.innerHTML+' '+(diff>0?'＋':'')+diff+Fine.diff(counts,previous.counts,names,pigments.map(c=>hex(c)));
         }
       }
       const badge=mixFind('.mix-percent');
@@ -362,7 +362,7 @@
       if(b.hasAttribute('data-pigment')){
         if(solved||sum(counts)>23)return;
         const id=+b.dataset.pigment;
-        remember();counts[id]++;revealed=null;
+        remember();counts[id]++;revealed=null;mission?.onPaint?.(hex(paint(counts)));
         beforeUndo=null;bowl.push(pigments[id],paint(counts),counts[id]===sum(counts));
         StudioSound.sound('drop',id);updatePaint();return;
       }
@@ -400,7 +400,7 @@
             return;
           }
           beforeUndo=null;const pct=revealed=score(counts,target().c);
-          if(lastAttempt?.version!==revision){previous=lastAttempt;lastAttempt={color,pct,version:revision}}
+          if(lastAttempt?.version!==revision){previous=lastAttempt;lastAttempt={color,pct,version:revision,counts:counts.slice()}}
 
           const result=read(MIX,{}),name=target().name;
           result[name]=Math.max(result[name]||0,pct);store(MIX,result);
@@ -461,6 +461,7 @@
     if(voiceBus){try{voiceBus.disconnect();}catch(_){}voiceBus=null;}
     earRoot.classList.remove('singing');owlActor?.rest();
     const cue=earFind('[data-act=strategy]');if(cue)cue.disabled=false;
+    document.querySelectorAll('.octave-keys .lit').forEach(el=>el.classList.remove('lit'));
     earRoot.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));
   }
   function instrument(ctx,out,n,voice,t){
@@ -495,7 +496,7 @@
       seq.forEach((n,i)=>{
         instrument(ctx,bus,n+shift,voice,t+i*beat);
         if(reveal){
-          const el=earFind('[data-key="'+n+'"]');
+          const el=document.querySelector('.fine-dialog[open] [data-octave="'+n+'"]')||earFind('[data-key="'+n+'"]');
           if(el){later(()=>el.classList.add('lit'),40+i*beat*1000);later(()=>el.classList.remove('lit'),(i+1)*beat*1000-55);}
         }
       });
@@ -611,7 +612,7 @@
     const s=step();
     earFind('.beats').innerHTML=q.answers.map((n,i)=>`<span class="${answer[i]!=null?'on':''}">${answer[i]!=null?pitchLabel(n):'？'}</span>`).join('');
     earFind('[data-act=listen]').textContent=heard?'▶ もういちど':'▶ おとを きく';
-    earFind('.ear-tools').innerHTML=done?action('next',round===4?'けっかを みる':'つぎへ →','primary'):
+    earFind('.ear-tools').innerHTML=done?action('octaves','♪ ドを くらべる')+action('next',round===4?'けっかを みる':'つぎへ →','primary'):
       action('strategy','★ きくコツ')+(s.kind!=='copy'||PlayLevel.value('ear')>0?action('hint',s.kind==='compare'?'おとの なまえ':'ひかる ヒント'):'')+action('pass','こたえを きく');
     if(!done)text(heard?'おなじ おとを おそう':'「おとを きく」を おしてね');
     if(done)text((wrong||help?'おぼえたね！ ':'せいかい！ ')+q.answers.map(pitchLabel).join(' → '));
@@ -708,6 +709,19 @@
     if(a==='home'){show('home');return;}
     if(a==='levels'){menu();return;}
     if(a==='back'){if(round>=5||!q)start(stepIndex);else{mode='quiz';renderEar();}return;}
+    if(a==='octaves'&&done){
+      const {d,row,msg}=Fine.panel('どちらも ド ／ C');
+
+      for(let i=0;i<8;i++){
+        const b=Playroom.btn(row,i===0?'ド':i===7?'ド':'',()=>sing([i?12:0],{voice:'keys',reveal:true}));
+        b.disabled=i!==0&&i!==7;
+        b.className='fine-key'+([0,1,3,4,5].includes(i)?' black-next':'');
+        if(!b.disabled){b.dataset.octave=i?12:0}
+      }
+      msg.textContent='ひくい ド　→　たかい ド';
+      row.classList.add('octave-keys');d.addEventListener('close',stop);
+      sing([0,12],{voice:'keys',reveal:true});return;
+    }
     if(a==='next'){if(!done)return;if(++round===5)finishSet();else next();return;}
     if(a==='again')return start(stepIndex);
     if(a==='one'){
