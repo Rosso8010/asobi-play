@@ -36,12 +36,12 @@ window.RushStudio = (() => {
       if(PREF.calm)gain.gain.value*=.72;
       source.buffer=buffer;
       source.playbackRate.value=Math.pow(2,Math.min(step,7)/12);
-      source.connect(gain);gain.connect(c.destination);
+      source.connect(gain);gain.connect(Feel.output(c));
       source.onended=()=>{active.delete(source);source.disconnect();gain.disconnect();};
       active.add(source);source.start();
     }catch(_){}
   }
-  document.addEventListener('pointerdown',warm,{once:true,passive:true});
+  // Load rush-only cues when opening the activity, never on unrelated touches.
   const synth=window.speechSynthesis;
   let talking=null,voices=[],preferred='voicevox:zundamon',speed=1;
   try{
@@ -71,16 +71,19 @@ window.RushStudio = (() => {
   const banks=new Map();
   const scheduled=new Set(),cache=new Map();
   function loadBank(extra=false){
-    if(!banks.has(extra)){
+    if(banks.has(extra)){const promise=banks.get(extra);banks.delete(extra);banks.set(extra,promise)}
+    else{
+      if(banks.size>=2)banks.delete(banks.keys().next().value);
       const url=extra==='counter'?'audio/counter-v1.bin':extra==='guide'?'audio/guide-v1.bin':extra==='bakery'?'audio/bakery-v1.bin':extra==='book'?'audio/book-v1.bin':extra==='trail'?'audio/trail-v1.bin':
         extra==='friends'?'audio/friends-v1.bin':extra?'audio/coach-v1.bin':'audio/zunda-v1.bin';
-      banks.set(extra,fetch(url).then(async r=>{
+      const promise=fetch(url).then(async r=>{
         if(!r.ok)throw Error('voice bank');
         const data=await r.arrayBuffer();
         const size=new DataView(data).getUint32(0,true);
         const index=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size)));
         return {data,index,base:4+size};
-      }).catch(e=>{banks.delete(extra);throw e;}));
+      }).catch(e=>{if(banks.get(extra)===promise)banks.delete(extra);throw e;});
+      banks.set(extra,promise);
     }
     return banks.get(extra);
   }
@@ -112,7 +115,7 @@ window.RushStudio = (() => {
     for(const [i,piece] of pieces.entries()){
       const src=c.createBufferSource();
       src.buffer=piece;src.playbackRate.value=speed;
-      src.connect(c.destination);scheduled.add(src);
+      src.connect(Feel.output(c));scheduled.add(src);
       src.onended=()=>{
         scheduled.delete(src);src.disconnect();
         if(i===pieces.length-1&&id===serial)done?.();
@@ -128,7 +131,7 @@ window.RushStudio = (() => {
     try{synth?.cancel();}catch(_){}
   }
   function say(text,lang='ja-JP',rate=.9,{keys,done}={}){
-    if(!PREF.speech||!text){done?.();return;}
+    if(!PREF.volume||!PREF.speech||!text){done?.();return;}
     stop();
     if(preferred===zd&&/^ja/i.test(lang)){
       const id=serial;
@@ -145,7 +148,7 @@ window.RushStudio = (() => {
     if(!synth){done?.();return;}
     if(/^ja/i.test(lang))text=String(text).replace(/[-−](?=\d)/g,'マイナス ');
     try{
-      const u=new SpeechSynthesisUtterance(String(text));
+      const u=new SpeechSynthesisUtterance(String(text));u.volume=PREF.volume;
       const ja=/^ja/i.test(lang);
       const options=voices.filter(v=>v.localService&&v.lang.replace('_','-').toLowerCase()===lang.toLowerCase());
       const voice=ja?options.find(v=>v.voiceURI===preferred)||options[0]:options[0];
@@ -204,13 +207,7 @@ window.RushStudio = (() => {
     listen.onclick=()=>{reset();readTask()};warm();
   }
   document.addEventListener('DOMContentLoaded',()=>{
-    document.addEventListener('pointerdown',()=>{
-      if(preferred===zd&&PREF.speech){
-        try{ac();}catch(_){}
-        loadBank().catch(()=>{});
-        loadBank(true).catch(()=>{});
-      }
-    },{once:true,passive:true});
+    // The first spoken line loads just its bank. Keep audio unlock synchronous in ac().
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
     refresh();synth?.addEventListener?.('voiceschanged',refresh);
     $('settings-open').addEventListener('click',refresh);

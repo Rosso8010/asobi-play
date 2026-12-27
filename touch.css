@@ -1,0 +1,71 @@
+/* Shared control surface. No layout shifts during touch or capture. */
+:root{--press:#095d63;--paper:#fffef8;--lift:0 3px 0 #18375130,0 6px 12px #25465510}
+body [data-contact]:not(:disabled){
+  outline:3px solid var(--press)!important;outline-offset:2px!important;
+  box-shadow:0 0 0 7px #fffdfaeb,inset 0 3px 5px #173d6136!important;
+}
+body:not(.motion-off) :is(.topbar,.settings-box,dialog) button[data-contact]{translate:0 2px}
+body :is(.topbar,.settings-box) button,body .homebtn,body #scr-koro button[aria-pressed],#scr-coloring .actbtn,#scr-draw3d .actbtn{min-width:44px!important;min-height:44px!important}
+body :is(button,[role=button],input,select):focus-visible{outline:3px solid #184c8e!important;outline-offset:1px;box-shadow:0 0 0 6px white!important}
+#pn-keys button.pn-key.black{min-width:44px}
+#pn-keys .pn-key[data-contact],.pitch-board button[data-contact]{outline-offset:-4px!important;outline-color:#f9b435!important}
+#pn-keys .pn-key[data-contact] .pn-key-label{color:#093957;background:#ffe9a5;border-radius:12px;padding:4px}
+#set-level{width:clamp(118px,24vw,205px);height:46px;accent-color:#06786e;touch-action:pan-y}
+#set-level::-webkit-slider-thumb{height:28px;width:28px}
+#scr-home.screen.active{background:linear-gradient(168deg,#c4ecfa 0%,#e9f8fb 33%,#fff8e9 75%,#f8ebd3)!important}
+#scr-home .home-brand{position:relative;isolation:isolate}
+#scr-home .home-title{color:#163e58!important;text-shadow:0 2px white;letter-spacing:.05em}
+#scr-home .home-title img{box-shadow:0 2px 0 #13797744,0 0 0 3px #fff;border-radius:31%}
+#scr-home .home-card{border-radius:23px!important;box-shadow:0 4px 0 #39587231,0 7px 11px #263d570e,inset 0 2px 3px #fff8!important}
+#scr-home .home-card .card-name{color:#183853!important;text-shadow:0 1px 0 #fff;letter-spacing:.025em}
+#scr-home #settings-open{opacity:1;background:#fffdf6;color:#115579;box-shadow:var(--lift)}
+#scr-home .home-grid .home-card[data-contact]{outline:4px solid var(--press)!important;outline-offset:0!important;box-shadow:0 2px 0 #217475,0 0 0 6px white,inset 0 4px 6px #2a576623!important}
+body:not(.motion-off) #scr-home .home-card[data-contact] .big{translate:0 -4px;rotate:-4deg}
+@media(min-width:740px){
+ #scr-home .home-brand:after{content:'';position:absolute;top:0;bottom:0;left:31%;right:31%;background:center/contain no-repeat url("sky.svg");pointer-events:none;z-index:-1}
+}
+body.light-effects :is(.home-card,.home-brand,.topbar,.ovl,.art-play) {backdrop-filter:none!important}
+body.light-effects :is(.home-card .big,.home-card .big *,.home-brand:after,.topbar:after,.pace-button){animation:none!important}
+body.motion-off,body.motion-off *,body.motion-off *:before,body.motion-off *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.motion-off button:active:not(.pn-key,.bk-stock-bun){translate:none!important;scale:none!important}
+
+#kz-stencil{display:flex;align-items:center;gap:10px;position:absolute;z-index:4;left:11px;top:10px;background:#fffef8;color:#125952;border:2px solid #28867e;border-radius:16px;padding:5px 12px;font-weight:850;font-size:17px;min-height:51px;box-shadow:var(--lift)}
+#kz-stencil[hidden]{display:none}
+#kz-stencil svg{width:35px;height:35px}
+#kz-status{font-size:16px;width:max-content;background:#214e65}
+#kz-status.good{background:#107760}
+#kz-status.near{background:#99450c}
+dialog .stencil-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(610px,82vw)}
+dialog .stencil-grid button{display:grid;justify-items:center;align-content:center;gap:5px;border-radius:17px;background:linear-gradient(155deg,#fffdf9,#eafaf5);color:#164455;border:2px solid #83c5b4;box-shadow:var(--lift);min-height:48px}
+.stencil-grid svg{height:min(82px,12vh);width:90px}
+.stencil-grid button:last-child{grid-column:1/-1}
+@media(max-width:625px){#kz-stencil{font-size:0;gap:0;padding:5px}.stencil-grid svg{width:65px}}
+
+#scr-piano #pn-songbar .pn-sample[hidden]{display:none!important}
+#scr-piano #pn-songbar:not(.folded){justify-content:center;background:#2e234fdb;border:1px solid #fffa;border-radius:21px;padding:7px 12px;gap:14px;width:fit-content;max-width:98%}
+#scr-piano #pn-songbar .all-songs{border:2px solid #fff0bb;border-radius:13px;padding:0 18px;min-height:46px;font-size:17px;box-shadow:0 3px #c98038}
+#scr-piano .pn-console{background:linear-gradient(135deg,#7554be,#594495);box-shadow:0 6px 0 #372766,inset 0 3px 5px #ffffff54}
+body.motion-off #scr-piano .pn-key.next{outline:4px solid #f3a216;outline-offset:-6px}
+#scr-bakery .bk-flight.single[data-ready]::after{content:'✓ ここに おく';position:absolute;left:50%;top:-24px;transform:translateX(-50%);background:#065c54;border:2px solid white;color:white;font-weight:850;white-space:nowrap;padding:4px 12px;border-radius:20px;box-shadow:var(--lift)}
+
+#scr-home #settings-open{color:#235371!important;opacity:1!important}
+#scr-piano .pn-road:after{pointer-events:none}
+#scr-piano:not(:has(.song-fold:not([hidden]))) .pn-road:after{display:none}
+
+.play-dialog .play-row.stencil-grid{align-items:stretch;gap:12px}
+.play-dialog .play-row.stencil-grid button{font-size:clamp(18px,2.2vw,22px);padding:10px 5px;min-width:0;margin:0}
+.play-dialog .stencil-grid small{font-size:clamp(13px,1.6vw,16px);white-space:nowrap;color:#146351}
+
+#scr-rush .topbar .ttl,#scr-rush .topbar #rush-combo{color:white!important;text-shadow:0 2px 2px #422549}
+#rush-dom .rush-color{display:inline-grid;justify-items:center;gap:8px;align-items:center;font-size:19px;color:#214353;line-height:1.2}
+#rush-dom .rush-color .rush-shape{margin:0}
+
+.play-dialog .play-row.stencil-grid{margin-bottom:14px}
+.play-dialog .play-row.stencil-grid button:last-child{font-size:18px}
+
+.arrival{pointer-events:none;position:fixed;z-index:120;width:52px;height:52px;border:5px solid white;border-radius:50%;box-shadow:0 0 0 3px #ffc042}
+@media(prefers-reduced-motion:reduce){.arrival{display:none}}
+
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#fffdf6;padding:5px;z-index:4;border-bottom:2px solid #e1eee9}
+.settings-head #settings-title{margin:0;font-size:22px}
+#settings-back{font-size:17px;min-height:46px;background:#11675f;color:white}

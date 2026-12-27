@@ -72,7 +72,8 @@ body:has(#scr-kanji.active) #shared-star-toast{bottom:auto;top:110px}
 @media(orientation:portrait){#scr-uta .uta-body{grid-template-columns:1fr 1.12fr}#scr-uta .uta-sec{padding:12px}#uta-controls{gap:5px}}
 #scr-uta #songs .songbtn{min-height:46px}
 .stir-ring,.paint-compare{position:absolute;pointer-events:none;z-index:4}
-.stir-ring{left:6%;top:41%;width:66px;height:66px;border-radius:50%;background:conic-gradient(#0b766c var(--stir-angle),#ddd9cb 0);-webkit-mask:radial-gradient(circle,transparent 47%,#000 50%);mask:radial-gradient(circle,transparent 47%,#000 50%)}
+.stir-ring{left:6%;top:41%;width:66px;height:66px}
+.stir-ring svg{display:block;width:100%;height:100%}
 .paint-compare{right:20%;top:10%;font-size:14px;color:#334b50;background:#fffdf5e8;padding:8px;border-radius:17px}
 .paint-compare i{display:block;width:42px;height:42px;border-radius:50%;box-shadow:0 2px 6px #49342144,inset 0 -4px 6px #362c2429;background-image:radial-gradient(ellipse at 30% 20%,white 2%,transparent 17%);margin:4px auto}
 @media(max-height:650px){.paint-compare{top:5%;right:18%}.paint-compare i{width:28px;height:28px}}

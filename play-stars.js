@@ -5,10 +5,10 @@
  function notify(text,amount=0){var t=document.getElementById('shared-star-toast');if(!t){t=document.createElement('div');t.id='shared-star-toast';t.setAttribute('role','status');document.body.appendChild(t);}const now=performance.now();
  if(amount){
    batch=(t.classList.contains('show')&&now-lastToast<1000?batch:0)+amount;
-   text='★ ＋'+batch+'　スペシャルスターをゲット！';
+   text='★ ＋'+batch+'　ほしが ふえたよ';
  }else batch=0;
  lastToast=now;t.textContent=text;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},1800);}
- function refresh(){var s;try{s=C.read(localStorage);}catch(e){return;}document.querySelectorAll('.shared-star-balance,.quest-wallet').forEach(function(b){b.textContent='★ '+s.stars;b.setAttribute('aria-label','スペシャルスター '+s.stars+'個');});}
+ function refresh(){var s;try{s=C.read(localStorage);}catch(e){return;}document.querySelectorAll('.shared-star-balance,.quest-wallet').forEach(function(b){if(b.textContent==='★ '+s.stars&&b.hasAttribute('aria-label'))return;b.textContent='★ '+s.stars;b.setAttribute('aria-label','スペシャルスター '+s.stars+'個');});}
  function earn(mode,id,amount){if(!C)return false;var token='play:'+mode+':'+id;try{var before=C.read(localStorage);if(before.awards.indexOf(token)>=0)return false;C.reward(localStorage,token,amount||1,mode);refresh();if(mode!=='journey')notify('',amount||1);return true;}catch(e){notify('星を保存できません：'+e.message);return false;}}
  const settled=new WeakSet();
  function event(mode,amount,attempt){if(root.QUEST&&QUEST.active()||attempt&&settled.has(attempt))return false;const ok=earn(mode,session+':'+(++seq),amount||1);if(ok&&attempt)settled.add(attempt);return ok;}

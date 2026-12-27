@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v153-discovery' + self.registration.scope;
+var CACHE = 'asobi-v156-play' + self.registration.scope;
 var ASSETS = [
   './play-lab.js','./play-lab.css',
   './garden-toys.webp','./garden.js','./garden.css','./trail-lands.webp','./kana-son.mp4',
@@ -17,7 +17,7 @@ var ASSETS = [
   './audio/paint-drop.mp3', './audio/paint-rub.mp3', './audio/paint-wash.mp3', './audio/paint-score.mp3',
   './spark-demo1.mp4',
   './spark-forest.webp','./spark-timber.webp','./spark-glade.webp','./spark-sky.webp',
-  './discovery.css','./discovery.js','./spark.js', './spark.css', './travel-world.js', './journey.js', './journey.css', './play-icons.js', './wet-paint.js', './atelier.js', './atelier.css', './world-core.js',
+  './sky.svg','./touch.js','./islands.js','./islands.css','./island.webp','./touch.css','./discovery.css','./discovery.js','./spark.js', './spark.css', './travel-world.js', './journey.js', './journey.css', './play-icons.js', './wet-paint.js', './atelier.js', './atelier.css', './world-core.js',
   './play-stars.js',
   './clock-game.js',
   './clock-game.css',
@@ -246,7 +246,7 @@ self.addEventListener('message',function(e){
   e.waitUntil(caches.open(CACHE).then(c=>c.keys()).then(keys=>{
     const urls=new Set(keys.map(k=>k.url));
     const ready=ASSETS.every(u=>urls.has(new URL(encodeURI(u),self.registration.scope).href));
-    e.ports[0].postMessage({ready,version:'2026.12.27-v153'});
+    e.ports[0].postMessage({ready,version:'2026.12.27-v156'});
   }).catch(()=>e.ports[0].postMessage({ready:false})));
 
 });

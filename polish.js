@@ -245,7 +245,7 @@ const Fine=(()=>{
     const row=el('div','duo');box.append(row);
     button(row,'Ａ・Ｂ ききくらべ',()=>{
       const {row:controls,msg,d}=panel('ふたつの こえを くらべよう');
-      const player=new Audio();let selected=0,offset=0;
+      const player=Feel.media(new Audio());let selected=0,offset=0;
       const start=button(controls,'はじめから',()=>{offset=0;listen(selected)});
       const middle=button(controls,'５びょうから',()=>{offset=5;listen(selected)});
       middle.disabled=recent.some(t=>t.dur<=5.1);

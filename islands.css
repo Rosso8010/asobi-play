@@ -1,0 +1,97 @@
+#scr-home[data-world]{gap:8px!important;padding:6px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom))!important}
+#scr-home[data-world]:not([data-world=list]) .home-grid,.atlas[hidden],.shore{display:none!important}
+.atlas,.ferry{width:min(100%,1450px);display:flex;align-items:stretch;gap:10px;color:#183853}
+.atlas{flex:1;min-height:0;flex-direction:column}
+.sea{background:url(island.webp) center/100% 100%;position:relative;flex:1;border:4px solid white;border-radius:34px;box-shadow:0 3px 0 #76a8aa;isolation:isolate}
+#scr-home :is(.atlas,.ferry,.port) button{font-family:inherit;font-weight:900;color:inherit;line-height:1.25;cursor:pointer}
+.sea button.isle,.sea .pilot{position:absolute;left:var(--x);top:var(--y);translate:-50% -89%;width:26%;height:36%;display:flex;align-items:flex-end;justify-content:center;background:none!important;box-shadow:none!important;border:0;padding:0}
+.isle span{display:flex;align-items:center;gap:.5em;background:linear-gradient(white,#fff6d8);border:3px solid white;outline:2px solid #85573455;box-shadow:0 4px 0 #905636,0 8px 9px #35363455;border-radius:23px;font-size:clamp(15px,2.1vw,28px);padding:.26em .4em .26em .75em;color:#243853}
+.isle b{background:var(--ink);color:white;width:1.28em;border-radius:50%;line-height:1.25}
+.isle:is(:active,.call,[data-contact]) span{outline:5px solid #ffcc36;translate:0 3px}
+.sea .pilot{top:60%;left:50%;width:11%;height:auto;translate:-50% -45%;filter:drop-shadow(0 5px 1px #314e6140)}
+.pilot svg{width:100%}.pilot:active g{transform:scaleY(.25);transform-origin:center}
+.sea output:not(:empty){position:absolute;top:73%;left:50%;translate:-50%;background:#fffdf2;padding:8px 14px;border-radius:24px;color:#794921;pointer-events:none}
+.ferry,.routes{justify-content:center;flex:none;display:flex;gap:6px}
+.ferry button,.routes button,.port-close{display:flex;gap:8px;align-items:center;justify-content:center;font-size:clamp(15px,1.85vw,22px);background:white;border:2px solid white;border-radius:18px;padding:4px 18px;box-shadow:0 3px 0 #b9cad2;min-height:48px}
+#scr-home .ferry button[aria-pressed=true],#scr-home .routes button[aria-pressed=true]{background:var(--ink,#12697a);color:white;box-shadow:0 3px #154655}
+.lastplay{margin-left:2vw;text-align:left;background:#fff1ab!important}
+.lastplay small{display:block;font-size:.65em}.emblem{display:grid;place-items:center;font-size:58px}.emblem>*{width:100%;height:100%;object-fit:contain}.lastplay .emblem{width:44px;height:40px;font-size:22px}
+.port{padding:0;max-width:94%;width:800px;border:5px solid white;border-radius:36px;background:#fffbf1;color:#173653;box-shadow:0 7px 0 #c79564}
+.port::backdrop{background:#16375999}
+.port header,.feature>button{background:url(island.webp) var(--pos)/300% auto}
+.port header{display:flex;align-items:center;justify-content:space-between;padding:24px;background-position:center 48%;background-size:cover}
+.port header b,.feature strong{font-size:26px;border-radius:26px;color:white;background:var(--ink);padding:7px 22px;border:3px solid white}
+.picks{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:18px;min-height:0}
+.picks button,.feature>button{display:flex;flex-direction:column;justify-content:center;align-items:center;background-color:white;border-radius:28px;box-shadow:0 5px 0 #afc6c6;border:3px solid white;overflow:hidden}
+.picks button{flex:1 1 29%;min-width:0;max-width:49%;padding:8px;background:linear-gradient(#e0f7ff,#fffdf8 72%)}
+.picks button:nth-child(2n){background:linear-gradient(#ffe5cf,#fffdf8 72%)}.picks button:nth-child(3n){background:linear-gradient(#e3f6d3,#fffdf8 72%)}
+.picks button b{font-size:clamp(17px,2.1vw,26px)}.picks small{font-size:15px;color:#566677}
+.picks .emblem{width:min(15vw,15vh);height:min(15vw,15vh)}
+.feature{display:flex;gap:14px;flex:1;min-height:0}
+.feature>button{flex:1;position:relative;background-size:auto 230%;justify-content:flex-end;padding:20px;isolation:isolate}
+.feature>button:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 32%,#fffbf1 80%)}
+.feature strong{position:absolute;top:14px;left:12px;font-size:19px}
+.feature .picks{flex:1;align-content:center;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;padding:0}
+.feature .picks button{max-width:none}.feature .picks button:only-child{grid-column:span 2}
+.feature>button .emblem{width:min(34vw,34vh);height:min(34vw,34vh);font-size:118px}
+.feature>button b{font-size:clamp(23px,4vw,48px)}
+.feature>button span:last-child{background:var(--ink);border-radius:30px;padding:10px 25px;color:white;font-size:24px;margin-top:12px}
+.routes button{font-size:clamp(14px,1.8vw,22px);flex:auto;padding-inline:4px}
+@media(orientation:portrait){
+ .sea{flex:none;aspect-ratio:1.4}
+ .shore{display:flex!important;flex-direction:column;justify-content:center;flex:1;text-align:center;font-size:22px}
+ .shore .picks{padding:12px 0;gap:6px}.shore .picks button{flex:1;font-size:14px}.shore small{display:none}
+ .feature{flex-direction:column}.feature .picks{grid-template-columns:repeat(4,1fr);flex:.55}.feature .picks button:only-child{grid-column:span 4}.feature>button{background-size:225% auto}
+ .ferry button{padding-inline:10px}
+}
+@media(max-width:690px),(max-height:540px){.ferry button,.routes button{font-size:13px;gap:2px;padding-inline:5px}.ferry svg{width:18px}.lastplay .emblem,.picks small{display:none}.isle span{font-size:12px;gap:2px}.picks{gap:6px;padding:6px}.picks button b{font-size:14px}.sea{min-height:228px}.atlas{overflow:auto}.feature{min-height:300px}.feature>button .emblem{height:19vh}}
+
+.port{margin:auto}
+#scr-kazu:not(.puzzle) :is(#kz-free,#kz-rebuild),#kz-rebuild[hidden],#scr-kazu.puzzle :is(.kz-viewport,.kz-total,#kz-pack,#kz-clear,#kz-expr,#kz-number),#scr-kazu.puzzle:not(.selected) :is(#kz-rot,#kz-transform){display:none!important}
+#scr-kazu.puzzle .topbar{background:#fffcf1!important;gap:6px;justify-content:space-between}
+#scr-kazu.puzzle #kz-stencil{position:static}
+#kz-rebuild{position:absolute;right:3%;bottom:32%;font-size:clamp(13px,1.7vw,21px);color:white;background:#056a65;border:3px solid white;border-radius:22px;padding:11px;box-shadow:0 4px 0 #094e53}
+#scr-kazu.puzzle #kz-status{font-size:clamp(16px,2.3vw,28px);border:3px solid white;border-radius:35px;max-width:92%;padding:6px 18px}
+@media(max-width:1000px){#scr-kazu.puzzle .ttl{display:none}}
+
+#scr-kazu.puzzle :is(#kz-choose-number,#join-five),#scr-kazu.puzzle.selected:has(#kz-rebuild:not([hidden])) :is(#kz-rot,#kz-transform),#kr-album[hidden],#kr-ovl img{display:none!important}
+#scr-koro .kr-strip{background:#125368;color:white;padding:7px 14px}
+#scr-koro :is(#kr-label,#kr-brief){color:white;font-weight:800}
+#scr-koro #kr-start{background:#ffdd65;color:#443016;box-shadow:0 4px #db8637;font-size:20px;border:2px solid white;min-width:16%}
+#kr-ovl .winningTrack{width:100%;max-height:48vh;object-fit:contain;border-radius:22px}
+.railAlbum{margin:auto;width:min(90vw,830px);background:#fff9e7;border:5px solid white;border-radius:32px;text-align:center;color:#18415d;padding:20px}
+.railAlbum::backdrop{background:#12324c99}.railAlbum section{display:flex;gap:8px;margin:16px auto}.railAlbum article{flex:1;min-width:0}.railAlbum canvas{width:100%;border-radius:14px;margin:8px auto}
+.railAlbum button{font-size:16px;background:#0a716d;color:white;border-radius:16px;padding:10px;margin:4px;min-height:46px}.railAlbum button:disabled{opacity:.4}
+
+body:not(.motion-off) :is(.picks,.feature,.routes,.ferry,.stencil-grid,#kr-tools,#ks-answers,.ks-compare-choices,.topbar) button:not(:disabled){transition:translate .11s ease-out}
+body:not(.motion-off) :is(.picks,.feature,.routes,.ferry,.stencil-grid,#kr-tools,#ks-answers,.ks-compare-choices,.topbar) button[data-contact]{translate:0 3px;transition:none}
+#scr-home button[data-contact] .emblem{filter:drop-shadow(0 3px white)}
+#scr-kazu.puzzle .topbar #kz-stencil{flex-shrink:0}
+#scr-home .port header{background-position:var(--pos);background-size:145% auto}
+@media(orientation:portrait){.feature .picks button:nth-last-child(2):first-child,.feature .picks button:nth-child(2):last-child{grid-column:span 2}}
+
+@media(max-width:860px) and (min-width:690px){
+ #scr-kazu.puzzle .topbar{gap:4px!important;justify-content:flex-start}
+ #scr-kazu.puzzle .topbar button:not(.homebtn){padding:5px 7px!important;font-size:15px!important}
+ #scr-kazu.puzzle #kz-stencil{gap:4px}#scr-kazu.puzzle #kz-stencil svg{width:26px}
+}
+
+/* Direct launches below the map. No long-press gesture and no rewards for repeated visits. */
+#scr-home[data-world=map] .ferry{justify-content:space-between;align-items:stretch;gap:6px}
+#scr-home[data-world=map] .ferry>button{border-radius:16px;padding:5px 12px;font-size:clamp(14px,1.65vw,21px);gap:5px}
+.dock{display:flex;gap:7px;padding-left:12px;flex:1;justify-content:flex-end;min-width:0}
+.dock .quickgame{margin:0;flex:1 1 0;min-width:0;max-width:224px;display:flex;justify-content:flex-start;text-align:left;gap:4px;border-radius:17px;padding:1px 6px;background:linear-gradient(100deg,#fff,#fff6dd);font-size:clamp(14px,1.58vw,21px)}
+.dock .quickgame span:last-child{line-height:1.2;overflow-wrap:anywhere}
+.dock .quickgame small{display:block;font-size:12px;color:#29615f;margin-bottom:2px}
+.dock .emblem{width:clamp(48px,6.6vw,74px);height:51px;flex:none}
+.dock .quickgame.lastplay{box-shadow:0 3px #dca84f}
+@media(max-width:899px){#scr-home[data-world=map] .ferry>button{padding:3px 8px;gap:3px}.dock{padding-left:0}.dock .quickgame{font-size:14px}.dock .quickgame .emblem{width:41px;height:44px}}
+@media(max-width:710px){.dock .quickgame:nth-child(3){display:none}#scr-home[data-world=map] .ferry>button{flex-direction:column;font-size:12px}.dock .quickgame .emblem{display:grid;width:35px}.dock .quickgame small{display:none}}
+@media(max-width:510px){.dock .quickgame:nth-child(2){display:none}.dock .quickgame{font-size:13px}}
+
+#kr-why{font-size:clamp(15px,1.95vw,21px);font-weight:900;color:#145963;background:#e0f6ed;border-radius:18px;padding:6px 12px;margin-top:6px}
+#kr-remix:not([hidden]){border-radius:16px;border:2px solid #b7843c;color:#52351b;background:#ffda68;padding:9px 12px;font-weight:900;min-height:46px}
+#kr-remix[hidden]{display:none!important}
+#kr-ovl .winningTrack{max-height:40vh;background:#e4f7ff}
+
+@media(min-width:690px) and (max-width:899px){#scr-home[data-world=map] .ferry>button{padding:3px 6px}.dock .quickgame{padding:2px 4px;font-size:13px;letter-spacing:-.04em}.dock{gap:4px}.dock .quickgame .emblem{width:37px}}

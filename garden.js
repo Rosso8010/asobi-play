@@ -35,7 +35,7 @@ const Garden=(()=>{
        const p=document.createElement('i');p.textContent=j<Math.floor(count/10)?'10':'1';box.append(p);
      }
      if(!count)box.textContent='０';
-     box.querySelectorAll('i').forEach((p,j)=>p.animate([{transform:'translateY(-50px)',opacity:0},{transform:'none',opacity:1}],{duration:350,delay:j*23,fill:'backwards'}));
+     if(!still())box.querySelectorAll('i').forEach((p,j)=>p.animate([{transform:'translateY(-50px)',opacity:0},{transform:'none',opacity:1}],{duration:350,delay:j*23,fill:'backwards'}));
    }else if(id===0){
      box.innerHTML='<svg viewBox="-60 -60 120 120">'+Array.from({length:8},(_,i)=>'<g transform="rotate('+45*i+')"><ellipse cx="0" cy="-24" rx="14" ry="27" fill="'+(i%2?'#ff7586':'#ff4868')+'" stroke="#ffe8b7" stroke-width="2"/></g>').join('')+'<circle r="16" fill="#ffcd46"/></svg>';
    }else{
@@ -101,7 +101,7 @@ const Garden=(()=>{
    layer.innerHTML='<svg viewBox="0 0 109 109" width="280" height="280" stroke-width="7" stroke-linecap="round" fill="none">'+paths.map(p=>'<path stroke="#deded4" d="'+p+'"/>').join('')+'<path stroke="#00897b" d="'+paths[index]+'"/></svg>';
    const path=layer.querySelector('path:last-child'),len=path.getTotalLength();
    function replay(){path.style.strokeDasharray=len;path.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:2300,easing:'ease-in-out'})}
-   Playroom.btn(d,'もういちど ▶',replay);if(!still())replay();
+   if(!still()){Playroom.btn(d,'もういちど ▶',replay);replay()}
  }
  function meaning(card,m,ch){
    const actor=document.createElement('div');actor.className='story-move';

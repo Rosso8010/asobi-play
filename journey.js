@@ -740,11 +740,12 @@
         stop();react('listen');tips.disabled=true;const token=serial;
         slots(0);
         buttons.forEach(b=>{b.disabled=true;b.classList.remove('sung','pair-choice')});
+        if(!PREF.volume)return reveal();
         const notes=miss!=null?[miss,seq[n]]:split?[seq[n]]:seq.slice(n);
         try{
           const c=ac();await c.resume();if(token!==serial)return;
           if(c.state!=='running')return reveal();
-          sound=c.createGain();sound.connect(c.destination);
+          sound=c.createGain();sound.connect(Feel.output(c));
           const startAt=c.currentTime+.05;
           trailOwl=owl;owl.sing(c,startAt,.63,notes.length);
           notes.forEach((k,j)=>{
@@ -1026,7 +1027,16 @@ if(typeof window!=="undefined")window.PlayLevel=(()=>{
         if(b.classList.contains('hidden'))continue;
         const option=document.createElement('button');option.disabled=b.disabled;
         option.textContent=(b.classList.contains('sel')?'✓ ':'')+b.textContent;
-        option.onclick=()=>{dialog.close();b.click();};
+        option.onclick=()=>{
+          if(b.id==='kz-clear'){
+            const {d,row,msg}=Fine.panel('ブロックを しまう？');
+            msg.textContent='いまの かたちを かたづけるよ。ひとつ もどすで もどせるよ';
+            Playroom.btn(row,'このまま あそぶ',()=>d.close());
+            Playroom.btn(row,'しまう',()=>{d.close();b.dispatchEvent(new Event('confirmed-clear'))});
+            dialog.close();return;
+          }
+          dialog.close();b.click();
+        };
         dialog.append(option);
       }
       document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();

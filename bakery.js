@@ -762,7 +762,7 @@ const Bakery=(()=>{
       const [offset,duration]=sounds[type],s=c.createBufferSource(),g=c.createGain();
       s.buffer=bank;s.playbackRate.value=pitch;
       g.gain.value=({printer:.34,drawer:.48,cash:.53,deposit:.46,coin:.54,seal:.46})[type]||.43;
-      s.connect(g);g.connect(c.destination);playingFX.add(s);
+      s.connect(g);g.connect(Feel.output(c));playingFX.add(s);
       s.onended=()=>{playingFX.delete(s);s.disconnect();g.disconnect()};
       s.start(t,offset,duration);
     }catch(_){}
@@ -1116,7 +1116,21 @@ const Bakery=(()=>{
     g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.style.transform='translate(-50%,-67%)';
     const zone=find(drag.dest);if(!zone)return;
     const inside=r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
-    drag.valid=inside(zone.getBoundingClientRect())||drag.type==='parcel'&&inside(find('.bk-guest').getBoundingClientRect());
+    const box=zone.getBoundingClientRect();
+    const bread=drag.type==='bun'||drag.type==='insert';
+    const nx=Math.max(box.left,Math.min(box.right,e.clientX)),ny=Math.max(box.top,Math.min(box.bottom,e.clientY));
+    // A small catchment around the tray/bag. Never pick another coin or pocket.
+    const near=bread&&Math.hypot(nx-e.clientX,ny-e.clientY)<14;
+    const was=drag.valid;
+    drag.valid=inside(box)||near||drag.type==='parcel'&&inside(find('.bk-guest').getBoundingClientRect());
+    if(drag.valid!==was){
+      g.toggleAttribute('data-ready',drag.valid);
+      if(drag.valid&&!drag.ack){drag.ack=true;sfx('tak')}
+    }
+    if(bread&&drag.valid){
+      g.style.left=Math.max(box.left+30,Math.min(box.right-30,nx))+'px';
+      g.style.top=(ny*.4+(box.top+box.height/2)*.6)+'px';
+    }
     zone.classList.toggle('target',drag.valid);
   }
   function up(e){

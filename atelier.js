@@ -251,7 +251,7 @@
         <div class="mix-stage">
           <div class="mix-dish">
             <button class="mix-pot" data-act="stir" aria-label="ゆびで まぜる。キーボードは スペースキー">
-              <canvas></canvas><span>ここで くるくる</span><i class="stir-ring" hidden></i><div class="paint-compare" hidden></div>
+              <canvas></canvas><span>ここで くるくる</span><i class="stir-ring" hidden aria-hidden="true"><svg viewBox="0 0 66 66" fill="none" stroke-width="10"><circle cx="33" cy="33" r="27" stroke="#ddd9cb"/><circle class="stir-fill" cx="33" cy="33" r="27" stroke="#0b766c" transform="rotate(-90 33 33)" pathLength="100" stroke-dasharray="0 100"/></svg></i><div class="paint-compare" hidden></div>
               <svg class="paint-knife" viewBox="0 0 78 220" aria-hidden="true">
                 <defs>
                 <linearGradient id="${prefix}blade"><stop stop-color="#9ba7b3"/><stop offset=".41" stop-color="#eff4f7"/><stop offset=".48" stop-color="#fff"/><stop offset=".5" stop-color="#a3acb6"/><stop offset="1" stop-color="#d4dde5"/></linearGradient>
@@ -297,7 +297,7 @@
         back?'「もどす」で いってき へらそう':'いっぱい！ あらうと また つくれるよ';
       const pot=mixFind('.mix-pot'),compare=mixFind('.paint-compare');
       mixFind('.stir-ring').hidden=ready||!num;
-      pot.style.setProperty('--stir-angle',bowl.ratio()*360+'deg');
+      mixFind('.stir-fill').setAttribute('stroke-dasharray',bowl.ratio()*100+' 100');
       compare.hidden=!(num&&(beforeUndo||revealed!==null));
       if(!compare.hidden){
         const pair=beforeUndo?[beforeUndo,'まえ']:t?[hex(paint(t.c)),'みほん']:null;
@@ -535,6 +535,15 @@
   }
   async function sing(seq,{reveal=false,voice='keys',shift=0,complete=null}={}){
     stop();const token=epoch;
+    if(!PREF.volume){
+      if(mode==='quiz')lit=true;
+      complete?.();
+      if(mode==='quiz'&&!done){
+        text('めで まねよう　'+q.seq.map(n=>notes[n]).join(' → '));
+        earFind('.beats').querySelectorAll('span').forEach((b,i)=>{b.textContent=pitchLabel(q.answers[i])});
+      }else if(mode==='practice')text(seq.map(n=>notes[n]).join(' → '));
+      return;
+    }
     if(mode==='quiz')keysDisabled(true);
     const strategy=earFind('[data-act=strategy]');if(strategy)strategy.disabled=true;
     try{
@@ -542,7 +551,7 @@
       if(ctx.state!=='running')await ctx.resume();
       if(token!==epoch)return;
       if(ctx.state!=='running')throw Error();
-      const bus=ctx.createGain();bus.connect(ctx.destination);voiceBus=bus;
+      const bus=ctx.createGain();bus.connect(Feel.output(ctx));voiceBus=bus;
       const t=ctx.currentTime+.04,beat=mode==='practice'?.67:[.87,.67,.49][PlayLevel.value('ear')+1];
       earRoot.classList.add('singing');
       owlActor?.sing(ctx,t,beat,seq.length);
@@ -640,8 +649,8 @@
     PlayLevel.on('ear',v=>{
       if(mode!=='quiz'||done)return;
       const h=earFind('.song h3');
-      h.textContent=step().kind==='copy'&&v>0?'ひかりなしで おとを さがそう':step().tip;
-      updateEar();text('「おとを きく」で ためそう');
+      h.textContent=!PREF.volume?'おなじ しるしを おそう':step().kind==='copy'&&v>0?'ひかりなしで おとを さがそう':step().tip;
+      updateEar();if(PREF.volume)text('「おとを きく」で ためそう');
     });
     const s=step(),practice=mode==='practice',compare=s.kind==='compare'&&!practice;
     earRoot.innerHTML=stageHeader()+`<div class="art-play ear-play">
@@ -650,7 +659,7 @@
       <div class="ear-progress">${practice?'':Array.from({length:5},(_,i)=>`<i class="${marks[i]|| (i===round?'now':'')}">♪</i>`).join('')+' '+(round+1)+'/5'}</div></div>
       <div class="sky">
         <canvas class="bird" aria-hidden="true"></canvas>
-        <div class="song"><h3>${practice?'すきな おとを おしてね':s.kind==='copy'&&PlayLevel.value('ear')>0?'ひかりなしで おとを さがそう':s.tip}</h3>
+        <div class="song"><h3>${!PREF.volume?'めで みて まねしよう':practice?'すきな おとを おしてね':s.kind==='copy'&&PlayLevel.value('ear')>0?'ひかりなしで おとを さがそう':s.tip}</h3>
           <div class="beats"></div>
           ${practice?action('scale','▶ ぜんぶ きく','listen'):action('listen','▶ おとを きく','listen')}
         </div>
@@ -666,10 +675,11 @@
   function updateEar(){
     const s=step();
     earFind('.beats').innerHTML=q.answers.map((n,i)=>`<span class="${answer[i]!=null?'on':''}">${answer[i]!=null?pitchLabel(n):'？'}</span>`).join('');
-    earFind('[data-act=listen]').textContent=heard?'▶ もういちど':'▶ おとを きく';
+    earFind('[data-act=listen]').textContent=!PREF.volume?'▷ めで まねる':heard?'▶ もういちど':'▶ おとを きく';
     earFind('.ear-tools').innerHTML=done?((skipped||lit||help||step().kind==='copy')?action('same-note','ひかりなしで １おん'):'')+action('octaves','♪ '+notes[q.seq.at(-1)]+'を くらべる')+action('next',round===4?'けっかを みる':'つぎへ →','primary'):
       action('strategy','★ きくコツ')+(s.kind!=='copy'||PlayLevel.value('ear')>0?action('hint',s.kind==='compare'?'おとの なまえ':'ひかる ヒント'):'')+action('pass','こたえを きく');
-    if(!done)text(heard?'おなじ おとを おそう':'「おとを きく」を おしてね');
+    if(!PREF.volume)earFind('.ear-tools').innerHTML=done?action('next',round===4?'けっかを みる':'つぎへ →','primary'):action('pass','いっしょに みる');
+    if(!done)text(!PREF.volume?'「めで まねる」を おしてね':heard?'おなじ おとを おそう':'「おとを きく」を おしてね');
     if(done)text((skipped?'いっしょに きいたね！ ':wrong||help?'やりとげたね！ ':'せいかい！ ')+q.answers.map(pitchLabel).join(' → '));
   }
   function listen(reveal=false){
@@ -726,15 +736,15 @@
     stop();mode='result';
     const pass=5-listened>=4&&stepIndex<steps.length-1;
     const misses=[...new Set(lastErrors)];
-    const breakdown=[[clean,'おとだけで'],[guided,'おてほんで'],[5-clean-guided-listened,'ヒントや やりなおしで'],[listened,'こたえを きいた']]
+    const breakdown=[[clean,'おとだけで'],[guided,'おてほんで'],[5-clean-guided-listened,'ヒントや やりなおしで'],[listened,PREF.volume?'こたえを きいた':'いっしょに みた']]
       .filter(([n])=>n).map(([n,label])=>label+' '+n+'もん').join('　・　');
     earRoot.innerHTML=header('おとあて',action('levels','コース'))+`<div class="art-play ear-end">
       <canvas class="bird" aria-hidden="true"></canvas>
       <div class="ear-notes" aria-label="こたえた もんだい">${marks.map(m=>'<i class="'+m+'">'+(m==='heard'?'♫':'♪')+'</i>').join('')}</div>
-      <strong>${guided===5?(step().kind==='compare'?'おてほんで ５もん できた！':'ひかる けんばんで ５もん できた！'):listened===5?'５もん きいたね！':(5-listened)+'もん できた！'}</strong>
-      <p>${breakdown}${repeats?'　♪ ききなおしたのは '+repeats+'もん':''}</p>
+      <strong>${!PREF.volume?'めで みて まねしたね！':guided===5?(step().kind==='compare'?'おてほんで ５もん できた！':'ひかる けんばんで ５もん できた！'):listened===5?'５もん きいたね！':(5-listened)+'もん できた！'}</strong>
+      <p>${breakdown}${repeats&&PREF.volume?'　♪ ききなおしたのは '+repeats+'もん':''}</p>
       <p>${misses.length?'もういちど きいてみよう　'+misses.map(n=>notes[n]).join('・'):'ぜんぶ できたね！'}</p>
-      <div class="ear-tools">${action('again','もう１かい')+(guided?action('try-ear','おとだけで １もん'):'')+action('home','おしまい')+(misses.length?action('one','１おんだけ')+action('review','ふくしゅう',pass?'':'primary'):'')+(pass?action('advance',guided&&PlayLevel.value('ear')<0?'つぎも やさしく →':'つぎの コース →','primary'):'')}</div>
+      <div class="ear-tools">${action('again','もう１かい')+(guided&&PREF.volume?action('try-ear','おとだけで １もん'):'')+action('home','おしまい')+(misses.length?action('one','１おんだけ')+action('review','ふくしゅう',pass?'':'primary'):'')+(pass?action('advance',guided&&PlayLevel.value('ear')<0?'つぎも やさしく →':'つぎの コース →','primary'):'')}</div>
       ${step().kind!=='copy'&&Number(record().bestFirst)?'<p>おとだけで １かいめに できた ベスト '+Number(record().bestFirst)+' / 5</p>':''}</div>`;
     owlActor=PlayMotion.owl(earFind('.bird'));owlActor?.cheer();
   }

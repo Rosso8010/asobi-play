@@ -18,7 +18,7 @@
     if(!clip)return false;
     if(id==='rub'&&t-lastRub<.135)return true;
     const src=c.createBufferSource(),gain=c.createGain();
-    src.buffer=clip;src.connect(gain);gain.connect(c.destination);
+    src.buffer=clip;src.connect(gain);gain.connect(Feel.output(c));
     const rate=id==='drop'?.88+v*.067:id==='rub'?.83+.46*v:1;
     src.playbackRate.value=rate;
     if(id==='rub'){
@@ -66,7 +66,7 @@
         g.gain.setValueAtTime(.0001,start);
         g.gain.exponentialRampToValueAtTime(amp,start+(air?.028:.006));
         g.gain.exponentialRampToValueAtTime(.0001,start+dur);
-        g.connect(c.destination);
+        g.connect(Feel.output(c));
         if(air)src.start(start,Math.random()*.15);else src.start(start);
         src.stop(start+dur+.008);
       }
@@ -82,7 +82,7 @@
     }catch(_){/* Sound is optional. */}
   }
   function dish(button,changed,save=()=>{}){
-    const canvas=button.querySelector('canvas'),ctx=canvas.getContext('2d');
+    const canvas=button.querySelector('canvas'),ctx=canvas.getContext('2d'),indicator=button.querySelector('.stir-fill');
     const n=canvas.width=canvas.height=240,N=n*n,row=n*4,mid=n/2;
     const out=ctx.createImageData(n,n),pixels=out.data;
     let field=new Float32Array(4*N),next=new Float32Array(4*N),mass=0,progress=1,ink;
@@ -170,7 +170,7 @@
       const spin=Math.max(-.4,Math.min(.4,(ox*my-oy*mx)/4000));
       const turns=Math.abs(spin),old=progress;
       if(!replay)progress=Math.min(1,old+(len*.48+turns*35)/375);
-      if(old!==progress)button.style.setProperty('--stir-angle',progress*360+'deg');
+      if(old!==progress)indicator?.setAttribute('stroke-dasharray',progress*100+' 100');
       const blend=old===1?1:(progress-old)/(1-old);
       const c=Math.min(1,24/len),a=field,b=next;
       const fillRadius=Math.min(94,44+mass*6), flow=Math.min(1,len/14);
