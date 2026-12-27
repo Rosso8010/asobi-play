@@ -135,17 +135,17 @@
    const player=machine=CapsuleArt.create(canvas,series);
    const palette=CapsuleArt.themes[series];
    b.style.setProperty('--accent',palette[2]);b.style.setProperty('--enamel',palette[0]);
-   const handle=button('',()=>turn(!canBuy),'gacha-handle');
-   handle.setAttribute('aria-label',canBuy?'★'+price+'で ハンドルを回す':'ハンドルを おためしで 回す');
+   const handle=button('',()=>turn(true),'gacha-handle');
+   handle.setAttribute('aria-label','ハンドルを おためしで 回す。ほしは へらないよ');
    stage.append(handle);
    const title=el('h2','',themes[series].name),target=el('div','crank-title');
    target.append(title,el('strong','',count+' / '+items.length));
    const meter=el('div','crank-meter'),ink=el('div');ink.style.width=count/items.length*100+'%';meter.append(ink);
-   const text=el('p','gacha-status',complete?'ぜんぶ あつめたよ！':canBuy?'ハンドルを おしてね':'あと ★'+(price-s.stars)+' で まわせるよ');
+   const text=el('p','gacha-status',complete?'ぜんぶ あつめたよ！':canBuy?'ハンドルは おためし ★0':'あと ★'+(price-s.stars)+' で まわせるよ');
    text.setAttribute('role','status');
-   const spin=button(complete?'コンプリート！':'★'+price+'で まわす',()=>turn(false),'gacha-spin');
+   const spin=button(complete?'コンプリート！':'★'+price+'で あつめる ›',confirmPrize,'gacha-spin');
    spin.disabled=!canBuy;
-   const free=button('ためしに まわす',()=>turn(true),'free-preview');
+   const free=button('ためしに まわす　★0',()=>turn(true),'free-preview');
    const note=el('div','crank-copy','☆ ほしは へらない ・ 📦 もちものに はいらない');
    const controls=el('div','crank-controls');controls.append(spin,free,note);if(!canBuy)free.classList.add('try-first');
    if(!canBuy&&!complete){
@@ -172,14 +172,42 @@
    const midnight=new Date();midnight.setHours(24,0,0,0);
    const alive=()=>machine===player&&cur==='shop'&&b.contains(stage);
    priceTimer=setTimeout(()=>{if(!busy&&alive())shop()},Math.max(0,midnight-Date.now()));
-   function turn(trial){
+   function confirmPrize(){
+     if(!canBuy||busy||!alive())return;
+     const {d,row,msg}=Fine.panel(themes[series].name);
+     d.classList.add('prize-dialog');
+     const amount=el('div','balance-preview','★ '+s.stars+'　→　★ '+(s.stars-price));
+     row.before(amount);
+     function confirmPick(item){
+       row.replaceChildren();
+       if(item)row.append(sprite(item,series));
+       const prize=el('strong','prize-title',item?(item.reading||item.name):'おまかせで １こ');
+       row.append(prize);
+       buttonRow('やめる',()=>d.close());
+       const yes=buttonRow('★'+price+' つかう',()=>{yes.disabled=true;d.close();turn(false,item?.id)});
+       yes.className='prize-yes';msg.textContent='もちものに はいるよ';
+     }
+     function buttonRow(label,action){return Playroom.btn(row,label,action)}
+     function choose(){
+       row.replaceChildren();row.classList.add('prize-list');
+       msg.textContent='ほしいものを １つ えらぼう';
+       for(const item of items)if(!owned(s,item.id)){
+         const b=buttonRow(item.reading||item.name,()=>{row.classList.remove('prize-list');confirmPick(item)});
+         b.prepend(sprite(item,series))
+       }
+     }
+     buttonRow('★ じぶんで えらぶ',choose);
+     buttonRow('？ おまかせ',()=>confirmPick(null));
+     msg.textContent='どちらも ★'+price+'　まだ ほしは へらないよ';
+   }
+   function turn(trial,choice){
      if(busy||!alive()||(!trial&&!canBuy))return;
      busy=true;
      let result;
      if(!trial){
        try{
          if(C.capsuleCost(C.read(localStorage))!==price){shop();return}
-         result=C.capsule(localStorage,series,'capsule:'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),undefined,price);
+         result=C.capsule(localStorage,series,'capsule:'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),undefined,price,choice);
        }catch(err){busy=false;text.textContent=err.message;return}
        wallet.textContent='★ '+C.read(localStorage).stars;
        PLAY_STARS.refresh();

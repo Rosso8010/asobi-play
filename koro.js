@@ -717,8 +717,26 @@ window.createKoro=function(){
   compare.id='kr-compare';compare.hidden=true;compare.textContent='▶ くらべる';
   meter.append(compare);
   let replay=null,fork=-1,lastLayout=[],changedPart=null;
+  let oldRun=null,activeRun=null;
+  const swap=Playroom.btn(meter,'⇄ まえの コース',()=>{
+    if(!oldRun||drag)return;
+    if(replay)compare.click();
+    const before=snapshot(),other=oldRun;
+    oldRun=activeRun&&JSON.stringify(activeRun.parts)===JSON.stringify(before)?activeRun:{parts:before,len:used(),trace:[],goal:false};
+    activeRun=other;restore(other.parts.map(copyPart));commit(before);trace=other.trace;
+    previousTrace=oldRun.trace;lastLayout=[];balls=[];toggleTrace(true);resetReplay();
+    swap.textContent='⇄ '+Math.round(oldRun.len)+' の みち';brief();invalidate();sfx('drop')
+  });
+  swap.id='kr-swap157';swap.hidden=true;
+  const pause=Playroom.btn(meter,'Ⅱ とめる',()=>{
+    if(!replay)return;
+    if(replay.time*12>=replay.to-replay.from){replay.time=0;replay.pause=false}
+    else replay.pause=!replay.pause;
+    pause.textContent=replay.pause?'▶ つづき':'Ⅱ とめる';invalidate()
+  });
+  pause.id='kr-pause157';pause.hidden=true;
   function resetReplay(){
-    replay=null;fork=-1;compare.hidden=true;compare.textContent='▶ くらべる';
+    pause.hidden=true;replay=null;fork=-1;compare.hidden=true;compare.textContent='▶ くらべる';
   }
   function findFork(){
     if(fork>=0||!previousTrace.length)return;
@@ -726,9 +744,10 @@ window.createKoro=function(){
     if(i>=1&&Math.hypot(a.x-b.x,a.y-b.y)>24){fork=i;compare.hidden=false}
   }
   compare.onclick=()=>{
-    if(replay){replay=null;compare.textContent='▶ くらべる';brief();return}
+    if(replay){replay=null;pause.hidden=true;swap.hidden=!oldRun;compare.textContent='▶ くらべる';brief();return}
     if(fork<0)return;
     cancelDrag();
+    pause.hidden=!!PREF.calm;pause.textContent='Ⅱ とめる';swap.hidden=true;
     replay={from:Math.max(0,fork-14),to:Math.min(Math.max(trace.length,previousTrace.length)-1,fork+24),time:0};
     compare.textContent='もどる';say(changedPart?'オレンジは かえた ところ。むらさきは まえ、みどりは いま':'むらさきの てんせんは まえ。みどりは いま');
   };
@@ -803,7 +822,7 @@ window.createKoro=function(){
   let launched=0,lastImpact=0,impact=null;
   function loadStage(m){
     launched=0;impact=null;albumButton.hidden=m>=0;
-    resetReplay();lastLayout=[];changedPart=null;clueNote=null;showDrop=false;
+    oldRun=activeRun=null;swap.hidden=true;resetReplay();lastLayout=[];changedPart=null;clueNote=null;showDrop=false;
     trace=[];previousTrace=[];trailBall=null;toggleTrace(false);trailButton.hidden=true;
     RushStudio.stop();
     cancelDrag();mode=m;balls=[];history=[];ghost=null;acc=0;undoBtn.disabled=true;
@@ -886,6 +905,10 @@ window.createKoro=function(){
   remix.onclick=()=>{
     dismiss();setTool('rail');sfx('pop');toggleTrace(true);say('さっきと ちがう みちを ひこう！');
     if(trace.length){previousTrace=trace;trace=[]}
+    if(activeRun&&used()>0){
+      oldRun=activeRun;swap.hidden=false;swap.textContent='⇄ '+Math.round(oldRun.len)+' の みち';
+      const before=snapshot();restore(before.filter(p=>p.t!=='rail'));commit(before);say('みじかい せんでも とどくかな？')
+    }
   };
   album.addEventListener('close',()=>album.replaceChildren());
   $('#kr-reset').onclick=()=>{if(replay)compare.click();balls=[];brief();sfx('pop');};
@@ -906,6 +929,9 @@ window.createKoro=function(){
     launched=performance.now();impact=null;
     if(mode>=0)balls=[];
     balls.push({x:clamp(x,14,W-14),y:clamp(y,16,FLOOR-16),vx:0,vy:0,r:14,spin:0,warpCd:0,notes:new Set(),trail:[],smile:0});
+    if(mode>=0&&activeRun?.trace.length>2)oldRun=activeRun;
+    swap.hidden=!oldRun||mode<0;
+    if(oldRun)swap.textContent='⇄ '+Math.round(oldRun.len)+' の みち';
     const layout=parts.filter(p=>!p.locked).map(({t,x,y,x2,y2,pts})=>({t,x,y,x2,y2,pts:pts?.slice()}));
     if(trace.length>2){
       previousTrace=trace;
@@ -914,7 +940,7 @@ window.createKoro=function(){
       changedPart=added.length<=1&&gone.length<=1?(added[0]||gone[0]):null;
     }
     lastLayout=layout;
-    clueNote=null;showDrop=false;trailBall=balls.at(-1);trace=[];toggleTrace(previousTrace.length>2);trailButton.hidden=!previousTrace.length;
+    clueNote=null;showDrop=false;trailBall=balls.at(-1);trace=[];activeRun=mode>=0?{parts:snapshot(),len:used(),trace,goal:false}:null;toggleTrace(previousTrace.length>2);trailButton.hidden=!previousTrace.length;
     if(balls.length>8)balls.shift();brief();sfx('pop');
   }
   function hitPart(x,y){
@@ -1201,7 +1227,10 @@ window.createKoro=function(){
             b3.dead=true; got=true; stars++;
             const notesHit=b3.notes.size;
             why.textContent=(b3.railUsed?'↝ レールを たどって':mode===0?'◩ さかを すべって':'● ころがって')+(notesHit?'　♪ '+notesHit+'こ とおって':'')+'　→　★ ゴール！';
-            remix.hidden=mode!==0||parts.some(p=>p.t==='rail'&&!p.locked);
+            if(activeRun)activeRun.goal=true;
+            remix.hidden=mode<0;
+            remix.textContent=used()>0?'↝ みじかい みち':'↝ べつの みち';
+            if(used()>0||oldRun)why.textContent+='　線 '+Math.round(used())+(oldRun?' ／ まえ '+Math.round(oldRun.len)+(oldRun.goal?' ✓':''):'');
 
             CONF.burst(...screenPoint(sx,sy),55);
           }
@@ -1229,7 +1258,12 @@ window.createKoro=function(){
     $('#scr-koro').addEventListener(type,invalidate,{capture:true,passive:true});
   function tick(dt){
     if(!started||PlayLevel.paused()||album.open||map.open||!win.classList.contains('hidden'))return;
-    if(replay){replay.time+=dt;draw();compareDraw();return;}
+    if(replay){
+      if(!replay.pause)replay.time+=dt;
+      if(!replay.pause&&replay.time*12>=replay.to-replay.from){replay.pause=true;pause.textContent='▶ もういちど'}
+      if(!replay.pause||!replay.shown||replay.shown!==replay.time||!back){draw();compareDraw();replay.shown=replay.time}
+      return;
+    }
     if(!balls.length&&!drag){
       const now=performance.now();
       if(back&&now<nextIdle&&back.z===zone()&&back.ready===worlds.naturalWidth)return;

@@ -33,6 +33,8 @@ const Fine=(()=>{
           path.onclick=choose;path.onkeydown=e=>{if([' ','Enter'].includes(e.key))choose()};
           const mark=()=>{focus?.classList.remove('pointed');focus=path;focus.classList.add('pointed')};
           b.onfocus=b.onpointerenter=mark;v.append(path);
+          const listen=button(list,'♪',()=>{mark();speak(p.reading,'ja-JP',.85)});
+          listen.className='pref-voice157';listen.setAttribute('aria-label',p.name+'を きく');
           if(p.id===hit){mark();b.classList.add('nearby')}
         });
         const box=v.getBBox();v.setAttribute('viewBox',[box.x-8,box.y-8,box.width+16,box.height+16].join(' '));
@@ -40,6 +42,12 @@ const Fine=(()=>{
       draw(index);
     }
     const open=el('button','area-open','＋ ちほうを おおきく');open.onclick=()=>zoom(2);host.before(open);
+    const nav=el('div','regions157');open.after(nav);
+    areas.forEach((name,i)=>button(nav,name,()=>zoom(i)));
+    paths.forEach(path=>{
+      const p=JAPAN_MAP.find(x=>x.id===path.dataset.pref);
+      if(p){path.style.stroke=['#4566b4','#387090','#8551a1','#087364','#b67925','#b15844','#8f4677','#52772b','#08738b'][area(p.code)];path.style.strokeWidth='2.1'}
+    });
     host.addEventListener('click',e=>{
       const p=e.target.closest('path[data-pref]');if(!p)return;
       const pref=JAPAN_MAP.find(x=>x.id===p.dataset.pref);
@@ -102,7 +110,7 @@ const Fine=(()=>{
       });pick.className='large-case'
     });
   }
-  function pair(ch,paths){
+  function pair(ch,paths,own=[]){
     const {row,msg}=panel('さいごの せんを くらべよう');
     msg.textContent='● から やじるしへ。おすと もういちど うごくよ';
     const playLast={};
@@ -114,6 +122,21 @@ const Fine=(()=>{
       b.querySelector('svg').insertAdjacentHTML('beforeend','<circle cx="'+a.x+'" cy="'+a.y+'" r="6" fill="#ef6751"/><path transform="translate('+z.x+' '+z.y+') rotate('+Math.atan2(z.y-p.y,z.x-p.x)*180/Math.PI+')" fill="#11493f" d="M6 0 -9 -8 -9 8Z"/>');
       function run(){if(!PREF.calm&&!matchMedia('(prefers-reduced-motion:reduce)').matches){path.style.strokeDasharray=l;path.animate([{strokeDashoffset:l},{strokeDashoffset:0}],{duration:1200})}}
       playLast[c]=run;run();
+      if(c===ch&&own.length>1){
+        const o=own[0],k=l/Math.max(10,own.slice(1).reduce((sum,p,j)=>sum+Math.hypot(p.x-own[j].x,p.y-own[j].y),0));
+        const line=own.map(p=>[a.x+(p.x-o.x)*k,a.y+(p.y-o.y)*k]);
+        const svg=path.parentNode;
+        svg.insertAdjacentHTML('beforeend','<polyline fill="none" stroke="#cb4f20" stroke-width="5" stroke-linecap="round" points="'+line.join(' ')+'"/>');
+        const finger=svg.lastElementChild,len=finger.getTotalLength(),end=finger.getPointAtLength(len),start=finger.getPointAtLength(Math.max(0,len-8));
+        svg.insertAdjacentHTML('beforeend','<path transform="translate('+end.x+' '+end.y+') rotate('+Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI+')" fill="#913716" d="M6 0 -9 -8 -9 8Z"/>');
+        const arrow=svg.lastElementChild,guide=path.nextElementSibling.nextElementSibling;
+        const toggle=button(row,'じぶんの せん',()=>{
+          const mine=finger.style.display==='none';finger.style.display=arrow.style.display=mine?'':'none';
+          path.style.opacity=guide.style.opacity=mine?'0.14':'1';
+          toggle.textContent=mine?'おてほん':'じぶんの せん';
+          if(!mine)run();else if(!PREF.calm&&!matchMedia('(prefers-reduced-motion:reduce)').matches)finger.animate([{strokeDasharray:len,strokeDashoffset:len},{strokeDasharray:len,strokeDashoffset:0}],{duration:800})
+        });finger.style.display=arrow.style.display='none';row.parentNode.append(toggle)
+      }
     }
     PlayLab.sign(row.parentElement,ch,playLast);
   }

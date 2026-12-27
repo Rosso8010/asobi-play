@@ -281,6 +281,14 @@
         try{localStorage.setItem('asobi-last-mixed',color)}catch{}
         document.dispatchEvent(new CustomEvent('paintChip',{detail:color}));
       }
+      if(!mission){
+        const apply=mixFind('[data-act=draw]');
+        if(apply){
+          apply.style.setProperty('--fabric',ready?hex(paint(counts)):'#f9e6c7');
+          apply.classList.toggle('preview157',ready);
+          if(!t)apply.textContent=ready?'３しょくで かく':'おえかきへ'
+        }
+      }
       const change=mixFind('[data-pace=mix]');
       if(change){change.textContent='もくひょう '+goalScore()+'%';change.setAttribute('aria-label','もくひょう '+goalScore()+'% を かえる');}
       mixFind('.mix-pot span').hidden=!!num;
@@ -433,7 +441,18 @@
           }else ModeCoach.tip('mix',tip.includes('もどす')?1:tip.includes('できた')?2:0);
           break;
         }
-        case 'draw':draw(color);break;
+        case 'draw':{
+          if(target()||!bowl.ready()||!sum(counts)){draw(color);break}
+          const {d,row,msg}=Fine.panel('どの いろで かこう？');
+          msg.textContent='ふくろに ぬってみたよ。すきな いろを えらんでね';
+          const colors=[.42,0,-.28].map(a=>'#'+color.slice(1).match(/../g).map(v=>Math.round(parseInt(v,16)*(1-Math.abs(a))+(a>0?255*a:0)).toString(16).padStart(2,'0')).join(''));
+          colors.forEach((c,i)=>{
+            const b=Playroom.btn(row,['うすく','そのまま','こく'][i],()=>{
+              colors.forEach(keep);d.close();draw(c)
+            });
+            b.className='paint-bag157';b.style.setProperty('--fabric',c);
+          });break
+        }
         case 'book':book();break;
         case 'keep':if(keep(color))updatePaint('いろちょうに ほぞん！');break;
         case 'check':{
@@ -533,9 +552,9 @@
   function later(cb,ms){
     const token=epoch;timers.push(setTimeout(()=>{if(token===epoch)cb();},ms));
   }
-  async function sing(seq,{reveal=false,voice='keys',shift=0,complete=null}={}){
+  async function sing(seq,{reveal=false,voice='keys',shift=0,complete=null,slow=false}={}){
     stop();const token=epoch;
-    if(!PREF.volume){
+    if(!PREF.volume||!PREF.sound||!(window.AudioContext||window.webkitAudioContext)){
       if(mode==='quiz')lit=true;
       complete?.();
       if(mode==='quiz'&&!done){
@@ -552,7 +571,7 @@
       if(token!==epoch)return;
       if(ctx.state!=='running')throw Error();
       const bus=ctx.createGain();bus.connect(Feel.output(ctx));voiceBus=bus;
-      const t=ctx.currentTime+.04,beat=mode==='practice'?.67:[.87,.67,.49][PlayLevel.value('ear')+1];
+      const t=ctx.currentTime+.04,beat=slow?.94:mode==='practice'?.67:[.87,.67,.49][PlayLevel.value('ear')+1];
       earRoot.classList.add('singing');
       owlActor?.sing(ctx,t,beat,seq.length);
       seq.forEach((n,i)=>{
@@ -675,6 +694,22 @@
   function updateEar(){
     const s=step();
     earFind('.beats').innerHTML=q.answers.map((n,i)=>`<span class="${answer[i]!=null?'on':''}">${answer[i]!=null?pitchLabel(n):'？'}</span>`).join('');
+    if(heard&&!done&&q.answers.length>1&&PREF.sound&&PREF.volume&&(window.AudioContext||window.webkitAudioContext)){
+      earFind('.beats').querySelectorAll('span').forEach((span,i)=>{
+        const b=document.createElement('button');
+        b.className='rehear';b.textContent=(i+1)+' ♪';b.setAttribute('aria-label',(i+1)+'ばんめの まわりを きく');
+        b.onclick=()=>{
+          if(earRoot.classList.contains('singing'))return;
+          const left=Math.max(0,i-1),end=Math.min(q.seq.length,i+2);
+          replayed=true;help=true;text((left+1)+'〜'+end+'ばんめを ゆっくり きこう');
+          sing(q.seq.slice(left,end),{slow:true,shift:q.shift,voice:q.voice,complete(){keysDisabled(false);updateEar();text((answer.length+1)+'ばんめから おそう')}});
+          for(let n=left;n<end;n++)later(()=>{
+            const bar=earFind('.beats');bar.querySelector('.beat-on')?.classList.remove('beat-on');bar.children[n]?.classList.add('beat-on')
+          },40+940*(n-left))
+        };
+        if(answer[i]!=null)b.textContent=pitchLabel(answer[i]);span.replaceWith(b)
+      })
+    }
     earFind('[data-act=listen]').textContent=!PREF.volume?'▷ めで まねる':heard?'▶ もういちど':'▶ おとを きく';
     earFind('.ear-tools').innerHTML=done?((skipped||lit||help||step().kind==='copy')?action('same-note','ひかりなしで １おん'):'')+action('octaves','♪ '+notes[q.seq.at(-1)]+'を くらべる')+action('next',round===4?'けっかを みる':'つぎへ →','primary'):
       action('strategy','★ きくコツ')+(s.kind!=='copy'||PlayLevel.value('ear')>0?action('hint',s.kind==='compare'?'おとの なまえ':'ひかる ヒント'):'')+action('pass','こたえを きく');

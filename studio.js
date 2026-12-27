@@ -399,6 +399,40 @@
       if(!/^#[0-9a-f]{6}$/i.test(e.detail))return;
       lastPaint.dataset.hex=e.detail;lastPaint.style.setProperty('--chip',e.detail);lastPaint.hidden=false;
     });
+    const shelf=button('◧ いろだな',()=>{
+      const d=Playroom.dialog('いろと もよう'),row=d.querySelector('.play-row');
+      row.classList.add('studio-shelf157');
+      const sample=canvas(256,164),g=sample.getContext('2d');
+      let ink=color,stampMode=0;
+      function redraw(){
+        g.clearRect(0,0,256,164);g.fillStyle=ink;
+        for(let j=0;j<3;j++)for(let i=0;i<5;i++){
+          const x=28+i*50,y=30+j*49;
+          g.beginPath();
+          if(stampMode){for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,r=k%2?8:20;g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}}
+          else g.arc(x,y,15,0,Math.PI*2);
+          g.fill()
+        }
+      }
+      row.before(sample);sample.className='paint-swatch157';redraw();
+      let past=[];try{past=JSON.parse(localStorage.getItem('asobi-mix-book-v1')||'[]')}catch{}
+      const colors=[...new Set([lastPaint.dataset.hex,color,...(Array.isArray(past)?past:[]),'#e94756','#f7bf25','#007c8c','#414bb8'])].filter(x=>/^#[a-f0-9]{6}$/i.test(x)).slice(0,10);
+      colors.forEach((c,i)=>{
+        const pick=Playroom.btn(row,'',()=>{ink=c;redraw();row.querySelectorAll('.dot157').forEach(b=>b.textContent=b===pick?'✓':'')});
+        pick.setAttribute('aria-label',(i+1)+'ばんの いろ');pick.className='dot157';pick.style.backgroundColor=c
+      });
+      Playroom.btn(row,'● ／ ★',()=>{stampMode=1-stampMode;redraw()});
+      Playroom.btn(row,'このいろで かく',()=>{d.close();OE.usePaint(ink)});
+      Playroom.btn(row,'もようを おす',()=>{
+        if(!ready||busy||pointer||!current().visible||!current().opacity){d.querySelector('p').textContent='かける レイヤーを えらんでね';return}
+        commitSelection();remember();const w=WIDTH*.68;
+        current().canvas.getContext('2d').drawImage(sample,(WIDTH-w)/2,(HEIGHT-w*164/256)/2,w,w*164/256);
+        changed();d.close()
+      });
+      Playroom.btn(row,'⇄ ききて',()=>{toolbar.classList.toggle('left157');try{localStorage.setItem('asobi-left-tools',toolbar.classList.contains('left157')?'1':'0')}catch{}});
+      d.querySelector('p').textContent='もようは まんなかに おせるよ。もどす で もとどおり'
+    });shelf.className='basic';shelf.id='oe-shelf157';toolbar.append(shelf);
+    try{toolbar.classList.toggle('left157',localStorage.getItem('asobi-left-tools')==='1')}catch{}
     const more=button('もっと ＋',()=>layout(!toolbar.classList.contains('simple')));
     toolbar.classList.add('paint-tools');
     const keep=[toolButtons.pen,colorInput,toolButtons.eraser,document.getElementById('oe-undo')];
@@ -502,6 +536,14 @@
       var art=document.createElement('img');art.src=row.img;art.alt='';art.className='studio-reveal-art';
       var card=document.createElement('img');card.alt=row.payload.card.name;card.className='studio-reveal-card';
       stage.appendChild(art);stage.appendChild(card);d.box.appendChild(stage);
+      const bag=button('🛍 パンやの ふくろに つかう',async()=>{
+        if(bag.disabled)return;
+        bag.disabled=true;
+        try{
+          await saveDraft();localStorage.setItem('asobi-bag-card',String(row.id));d.close();show('bakery')
+        }catch{bag.disabled=false;bag.textContent='ほぞんできなかったよ'}
+      });
+      bag.classList.add('bag-link157');d.box.appendChild(bag);
       d.box.appendChild(button('カードちょうへ',function(){d.close();openBook();}));
       drawCard(row,'No. '+String(row.payload.card.number).padStart(3,'0')).then(function(c){
         card.onload=function(){stage.classList.add('studio-reveal-playing');};

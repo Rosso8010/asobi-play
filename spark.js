@@ -137,6 +137,7 @@
    const seq=solo?'':'<div class="spark-slots">'+Array.from({length:route?5:PlayLevel.value('spark')>0?3:2},(_,i)=>button('slot',s.seq[i]?label(s.seq[i]):i+1,'data-index="'+i+'" aria-label="'+(i+1)+'ばん '+(s.seq[i]?names[s.seq[i]]+' を はずす':'から')+'" '+(s.seq[i]?'':'disabled'))).join('')+button('undo','↶','aria-label="ひとつ もどす"')+'</div>';
    const log=level===0?['a','b','ab'].map(k=>{
       const item=s.log.find(r=>r.seq===k);
+      if(!item&&s.log.length)return button('look157',brief(k)+'　？','class="lab-photo untried157" data-combo="'+k+'" aria-label="'+[...k].map(c=>names[c]).join(' と ')+'の ばしょを みる"');
       return '<span class="lab-photo">'+brief(k)+(item?Fine.evidence(0,item):'')+' '+(!item?'？':'<i class="'+(item.result==='はしが でた'?'with-bridge':'')+'"></i>'+item.result)+'</span>';
    }).join(''):route&&s.paths.size?[...s.paths].map(keys=>'<span>✓ '+brief(keys)+'</span>').join(''):s.log.map(row=>'<span>'+brief(row.seq)+Fine.evidence(level,row)+'　'+row.result+'</span>').join('');
    const tabs=titles.map((t,i)=>button('level',(i+1)+'　'+t,'data-index="'+i+'" aria-pressed="'+(i===level)+'"')).join('');
@@ -390,6 +391,11 @@
      return;
    }
    if(held.size)cancelHeld();
+   if(k==='look157'){
+     const keys=b.dataset.combo;
+     ui.querySelectorAll('.touch-target').forEach(p=>p.classList.toggle('try157',keys.includes(p.dataset.s)));
+     find('.spark-message').textContent=[...keys].map(c=>names[c]).join(' と ')+'　どうなるかな？';return
+   }
    if(k==='assist'){
      latch=!latch;render();
      say(latch?'ひとつずつ おすと、ゆびを はなしても のこるよ。':level===1?'ゆびを ２ほん つかってみよう。':'スイッチを おしてね。');return;

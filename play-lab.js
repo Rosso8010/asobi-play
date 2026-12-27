@@ -37,7 +37,21 @@ const PlayLab=(()=>{
       if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches) c.animate?.([{transform:'translateY(-70px)',opacity:.35},{transform:'translateY(0)',opacity:1}],{duration:550,easing:'ease-out'});
       Playroom.btn(d,'♪ '+it.ch+'　'+it.ch.toLowerCase(),()=>speak(it.ch,'en-US',.78));
       Playroom.btn(d,'♪ '+word,()=>speak(word,'en-US',.78));
-      if(abc<26&&items.length>=26)Playroom.btn(d,'えで ２たく',()=>Discover.words(abc,items.map(it=>[it.ch,it.word.split('…').pop().trim()])));
+      if(abc<26&&items.length>=26)Playroom.btn(d,'えで ２たく',function(){
+        this.remove();
+        const answers=document.createElement('div');answers.className='initial157';row.after(answers);
+        const other=(abc+1+Math.floor(Math.random()*25))%26;
+        const msg=d.querySelector('p');msg.textContent=it.ch+'で はじまる えは どっち？';
+        for(const n of Math.random()<.5?[abc,other]:[other,abc]){
+          const name=items[n].word.split('…').pop().trim();
+          const b=Playroom.btn(answers,'',()=>{
+            speak(name,'en-US',.8);b.setAttribute('aria-pressed','true');
+            msg.textContent=n===abc?it.ch+' から はじまるね！ '+name:name+' は '+items[n].ch+' から はじまるよ';
+            b.append(document.createTextNode(name));b.disabled=true;
+            if(n===abc){sfx('star');for(const x of answers.children)x.disabled=true}
+          });b.setAttribute('aria-label',name);b.append(Playroom.wordPic(n))
+        }
+      });
       Playroom.btn(d,'こもじを さがそう',()=>{d.close();Fine.letters(it.ch,abc,word)});
     }else{
       const more=({

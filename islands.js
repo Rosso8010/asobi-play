@@ -45,9 +45,10 @@ let pinned=[];
 function shortcuts(){
  const history=recent(),often=games.filter(id=>id!==last&&history.filter(k=>k===id).length>1)
  .sort((a,b)=>history.filter(k=>k===b).length-history.filter(k=>k===a).length||history.indexOf(a)-history.indexOf(b));
- const chosen=[...new Set([last,...often,'kazu','koro','mix','ear','oekaki','journey'])].filter(Boolean).slice(0,3);
+ const fixed=get('asobi-pin-v1'),keep=games.includes(fixed)?fixed:null;
+ const chosen=[...new Set([keep,last,...often,'kazu','koro','mix','ear','oekaki','journey'])].filter(Boolean).slice(0,3);
  pinned=chosen;
- return chosen.map(id=>shortcut(id,id===last?'もういちど':often.includes(id)?'よく あそぶ':'すぐ あそぶ')).join('')
+ return chosen.map(id=>shortcut(id,id===keep?'★ おきにいり':id===last?'もういちど':often.includes(id)?'よく あそぶ':'すぐ あそぶ')).join('')
 }
 function pins(){
  if(!matchMedia('(orientation:portrait)').matches)return '';
@@ -61,7 +62,7 @@ function render(){
  const signature=view+'-'+zone+'-'+last+orientation+recent().join(',');if(previous===signature){q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}previous=signature;
  home.dataset.world=view;stage.hidden=view==='list';
  bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+shortcuts()+'</div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>もういちど</small>'+name(last)+'</span>›</button>':'');
- const action=bar.querySelector('.quickgame');if(action&&last)action.classList.add('lastplay');
+ const action=bar.querySelector('.quickgame');if(action&&last)bar.querySelector('.quickgame[data-start="'+last+'"]')?.classList.add('lastplay');
  if(view==='list'){stage.replaceChildren();lastScene='';return}
  if(view==='map'){
  const sceneKey='map'+orientation+(orientation==='p'?pinned.join(','):'');
@@ -89,6 +90,12 @@ home.addEventListener('click',e=>{
 });
 document.addEventListener('asobi-enter',e=>{if(e.detail==='home'){fromHome=true;const i=zones.findIndex(z=>z.ids.includes(get('asobi-last-mode-v1')));if(i>=0)zone=i;render()}else{if(fromHome)note(e.detail);fromHome=false;if(port.open)port.close()}});
 window.addEventListener('DOMContentLoaded',()=>{
+const label=document.createElement('label');label.className='pinned157';label.textContent='★ ちずの いちばんめ';
+const picker=document.createElement('select');picker.id='pin-game';label.append(picker);
+picker.add(new Option('おまかせ',''));for(const id of games)picker.add(new Option(name(id),id));
+picker.value=get('asobi-pin-v1')||'';
+picker.onchange=()=>{try{localStorage.setItem('asobi-pin-v1',picker.value);previous='';render()}catch{picker.value=get('asobi-pin-v1')||''}};
+document.querySelector('.settings-head').after(label);
 fromHome=home.classList.contains('active');const initial=zones.findIndex(z=>z.ids.includes(get('asobi-last-mode-v1')));if(initial>=0)zone=initial;
 render()
 });

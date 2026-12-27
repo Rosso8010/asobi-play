@@ -74,6 +74,13 @@
    }
    const movie=body.querySelector('.rb-movie');if(movie){d.box.prepend(movie);movie.play().catch(()=>movie.remove())}
    d.box.appendChild(btn('もう５こ',()=>exit(true),'quest-primary'));
+   const t=run.route[run.index],index=catalogue().findIndex(x=>x.key===t.key);
+   if(index>=0){
+     const again=btn('もういちど　'+(t.name||t.label||'この あそび'),()=>{
+       d.close();overlay=null;paused=false;sessionStart+=Date.now()-pausedAt;replay()
+     },'again157');
+     const art=el('span','rb-icon');art.innerHTML=RushBook.badge(index);again.prepend(art);d.box.append(again)
+   }
    d.box.appendChild(btn('きょうは おしまい',()=>exit(false)));
  }
  function pause(){if(!active||paused)return;paused=true;pausedAt=Date.now();Object.keys(clocks).forEach(function(k){clocks[k].pause();});RushStudio.stop();RushStudio.quiet();var d=modal('一時停止','再開すると、止めたところから続きます。');overlay=d;if(run&&run.continuous){

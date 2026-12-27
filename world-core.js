@@ -33,7 +33,7 @@
   return daily&&daily.day===day&&Number.isInteger(daily.count)&&daily.count>=0&&daily.count<=Object.keys(seriesSizes).reduce(function(sum,key){return sum+seriesSizes[key];},0)?daily.count:0;
  }
  function capsuleCost(state){return 20+5*capsuleCount(state,capsuleDay(new Date()));}
- function capsule(storage,series,token,rng,quotedPrice){
+ function capsule(storage,series,token,rng,quotedPrice,choice){
   if(Object.keys(seriesSizes).indexOf(series)<0||typeof token!=='string'||!/^capsule:[a-z0-9-]{1,90}$/.test(token))throw new Error('ガチャの指定が不正です');
   var s=read(storage);if(s.lastCapsule&&s.lastCapsule.token===token)return s.lastCapsule;if(s.awards.indexOf(token)>=0)throw new Error('このカプセルは受け取り済みです');
   var all=Array.from({length:seriesSizes[series]},function(_,i){return exhibitId(series,i+1);});
@@ -43,7 +43,10 @@
   if(s.stars<price)throw new Error('星が'+price+'個必要です。遊んで集めよう');
   var r=(rng||Math.random)();if(!Number.isFinite(r)||r<0||r>=1)throw new Error('抽選できませんでした');
   var rare=series==='kanji'?exhibitId(series,kanji.length):null,id;
-  if(rare&&pool.length>1&&pool.indexOf(rare)>=0){
+  if(choice!=null){
+    if(!pool.includes(choice))throw new Error('えらびなおしてね');
+    id=choice;
+  }else if(rare&&pool.length>1&&pool.indexOf(rare)>=0){
     if(r<.02)id=rare;
     else{pool=pool.filter(function(value){return value!==rare;});id=pool[Math.floor((r-.02)/.98*pool.length)];}
   }else id=pool[Math.floor(r*pool.length)];

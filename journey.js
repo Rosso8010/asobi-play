@@ -54,6 +54,7 @@
   const screen=document.querySelector('#scr-journey');
   const find=s=>screen.querySelector(s),make=(act,label,extra='')=>`<button data-j="${act}" ${extra}>${label}</button>`;
   let lastMove=null;
+  let flat157=false;
   let state,date,grade=0,page=0,at,route,task,finished=false,serial=0,sound,badSave=false;
   const tabKey='asobi-trail-tab-v1';
   function rememberTab(){
@@ -582,10 +583,12 @@
     const now=completed().findIndex(v=>!v);
     const ship=hero();
     const clear=count();
+    const group=i=>i<3?0:i<6?1:2;
+    const focus=grade===3&&!flat157&&now!==-1;
     const routeHTML=route.map(({kind,d},i)=>{
       const id=i,done=completed()[id],label=titles[kinds.indexOf(kind)];
       return make('start',`<span class="trail-flag">${done?'⚑ ':''}${id+1}</span>${i===2||i===5?'<i class="tea-break" aria-label="ここで ひとやすみ">🍵</i>':''}${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
-        `data-task="${i}" data-sky="${i<3?'あさ':i<6?'ひる':'ゆう'}" class="trail-node ${done?'won':id===now?'next':''}" aria-label="${id+1} ${label} ${grades[d]} ${done?'クリア':''}"`);
+        `data-task="${i}" data-sky="${i<3?'あさ':i<6?'ひる':'ゆう'}" class="trail-node ${focus&&group(i)===group(now)?'near157':''} ${done?'won':id===now?'next':''}" aria-label="${id+1} ${label} ${grades[d]} ${done?'クリア':''}"`);
     }).join('');
     screen.style.setProperty('--sky',skies[grade]);
     screen.innerHTML=nav(true)+`<div class="journey-body">
@@ -593,9 +596,10 @@
       <div class="trail-pick">${[3,0,1,2].map(d=>make('grade',grades[d]+'　'+state.daily[d].filter(Boolean).length+'/10','data-grade="'+d+'" aria-pressed="'+(grade===d)+'"')).join('')}</div>
       <div class="trail-map">
        <svg class="hills" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><circle cx="860" cy="42" r="69" fill="#ffe897"/><path d="M0 200Q130 15 280 140T590 125T910 130L1000 76V400H0" fill="#fff" opacity=".52"/><path d="M0 224L165 85L380 285L590 75L742 219L878 98L1000 190V400H0" fill="#567a99" opacity=".24"/><path d="M0 240Q170 180 370 260T765 223T1000 221V400H0" fill="#8bcf9e"/><path d="M0 312Q170 225 355 325T732 288T1000 348V400H0" fill="#54ad96"/><path d="M110 105H870Q986 105 986 200T870 295H110" stroke="#fff5c9" fill="none" stroke-width="25" stroke-linecap="round" stroke-dasharray="3 33"/></svg>
-       <div class="trail-nodes">${routeHTML}</div>
+       <div class="trail-nodes ${focus?'band157 band'+group(now):''}">${routeHTML}</div>
       </div>
       <div class="trail-footer">${ship}<b>${clear===10?'この地図を クリア！':date.split('-').slice(1).join('/')+'　きょうの 10もん'}</b>
+      ${grade===3&&now!==-1?make('layout157',flat157?'みち':'いちらん','class="layout157"'):''}
       ${make('resume',now<0?'もういちど':count()||Atelier.pendingTray(route[now].seed)?resumeLabel(route[now],now+1):'しゅっぱつ →','class="travel-go"')}</div>
       <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>
     </div>`;
@@ -916,12 +920,16 @@
       else screen.innerHTML=nav(false)+`<div class="journey-body"><section class="journey-win">
         ${hero()}<h1>${detail} ${title}</h1>
         <p>${badSave?'きろくを ほぞんできませんでした':prize?'★ ５こ ゲット！':'👣 '+count()+' / '+length()}</p>
-        <div>${(at===2||at===5)&&!chapter?make('map','🍵 ひとやすみ'):make('map','地図をみる')}${next<0?'':make('resume','つぎへ →','class="travel-go"')}</div></section></div>`;
+        <div>${(at===2||at===5)&&!chapter?make('home','🍵 やすむ')+make('map','えらぶ'):make('map','地図をみる')}${next<0?'':make('resume','つぎへ →','class="travel-go"')}</div></section></div>`;
       if(grade>=0){
         TravelArt.react(find('.journey-win .trip-hero'),'joy');
         if((at===2||at===5)&&!chapter){
           const deck=document.createElement('div');deck.className='sun-steps';
           deck.innerHTML='<i></i><i></i><i></i><strong>'+(at===2?'☀ おひる':'☀ ゆうがた')+'の みちへ</strong>';
+          const peek=document.createElement('div');
+          peek.className='peek157';peek.innerHTML=icon(route[next].kind)+'<b>つぎは '+titles[kinds.indexOf(route[next].kind)]+'</b>';
+          const card=find('.journey-win');card.classList.add('break157');card.querySelector('p').after(peek);
+          deck.querySelector('strong').textContent=next<3?'あさの みちへ':next<6?'☀ おひるの みちへ':'☀ ゆうがたの みちへ';
           find('.journey-win h1').before(deck);
         }
       }
@@ -940,6 +948,7 @@
     switch(a){
       case 'home':show('home');return;
       case 'hero':picker();break;
+      case 'layout157':flat157=!flat157;map();break;
       case 'map':map();break;
       case 'later':postpone();break;
       case 'flags':openFlags();break;

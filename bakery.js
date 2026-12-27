@@ -943,6 +943,45 @@ const Bakery=(()=>{
       if(!dragged)fly(bag(q.selected),from,find('.bk-guest>svg'),'handoff');
     }
   }
+  function practiceChange(){
+    const target=sum(q.returned)||60;
+    const {d,row,msg}=Fine.panel('れんしゅう　'+target+'えんを かえそう');
+    d.classList.add('coin-play157');
+    const last=document.createElement('div'),plate=Playroom.btn(row,'',()=>put(chosen)),till=document.createElement('div');
+    row.before(last);row.append(till);till.className='drawer157';plate.className='plate157';
+    let chosen=null,coins=[],pointer=null;
+    const face=xs=>xs.map(money).join('');last.innerHTML=q.returned.length?'まえ　'+face(q.returned):'みほん　'+face([50,10]);
+    function update(){
+      const total=sum(coins);
+      plate.innerHTML=(coins.length?face(coins):'ここに １まいずつ')+'<b>'+total+' えん</b>';
+      const key=a=>a.slice().sort((x,y)=>x-y).join();
+      msg.textContent=total===target?(key(coins)===key(q.returned)?'ぴったり！ べつの おかねでも ためそう':'ぴったり！ '+coins.length+'まいで できた！'):total>target?(total-target)+'えん おおいよ。１まい もどせるよ':'あと '+(target-total)+'えん';
+      for(const b of till.children){b.setAttribute('aria-pressed',String(+b.dataset.coin===chosen));b.disabled=total>=target}
+    }
+    function put(v){
+      if(v==null||sum(coins)>=target)return;
+      if(coins.length>=24){msg.textContent='おさらが いっぱい！ おおきい おかねも つかってみよう';return}
+      coins.push(v);chosen=null;chime('key');update();
+    }
+    for(const n of tender.filter(n=>n<=Math.max(100,target))){
+      const b=Playroom.btn(till,'',()=>{chosen=n;update();msg.textContent=n+'えん → おさらへ'});b.dataset.coin=n;b.innerHTML=money(n);
+      b.onpointerdown=e=>{
+        if(pointer||e.button!==0)return;
+        b.setPointerCapture(e.pointerId);
+        const ghost=document.createElement('span');ghost.className='carry157';ghost.innerHTML=money(n);d.append(ghost);
+        pointer={id:e.pointerId,ghost};b.onpointermove(e)
+      };
+      b.onpointermove=e=>{if(pointer?.id!==e.pointerId)return;pointer.ghost.style.left=e.clientX+'px';pointer.ghost.style.top=e.clientY+'px';plate.classList.toggle('ready',plate.contains(document.elementFromPoint(e.clientX,e.clientY)))};
+      b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+        if(pointer?.id!==e.pointerId)return;
+        const hit=e.type==='pointerup'&&plate.classList.contains('ready');pointer.ghost.remove();pointer=null;plate.classList.remove('ready');
+        if(hit){put(n);const stop=e=>e.stopImmediatePropagation();b.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>b.removeEventListener('click',stop,true),250)}
+      }
+    }
+    Playroom.btn(row,'↶ １まい',()=>{coins.pop();chosen=null;update()});
+    Playroom.btn(row,'べつの かえしかた',()=>{if(sum(coins)===target)last.innerHTML='まえ　'+face(coins);coins=[];chosen=null;update()});
+    update()
+  }
   function receipt(){
     const now=new Date(),pad=n=>String(n).padStart(2,'0');
     const stamp=now.getFullYear()+'/'+pad(now.getMonth()+1)+'/'+pad(now.getDate())+'　'+pad(now.getHours())+':'+pad(now.getMinutes());
@@ -956,6 +995,7 @@ const Bakery=(()=>{
       '<div class="bk-ident"><span>'+stamp+'</span><span>No. '+String(stats.total).padStart(4,'0')+'</span></div>'+
       '<hr>'+lineItems+'<hr>'+row('ごうけい　'+q.ids.length+'こ',q.total,'bk-due')+
       row('もらった おかね',sum(q.paid))+row('おつり',sum(q.returned))+
+      '<div class="slip157">'+q.returned.map(money).join('')+'</div>'+btn('practice157','おつりで あそぶ ›')+
       '<div class="bk-marks">'+[0,1,2].map(n=>'<i class="'+(n<((stats.total-1)%3+1)?'ink':'')+'">'+bread(1)+'</i>').join('')+'<b>３こで ★１</b></div><small>ありがとうございました</small></div></div></section>';
   }
   function sheet(close){
@@ -1030,6 +1070,7 @@ const Bakery=(()=>{
     if(item){held=item;highlight(item);sfx('click');return}
     const [action,arg]=b.dataset.act.split(':'),n=Number(arg);
     if(action==='bun'){message(BakeryTill.same(q.selected,q.ids)?'pack0':'pick2');return}
+    if(action==='practice157'&&q.phase==='done'){practiceChange();return}
     if(action==='roleplay'){
       if(q.phase==='done'||q.phase==='pick'&&!q.selected.length){
         stats.style='play';skipIndex=0;next();return;
