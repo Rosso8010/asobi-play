@@ -180,7 +180,11 @@
      row.before(amount);
      function confirmPick(item){
        row.replaceChildren();
-       if(item)row.append(sprite(item,series));
+       if(item){
+         const display=el('div','star-pouch my-piece show158');
+         display.append(sprite(item,series),el('b','','てんじの みほん'));row.append(display);
+         buttonRow('↶ えらびなおす',choose)
+       }
        const prize=el('strong','prize-title',item?(item.reading||item.name):'おまかせで １こ');
        row.append(prize);
        buttonRow('やめる',()=>d.close());

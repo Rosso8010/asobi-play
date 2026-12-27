@@ -61,7 +61,7 @@ function render(){
  const orientation=matchMedia('(orientation:portrait)').matches?'p':'l';
  const signature=view+'-'+zone+'-'+last+orientation+recent().join(',');if(previous===signature){q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}previous=signature;
  home.dataset.world=view;stage.hidden=view==='list';
- bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+shortcuts()+'</div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>もういちど</small>'+name(last)+'</span>›</button>':'');
+ bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+shortcuts()+'<button class="pinGame158" aria-label="ちかみちを えらぶ">⚑</button></div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>もういちど</small>'+name(last)+'</span>›</button>':'');
  const action=bar.querySelector('.quickgame');if(action&&last)bar.querySelector('.quickgame[data-start="'+last+'"]')?.classList.add('lastplay');
  if(view==='list'){stage.replaceChildren();lastScene='';return}
  if(view==='map'){
@@ -77,6 +77,16 @@ function render(){
 home.addEventListener('click',e=>{
  const b=e.target.closest('button');if(e.target===port){port.close();return}if(!b)return;
  const d=b.dataset;
+ if(b.matches('.pinGame158')){
+   const picker=document.querySelector('#pin-game');
+   const {d:panel,row,msg}=Fine.panel('ちかみちを えらぼう');
+   row.classList.add('quick158');msg.textContent='ちずの いちばんめに でるよ';
+   for(const id of ['',...games]){
+     const pick=Playroom.btn(row,'',()=>{picker.value=id;picker.onchange();panel.close()});
+     pick.innerHTML=id?art(id)+'<b>'+name(id)+'</b>':'↻ おまかせ';pick.setAttribute('aria-pressed',String(id===picker.value))
+   }
+   return
+ }
  if(d.start){const target=card(d.start);if(!target)return;target.launchRect=b.getBoundingClientRect();port.close();try{target.click()}finally{delete target.launchRect}}
  else if(d.view){view=d.view;try{localStorage.setItem('asobi-view155',view)}catch{}render()}
  else if(d.zone){zone=+d.zone;render()}

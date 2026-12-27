@@ -11,11 +11,12 @@
    if(mode==='sing'&&next!=='sing'&&document.querySelector('#check-mic')?.dataset.busy)document.querySelector('#check-mic').click();
    const arm=document.querySelector('#song-arm');
    if(arm&&(arm.getAttribute('aria-pressed')==='true')!==(next==='sing'))arm.click();
-   mode=next;rec.hidden=mode!=='sing';hands.hidden=!rec.hidden;
+   stopPulse();mode=next;rec.hidden=mode!=='sing';hands.hidden=!rec.hidden;
    for(const b of tabs.children)b.setAttribute('aria-pressed',b.dataset.view157===mode);
    if(mode!=='sing'){
      hands.querySelector('b').textContent=mode==='listen'?'すきな きょくを えらぼう':'てを たたいて みよう';
      icon.textContent=mode==='listen'?'🎧':'👏';hands.querySelector('output').hidden=mode==='listen';
+     pulse.hidden=mode!=='beat';steps.hidden=pulse.hidden;
      hands.querySelector('button').textContent=mode==='listen'?'👏 てびょうしで あそぶ':'♪ ポン！'
    }
    try{localStorage.setItem('asobi-uta-view',mode)}catch{}
@@ -25,6 +26,37 @@
  }
  hands.querySelector('button').onclick=()=>beat.click();
  beat.addEventListener('click',()=>{if(mode!=='beat')choose('beat');hands.querySelector('output').textContent=beat.textContent;icon.classList.remove('clap');void icon.offsetWidth;icon.classList.add('clap')});
+ const steps=document.createElement('div');steps.className='feet158';
+ for(let i=1;i<=4;i++){const n=document.createElement('span');n.textContent='👣 '+i;steps.append(n)}
+ hands.querySelector('output').before(steps);
+ let timer=0;
+ const pulse=Playroom.btn(hands,'▶ ４はく × ４',()=>{
+   if(timer){stopPulse();return}
+   document.querySelector('#uta-end').click();let i=0;
+   pulse.textContent='■ とめる';
+   function tick(){
+     if(i===16||!document.querySelector('#scr-uta.active')||document.hidden||mode!=='beat'){stopPulse();return}
+     paintBeat(i);
+     if(musicEnabled())try{
+       const ctx=ac(),o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;
+       o.frequency.value=i%4?460:730;g.gain.setValueAtTime(.095,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);
+       o.connect(g);g.connect(Feel.output(ctx));o.start();o.stop(t+.1)
+     }catch{}
+     i++;timer=setTimeout(tick,600)
+   }
+   tick()
+ });
+ pulse.className='pulse158';
+ function paintBeat(n){
+   [...steps.children].forEach((s,i)=>s.classList.toggle('now',i===n%4));
+   if(!Feel.still()&&!PREF.calm)icon.animate?.([{transform:'scale(.9)'},{transform:'scale(1)'}],{duration:180})
+ }
+ function stopPulse(){clearTimeout(timer);timer=0;pulse.textContent='▶ ４はく × ４';[...steps.children].forEach(s=>s.classList.remove('now'))}
+ let freeBeat=0;
+ beat.addEventListener('click',()=>{if(!timer)paintBeat(freeBeat++)});
+ document.querySelector('#songs').addEventListener('click',stopPulse,true);
+ document.querySelector('#uta-end').addEventListener('click',stopPulse);
+ window.addEventListener('pagehide',stopPulse);
  try{const prev=localStorage.getItem('asobi-uta-view');if(['listen','beat','sing'].includes(prev))mode=prev}catch{}
  choose(mode);
 })();

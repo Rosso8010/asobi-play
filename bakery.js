@@ -944,7 +944,16 @@ const Bakery=(()=>{
     }
   }
   function practiceChange(){
-    const target=sum(q.returned)||60;
+    let target=sum(q.returned)||60;
+    const denominations=tender.filter(n=>n<=Math.max(100,target));
+    // Count unordered ways, capped at two. The practice plate holds at most 24 pieces.
+    function hasAlternative(n){
+      const counts=Array.from({length:25},()=>new Uint8Array(n+1));counts[0][0]=1;
+      for(const value of denominations)for(let k=1;k<=24;k++)for(let t=value;t<=n;t++)
+        counts[k][t]=Math.min(2,counts[k][t]+counts[k-1][t-value]);
+      return counts.reduce((a,line)=>a+line[n],0)>1
+    }
+    let multiple=hasAlternative(target),exchange=false;
     const {d,row,msg}=Fine.panel('れんしゅう　'+target+'えんを かえそう');
     d.classList.add('coin-play157');
     const last=document.createElement('div'),plate=Playroom.btn(row,'',()=>put(chosen)),till=document.createElement('div');
@@ -955,7 +964,10 @@ const Bakery=(()=>{
       const total=sum(coins);
       plate.innerHTML=(coins.length?face(coins):'ここに １まいずつ')+'<b>'+total+' えん</b>';
       const key=a=>a.slice().sort((x,y)=>x-y).join();
-      msg.textContent=total===target?(key(coins)===key(q.returned)?'ぴったり！ べつの おかねでも ためそう':'ぴったり！ '+coins.length+'まいで できた！'):total>target?(total-target)+'えん おおいよ。１まい もどせるよ':'あと '+(target-total)+'えん';
+      msg.textContent=total===target?(!multiple?'１えんが '+coins.length+'まいで ぴったり！':key(coins)===key(q.returned)?'ぴったり！ べつの おかねでも ためそう':'ぴったり！ '+coins.length+'まいで できた！'):total>target?(total-target)+'えん おおいよ。１まい もどせるよ':'あと '+(target-total)+'えん';
+      extra.hidden=!multiple&&total!==target;
+      extra.textContent=multiple?'べつの かえしかた':'あと '+(5-target)+'えんで ５えん。かえてみる？';
+      if(exchange&&total===5)msg.textContent=coins.length===1?'５えん １まいも おなじ！':'１えん ５まいと ５えん １まいは おなじ！';
       for(const b of till.children){b.setAttribute('aria-pressed',String(+b.dataset.coin===chosen));b.disabled=total>=target}
     }
     function put(v){
@@ -963,7 +975,7 @@ const Bakery=(()=>{
       if(coins.length>=24){msg.textContent='おさらが いっぱい！ おおきい おかねも つかってみよう';return}
       coins.push(v);chosen=null;chime('key');update();
     }
-    for(const n of tender.filter(n=>n<=Math.max(100,target))){
+    for(const n of denominations){
       const b=Playroom.btn(till,'',()=>{chosen=n;update();msg.textContent=n+'えん → おさらへ'});b.dataset.coin=n;b.innerHTML=money(n);
       b.onpointerdown=e=>{
         if(pointer||e.button!==0)return;
@@ -979,7 +991,13 @@ const Bakery=(()=>{
       }
     }
     Playroom.btn(row,'↶ １まい',()=>{coins.pop();chosen=null;update()});
-    Playroom.btn(row,'べつの かえしかた',()=>{if(sum(coins)===target)last.innerHTML='まえ　'+face(coins);coins=[];chosen=null;update()});
+    const extra=Playroom.btn(row,'',()=>{
+      if(!multiple){
+        exchange=multiple=true;target=5;
+        d.querySelector('h2,h3').textContent='れんしゅう　５えんに かえよう';
+        last.innerHTML=face([1,1,1,1,1])+' ＝ '+face([5]);coins=[];chosen=null;update();return
+      }
+      if(sum(coins)===target)last.innerHTML='まえ　'+face(coins);coins=[];chosen=null;update()});
     update()
   }
   function receipt(){
@@ -993,6 +1011,7 @@ const Bakery=(()=>{
     return '<section class="bk-printer" aria-label="レシート"><div class="bk-throat" aria-hidden="true"><i></i></div>'+
       '<div class="bk-paper-feed"><div class="bk-slip"><h3>★ ほしの パンやさん ★</h3>'+
       '<div class="bk-ident"><span>'+stamp+'</span><span>No. '+String(stats.total).padStart(4,'0')+'</span></div>'+
+      '<section class="goods158">ちゅうもん '+q.ids.map(bread).join('')+' → ふくろ '+q.packed.map(i=>bread(q.selected[i])).join('')+'</section>'+
       '<hr>'+lineItems+'<hr>'+row('ごうけい　'+q.ids.length+'こ',q.total,'bk-due')+
       row('もらった おかね',sum(q.paid))+row('おつり',sum(q.returned))+
       '<div class="slip157">'+q.returned.map(money).join('')+'</div>'+btn('practice157','おつりで あそぶ ›')+

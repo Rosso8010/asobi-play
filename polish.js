@@ -23,7 +23,7 @@ const Fine=(()=>{
       function draw(i){
         [...nav.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
         v.replaceChildren();list.replaceChildren();
-        let focus;
+        let focus;list.scrollTop=0;
         JAPAN_MAP.filter(p=>area(p.code)===i).forEach(p=>{
           const path=paths.find(n=>n.dataset.pref===p.id).cloneNode(false);
           const got=owned.some(n=>n.id===p.id);
@@ -31,9 +31,15 @@ const Fine=(()=>{
           const b=button(list,(got?'★ ':'')+p.name,choose);b.append(el('small','',p.reading));
           path.setAttribute('fill',got?'#64c7b0':'#cae1f0');path.setAttribute('stroke','#417488');path.setAttribute('aria-label',p.name);
           path.onclick=choose;path.onkeydown=e=>{if([' ','Enter'].includes(e.key))choose()};
-          const mark=()=>{focus?.classList.remove('pointed');focus=path;focus.classList.add('pointed')};
+          const mark=()=>{
+            focus?.classList.remove('pointed');focus=path;focus.classList.add('pointed');
+            list.querySelector('.selected158')?.classList.remove('selected158');b.classList.add('selected158')
+          };
           b.onfocus=b.onpointerenter=mark;v.append(path);
-          const listen=button(list,'♪',()=>{mark();speak(p.reading,'ja-JP',.85)});
+          const listen=button(list,'♪',()=>{
+            mark();list.scrollTop+=b.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-b.offsetHeight)/2;
+            msg.textContent=p.name+'　'+p.reading;speak(p.reading,'ja-JP',.85)
+          });
           listen.className='pref-voice157';listen.setAttribute('aria-label',p.name+'を きく');
           if(p.id===hit){mark();b.classList.add('nearby')}
         });
@@ -139,6 +145,13 @@ const Fine=(()=>{
       }
     }
     PlayLab.sign(row.parentElement,ch,playLast);
+    const examples={シ:'🍣 スシ',ツ:'👕 シャツ',ソ:'🥤 ソーダ',ン:'🍞 パン'};
+    const word=el('strong','example158',examples[ch]);row.after(word);
+    row.querySelectorAll('.pair-path').forEach(b=>{
+      const c=b.textContent.trim();
+      b.addEventListener('click',()=>{word.textContent=examples[c];PlayLab.traceLast(row.parentElement,b.querySelector('path[stroke="#0a816e"]'))})
+    });
+    button(row,'さいごだけ かく',()=>{const b=[...row.querySelectorAll('.pair-path')].find(b=>b.textContent.trim()===ch);b?.click()});
   }
   function firstBlock(ctx,from,to,u){
     if(!from)return;

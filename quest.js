@@ -56,9 +56,10 @@
    b.setAttribute('aria-pressed',manual());box.appendChild(b);
  }
  const restKey='asobi-rush-break-v1';
- function rests(){try{return localStorage.getItem(restKey)==='5';}catch(_){return false;}}
+ function restChoice(){try{return localStorage.getItem(restKey)??(localStorage.getItem(speedKey)==='0'?'0':'first')}catch{return 'first'}}
+ function rests(){return restChoice()!=='0'}
  function setupBreak(b){
-   function refresh(){b.textContent=rests()?'✓ ５こで ひとやすみ':'５こで ひとやすみ　オフ';b.setAttribute('aria-pressed',String(rests()));}
+   function refresh(){b.textContent=restChoice()==='first'?'はじめの ５こで ひとやすみ':rests()?'✓ ５こで ひとやすみ':'５こで ひとやすみ　オフ';b.setAttribute('aria-pressed',String(rests()));}
    b.onclick=()=>{try{localStorage.setItem(restKey,rests()?'0':'5');}catch(_){notify('ほぞん できませんでした');}refresh();};
    refresh();
  }
@@ -73,15 +74,15 @@
       if(again)advance();else leaveRun();
    }
    const movie=body.querySelector('.rb-movie');if(movie){d.box.prepend(movie);movie.play().catch(()=>movie.remove())}
-   d.box.appendChild(btn('もう５こ',()=>exit(true),'quest-primary'));
+   d.box.appendChild(btn('▶ つぎへ',()=>exit(true),'quest-primary'));
    const t=run.route[run.index],index=catalogue().findIndex(x=>x.key===t.key);
    if(index>=0){
-     const again=btn('もういちど　'+(t.name||t.label||'この あそび'),()=>{
+     const again=btn('↻ もういちど　'+(t.name||t.label||'この あそび'),()=>{
        d.close();overlay=null;paused=false;sessionStart+=Date.now()-pausedAt;replay()
      },'again157');
      const art=el('span','rb-icon');art.innerHTML=RushBook.badge(index);again.prepend(art);d.box.append(again)
    }
-   d.box.appendChild(btn('きょうは おしまい',()=>exit(false)));
+   d.box.appendChild(btn('⌂ きょうは おしまい',()=>exit(false)));
  }
  function pause(){if(!active||paused)return;paused=true;pausedAt=Date.now();Object.keys(clocks).forEach(function(k){clocks[k].pause();});RushStudio.stop();RushStudio.quiet();var d=modal('一時停止','再開すると、止めたところから続きます。');overlay=d;if(run&&run.continuous){
    if(run.discovery){const card=el('div','run-photo');card.innerHTML='<span class="rb-icon">'+RushBook.badge(catalogue().findIndex(t=>t.key===run.discoveryKey))+'</span>';card.append(document.createTextNode('できた！ '+run.discovery));d.box.append(card)}
@@ -112,7 +113,7 @@
    if(run.continuous)body.querySelector('h1').textContent=line.text;
    Coach.speak(line);
  }
- body.appendChild(el('p','quest-earned',run.continuous?('ほしが '+stars+'こ に なったよ！'):'スペシャルスター：'+stars));var row=controls();if(run.continuous){if(rests()&&run.clears%5===0){updateBar();intermission();return;}const countdown=el('div','rush-next-count',manual()?'えらんでね':'つぎの あそびへ');body.appendChild(countdown);row.appendChild(btn('つぎへ ▶',advance,'quest-primary'));row.appendChild(btn('もういちど',replay));row.appendChild(btn('おやすみ',pause));addMsg();updateBar();let stopped=manual();
+ body.appendChild(el('p','quest-earned',run.continuous?('ほしが '+stars+'こ に なったよ！'):'スペシャルスター：'+stars));var row=controls();if(run.continuous){if(rests()&&run.clears%5===0&&(run.clears===5||restChoice()==='5')){updateBar();intermission();return;}const countdown=el('div','rush-next-count',manual()?'えらんでね':'つぎの あそびへ');body.appendChild(countdown);row.appendChild(btn('つぎへ ▶',advance,'quest-primary'));row.appendChild(btn('もういちど',replay));row.appendChild(btn('おやすみ',pause));addMsg();updateBar();let stopped=manual();
  const freeze=()=>{stopped=true;countdown.textContent='えらんでね';};
  row.addEventListener('pointerdown',freeze,{once:true});
  row.addEventListener('focusin',freeze,{once:true});

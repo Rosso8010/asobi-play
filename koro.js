@@ -303,7 +303,11 @@ window.createKoro=function(){
   meter.append(ruler);
   let clueNote=null,showDrop=false;
   const tape=meter.querySelector('.kr-tape'),fill=tape.firstChild,amount=meter.querySelector('strong');
+  const mark=document.createElement('span');mark.className='mark158';tape.append(mark);
   function gauge(){
+    mark.hidden=mode<0||!oldRun||!allowance(mode);
+    if(!mark.hidden){mark.style.left=Math.max(1,Math.min(99,100*(1-oldRun.len/allowance(mode))))+'%';mark.title='まえ '+Math.round(oldRun.len)}
+
     const cap=allowance(mode),rest=cap-used()-(drag?.distance||0);
     const remaining=Math.max(0,Math.floor(rest+.000001));
     const free=mode<0,over=rest<-.000001;
@@ -718,11 +722,27 @@ window.createKoro=function(){
   meter.append(compare);
   let replay=null,fork=-1,lastLayout=[],changedPart=null;
   let oldRun=null,activeRun=null;
+  function savePair(run){
+    if(mode<0||!run)return true;
+    try{localStorage.setItem('asobi-rail-pair-v1-'+mode,JSON.stringify({parts:run.parts,len:run.len,goal:run.goal}));return true}
+    catch{say('ほぞん できなかったよ。このまま あそぼう');return false}
+  }
+  function readPair(){
+    if(mode<0)return;
+    try{
+      const r=JSON.parse(localStorage.getItem('asobi-rail-pair-v1-'+mode));
+      if(!r||!Array.isArray(r.parts)||r.parts.length>160||!Number.isFinite(r.len)||r.len<0||!r.parts.every(loadPart))return;
+      oldRun={parts:r.parts.map(loadPart),len:r.len,goal:!!r.goal,trace:[]};
+      swap.hidden=JSON.stringify(oldRun.parts)===JSON.stringify(snapshot());
+      swap.textContent='⇄ '+Math.round(r.len)+' の みち'
+    }catch{}
+  }
   const swap=Playroom.btn(meter,'⇄ まえの コース',()=>{
     if(!oldRun||drag)return;
     if(replay)compare.click();
     const before=snapshot(),other=oldRun;
     oldRun=activeRun&&JSON.stringify(activeRun.parts)===JSON.stringify(before)?activeRun:{parts:before,len:used(),trace:[],goal:false};
+    if(!savePair(oldRun)){oldRun=other;return}
     activeRun=other;restore(other.parts.map(copyPart));commit(before);trace=other.trace;
     previousTrace=oldRun.trace;lastLayout=[];balls=[];toggleTrace(true);resetReplay();
     swap.textContent='⇄ '+Math.round(oldRun.len)+' の みち';brief();invalidate();sfx('drop')
@@ -829,6 +849,7 @@ window.createKoro=function(){
     parts=m<0?[]:current().build();spawnPt=m<0?{x:68,y:38}:current().sp();
     if(drafts[m])restore(drafts[m].map(p=>({...p})));
     else if(m<0)starter();
+    if(m>=0)readPair();
     updateChips();setTool(m>=railStart?'rail':'ball');setPage(hasLevel()?1:0);saveBuild();
   }
   function dims(t){
@@ -903,6 +924,7 @@ window.createKoro=function(){
   }
   $('#kr-stay').onclick=dismiss;
   remix.onclick=()=>{
+    if(activeRun&&used()>0&&!savePair(activeRun))return;
     dismiss();setTool('rail');sfx('pop');toggleTrace(true);say('さっきと ちがう みちを ひこう！');
     if(trace.length){previousTrace=trace;trace=[]}
     if(activeRun&&used()>0){
@@ -929,7 +951,7 @@ window.createKoro=function(){
     launched=performance.now();impact=null;
     if(mode>=0)balls=[];
     balls.push({x:clamp(x,14,W-14),y:clamp(y,16,FLOOR-16),vx:0,vy:0,r:14,spin:0,warpCd:0,notes:new Set(),trail:[],smile:0});
-    if(mode>=0&&activeRun?.trace.length>2)oldRun=activeRun;
+    if(mode>=0&&activeRun?.trace.length>2&&(!oldRun?.goal||activeRun.goal)){oldRun=activeRun;savePair(oldRun)}
     swap.hidden=!oldRun||mode<0;
     if(oldRun)swap.textContent='⇄ '+Math.round(oldRun.len)+' の みち';
     const layout=parts.filter(p=>!p.locked).map(({t,x,y,x2,y2,pts})=>({t,x,y,x2,y2,pts:pts?.slice()}));
@@ -1227,7 +1249,7 @@ window.createKoro=function(){
             b3.dead=true; got=true; stars++;
             const notesHit=b3.notes.size;
             why.textContent=(b3.railUsed?'↝ レールを たどって':mode===0?'◩ さかを すべって':'● ころがって')+(notesHit?'　♪ '+notesHit+'こ とおって':'')+'　→　★ ゴール！';
-            if(activeRun)activeRun.goal=true;
+            if(activeRun){activeRun.goal=true;if(!oldRun)savePair(activeRun)}
             remix.hidden=mode<0;
             remix.textContent=used()>0?'↝ みじかい みち':'↝ べつの みち';
             if(used()>0||oldRun)why.textContent+='　線 '+Math.round(used())+(oldRun?' ／ まえ '+Math.round(oldRun.len)+(oldRun.goal?' ✓':''):'');

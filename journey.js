@@ -69,9 +69,22 @@
     }catch(_){}
     Atelier.expireTrays(date);loadHero();map();
   }
+  function memoryKey(){return grade<0?'asobi-trip-photo-v1':'asobi-day-photo-v1-'+grade}
+  function rememberCard(value){
+    try{localStorage.setItem(memoryKey(),JSON.stringify({date,value:String(value).slice(0,12)}))}catch{}
+  }
+  function lastCard(){
+    try{
+      const photo=JSON.parse(localStorage.getItem(memoryKey()));
+      if(!photo||(grade>=0&&photo.date!==date))return '';
+      const c=photo.value;
+      const tile=/^#[a-f0-9]{6}$/i.test(c)?'<i style="background:'+c+'"></i>':/^[ぁ-んァ-ヶ一-龠a-zA-Z0-9ー♪−+×÷ ]{1,12}$/.test(c)?c:'';
+      return tile?'<span class="memory158">まえの１まい '+tile+'</span>':''
+    }catch{return ''}
+  }
   function resumeLabel(task,number){
     const tray=task.kind==='mix'&&Atelier.pendingTray(task.seed);
-    return '<span class="resume-name">'+(tray?'おさらの つづき':'つづきから')+' →<small>'+number+'　'+titles[kinds.indexOf(task.kind)]+'</small></span>';
+    return lastCard()+'<span class="resume-name">'+(tray?'おさらの つづき':'つづきから')+' →<small>'+number+'　'+titles[kinds.indexOf(task.kind)]+'</small></span>';
   }
   const length=()=>grade<0?1000:10;
   const completed=()=>grade<0?state.trip:state.daily[grade];
@@ -664,7 +677,7 @@
         if(kind!=='kanji'&&d>0)play();
       }
       box.querySelectorAll('.trial').forEach(b=>b.onclick=()=>{
-        if(b.textContent===String(answer))win(praiseFor(praise));
+        if(b.textContent===String(answer)){rememberCard(answer);win(praiseFor(praise))}
         else{
           retried=true;RushStudio.stop();b.disabled=true;react('think');sfx('pop');
           if(kind==='keisan')msg(Number(b.textContent)<answer?'もうすこし おおきい かずだよ':'もうすこし ちいさい かずだよ');
@@ -695,7 +708,7 @@
       let split=v<0;
       const seq=Array.from({length:size},()=>pool[r(pool.length)]);let n=0;
       box.classList.add('trail-ear');
-      box.innerHTML='<h2></h2><div class="echo-road"><canvas class="echo-owl" aria-hidden="true"></canvas><div class="echo-slots"></div></div><div class="pitch-tools">'+make('listen','♪ きく','class="travel-go"')+make('part','１おんずつ')+make('tips','★ きくコツ','class="trail-coach"')+make('aid','おてほん')+'</div>'+Atelier.keyboard(pool,false,'data-tone');
+      box.innerHTML='<h2></h2><div class="echo-road"><canvas class="echo-owl" aria-hidden="true"></canvas><div class="echo-slots"></div></div><div class="pitch-tools">'+make('listen',earAudio()?'♪ きく':'▷ めで まねる','class="travel-go"')+make('part','１おんずつ')+make('tips','★ きくコツ','class="trail-coach"')+make('aid','おてほん')+'</div>'+Atelier.keyboard(pool,false,'data-tone');
       const owl=PlayMotion.owl(box.querySelector('.echo-owl'));
       const buttons=[...box.querySelectorAll('[data-tone]')];
       const key=k=>buttons.find(b=>+b.dataset.tone===k);
@@ -707,7 +720,7 @@
         const group=copy?'follow':size===1?'oneTone':n?'continueTone':'melody';
         const clues=ModeCoach.hints(group);
         if(copy&&size===1)clues[1]=ModeCoach.hints('oneTone')[0];
-        tips.textContent='★ きくコツ';
+        tips.textContent=earAudio()?'★ きくコツ':'★ ヒント';
         Coach.buttonStep(tips,clues,onHint);
       }
       setTips();
@@ -717,7 +730,7 @@
       }
       const part=find('[data-j=part]'),listen=find('[data-j=listen]');
       function slots(mood=1){
-        box.querySelector('h2').textContent=split||copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう';
+        box.querySelector('h2').textContent=!earAudio()?'めで まねよう':split||copy?'ひかった けんばんを おそう':size===1?'おなじ おとを おそう':'きこえた じゅんに おそう';
         if(mood===1)owl.wait();
         box.querySelector('.echo-slots').innerHTML=seq.map((k,j)=>'<b class="'+(j<n?'ok':j===n?'now':'')+'">'+(j<n?'✓ '+label(k):j+1)+'</b>').join('');
         find('.trail-task-name').textContent='おとあて　'+size+'おんの もんだい'+(split?' ／ いまは １おんずつ':'');
@@ -744,7 +757,7 @@
         stop();react('listen');tips.disabled=true;const token=serial;
         slots(0);
         buttons.forEach(b=>{b.disabled=true;b.classList.remove('sung','pair-choice')});
-        if(!PREF.volume)return reveal();
+        if(!earAudio())return reveal();
         const notes=miss!=null?[miss,seq[n]]:split?[seq[n]]:seq.slice(n);
         try{
           const c=ac();await c.resume();if(token!==serial)return;
@@ -789,9 +802,10 @@
         if(n===size){
           if(size>=2&&!copy)task.challenge={kind:'ear',ready:!demonstrated&&!split&&!retried&&!usedHelp};
           box.querySelectorAll('button').forEach(x=>x.disabled=true);
-          win(demonstrated?'yayCopy':praiseFor(size>1?'yayEcho':copy?'yayCopy':'yayEar'));return;
+          rememberCard('♪ '+seq.map(label).join(''));win(demonstrated?'yayCopy':praiseFor(size>1?'yayEcho':copy?'yayCopy':'yayEar'));return;
         }
         setTips();
+        if(!earAudio()){reveal();return}
         if(split){play();return;}
         react('idea');msg(seq.slice(0,n).map(label).join(' → ')+'　つぎは？');
       });return;
@@ -812,7 +826,7 @@
           if(mood==='think')retried=true;
           react(mood);
         },
-        win(pct){if(d>0)task.challenge={kind:'mix',ready:pct>=85&&!usedHelp};return win(pct===100?'yayExact':praiseFor('yayMix'),pct+'%！',true);}
+        win(pct,color){rememberCard(color);if(d>0)task.challenge={kind:'mix',ready:pct>=85&&!usedHelp};return win(pct===100?'yayExact':praiseFor('yayMix'),pct+'%！',true);}
       });return;
     }
     let list,correct,cue,ask,say;

@@ -303,6 +303,13 @@ body.from-asobi.in-battle .kingdom-back{display:none}
 #s-battle #battleCallout{top:23%;font-size:clamp(16px,2.6vw,25px);pointer-events:none}
 #leadUnit{display:flex;align-items:center;position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);border:3px solid white;border-radius:28px;box-shadow:0 5px 0 #1039624a;background:#183563ed;padding:10px 22px;font-size:clamp(18px,2.5vw,29px);gap:14px;line-height:1.4;white-space:nowrap;color:white;pointer-events:none;z-index:2}
 #leadUnit[hidden]{display:none}#leadUnit small{display:block;font-size:.73em;color:var(--gold)}#leadUnit .deckSprite{width:clamp(94px,15vw,144px);height:clamp(75px,12vw,115px)}
+#ovResultBox{width:min(94vw,632px);max-height:93dvh}
+.compare158 section>b{white-space:nowrap}.compare158 section{border-top:1px solid #ffffff36;margin-top:6px;padding-top:5px}
+.compare158 section>div{flex:1;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:4px}
+.compare158 section>div span{background:#344972;border-radius:10px;padding:4px;font-size:14px}
+.compare158 section>div small{display:block;font-size:13px;color:#cfeff9}
+@media(max-width:580px){.compare158 section{flex-wrap:wrap}#ovResultBox .compare158 svg{width:80%}}
+.compare158{font-size:14px;color:white;background:#233755;border-radius:16px;padding:8px}.compare158 section{display:flex;align-items:center;justify-content:space-around;gap:5px}.compare158 svg{width:37%;flex:none}.compare158 b{color:#ffdf86}
 .review157{font-size:14px;margin:10px 0;color:#fff4c0}.review157 div{display:flex;justify-content:center;gap:6px;margin-top:4px}.review157 span{flex:1;max-width:150px;background:#171935;border:1px solid #646b95;border-radius:10px;padding-bottom:5px}.review157 svg{display:block;width:100%}
 #ovResultBox{border:4px solid #ffe09b;border-radius:34px;background:linear-gradient(140deg,#303668,#261a48)}
 @media(max-width:680px),(max-height:540px){#s-battle{--deckH:84px}#deckRow{gap:3px}#s-battle .btop .mini{font-size:11px;padding:2px 4px;min-height:30px}#s-battle .moneyrow:before,#deckRow .roleDot{display:none}#deckRow .cost,#deckRow .uname,#deckRow .cost b{font-size:11px;gap:0;padding-inline:1px}#battleStatusMain,#battleStatusSub{font-size:11px}#leadUnit{font-size:15px;padding:5px 10px;top:41%}}
@@ -1516,6 +1523,23 @@ $("#deckRow").addEventListener("click",function(ev){
   spawnAlly(b.getAttribute("data-sp"));
 });
 // Keep only the last deployment. No canvas copies or save data.
+function observe158(){
+  var point={a:null,e:null};
+  for(var u of B.allies)if(!u.dead)point.a=Math.max(u.x/B.field,point.a||0);
+  for(var v of B.enemies)if(!v.dead)point.e=Math.min(v.x/B.field,point.e??1);
+  return point;
+}
+function compare158(){
+  var key="mofu-wars-review-v1-"+B.stg.id,prev=null;
+  var now={calls:B.calls158||[],at:B.at158||null};
+  try{prev=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify(now))}catch(e){}
+  function show158(label,r){
+    var seq=Array.isArray(r.calls)?r.calls.slice(0,3).filter(x=>x&&Object.prototype.hasOwnProperty.call(UMAP,x.id)&&Number.isFinite(x.t)).map((x,i)=>'<span>'+['①','②','③'][i]+' '+stats(x.id).n+'<small>'+x.t.toFixed(1)+'秒</small></span>').join(""):"";
+    function pin(x,y,c,s){return Number.isFinite(x)?'<text text-anchor="middle" x="'+clamp(10+240*x,10,250)+'" y="'+y+'" fill="'+c+'" font-size="17">'+s+'</text>':""}
+    return '<section><b>'+label+'</b><div>'+(seq||'まだ よんでいない')+'</div>'+(r.at?'<svg viewBox="0 0 260 42"><path stroke="#a0b6cd" stroke-width="3" d="M10 21H250M10 14V28M250 14V28"/>'+pin(r.at.a,17,"#75ffe6","●")+pin(r.at.e,39,"#ffb781","▲")+'</svg>':'　10秒より まえに おわったよ')+'</section>'
+  }
+  return '<div class="compare158"><b>はじめの３たい ・ 10秒の とき　● なかま　▲ てき</b>'+(prev?show158('まえ',prev):'')+show158('いま',now)+'</div>'
+}
 function sample157(){
   var frames=B.review157.frames,now={t:B.t,a:0,e:B.field,hasA:false,hasE:false};
   for(var a of B.allies)if(!a.dead){now.a=Math.max(a.x,now.a);now.hasA=true}
@@ -1545,6 +1569,7 @@ function spawnAlly(id){
   e.x=125+Math.random()*10;
   B.allies.push(e);
   if(!B.sim){
+    B.calls158=B.calls158||[];if(B.calls158.length<3)B.calls158.push({id:id,t:B.t});
     B.review157={unit:st.n,frames:[]};sample157();
     if(B.teach){B.teach=false;$("#leadUnit").hidden=true;var pick=$("#deckRow .focusUnit");if(pick)pick.classList.remove('focusUnit')}
     var button=$('[data-sp="'+id+'"]');
@@ -1786,6 +1811,7 @@ function step(dt){
   B.allies.sort(byX); B.enemies.sort(byX);
   moveSide(B.allies,B.enemies,dt,1);
   moveSide(B.enemies,B.allies,dt,2);
+  if(!B.sim&&!B.at158&&B.t>=10)B.at158=observe158();
   if(B.review157&&B.t-B.review157.frames.at(-1).t>=.5)sample157();
   stepShots(dt);
 
@@ -3259,7 +3285,7 @@ function finish(win,timeup){
   if(win && next && stgOpenById(next)) h+='<button class="btn" data-next="'+next+'">▶ つぎへ</button>';
   h+='<button class="btn sub" data-again="1">🔁 もういちど</button>'+
      '<button class="btn sub" data-home="1">🏠 きちへ</button></div>';
-  $("#ovResultBox").innerHTML=h+review157();
+  $("#ovResultBox").innerHTML=h+compare158()+review157();
   $("#ovResult").classList.add("on");
 }
 function stgOpenById(id){ var s=STAGES[id]; return s && stgOpen(s.ch,s.i); }

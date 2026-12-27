@@ -416,7 +416,8 @@
       }
       row.before(sample);sample.className='paint-swatch157';redraw();
       let past=[];try{past=JSON.parse(localStorage.getItem('asobi-mix-book-v1')||'[]')}catch{}
-      const colors=[...new Set([lastPaint.dataset.hex,color,...(Array.isArray(past)?past:[]),'#e94756','#f7bf25','#007c8c','#414bb8'])].filter(x=>/^#[a-f0-9]{6}$/i.test(x)).slice(0,10);
+      let pinned=[];try{const a=JSON.parse(localStorage.getItem('asobi-color-pin-v1'));if(Array.isArray(a))pinned=a.slice(0,6)}catch{}
+      const colors=[...new Set([lastPaint.dataset.hex,color,...pinned,...(Array.isArray(past)?past:[]),'#e94756','#f7bf25','#007c8c','#414bb8'])].filter(x=>/^#[a-f0-9]{6}$/i.test(x)).slice(0,10);
       colors.forEach((c,i)=>{
         const pick=Playroom.btn(row,'',()=>{ink=c;redraw();row.querySelectorAll('.dot157').forEach(b=>b.textContent=b===pick?'✓':'')});
         pick.setAttribute('aria-label',(i+1)+'ばんの いろ');pick.className='dot157';pick.style.backgroundColor=c
@@ -425,12 +426,36 @@
       Playroom.btn(row,'このいろで かく',()=>{d.close();OE.usePaint(ink)});
       Playroom.btn(row,'もようを おす',()=>{
         if(!ready||busy||pointer||!current().visible||!current().opacity){d.querySelector('p').textContent='かける レイヤーを えらんでね';return}
-        commitSelection();remember();const w=WIDTH*.68;
-        current().canvas.getContext('2d').drawImage(sample,(WIDTH-w)/2,(HEIGHT-w*164/256)/2,w,w*164/256);
-        changed();d.close()
+        commitSelection();
+        const preview=canvas(640,Math.round(640*HEIGHT/WIDTH)),base=composite(),ctx=preview.getContext('2d');
+        sample.replaceWith(preview);preview.className='paper158';row.replaceChildren();
+        let scale=.42,angle=0,x=.5,y=.5,finger=null;
+        function stamp(g,w,h){
+          const a=w*scale,b=a*164/256;
+          g.save();g.translate(w*x,h*y);g.rotate(angle);g.drawImage(sample,-a/2,-b/2,a,b);g.restore()
+        }
+        function paint(){
+          const w=preview.width,h=preview.height,vertical=Math.abs(Math.sin(angle))>.5;
+          const rx=scale*(vertical?164/256:1)/2,ry=scale*w/h*(vertical?1:164/256)/2;
+          x=Math.max(rx,Math.min(1-rx,x));y=Math.max(ry,Math.min(1-ry,y));
+          ctx.globalAlpha=1;ctx.drawImage(base,0,0,w,h);ctx.globalAlpha=.68;stamp(ctx,w,h);
+          ctx.globalAlpha=1;ctx.strokeStyle='#00756a';ctx.setLineDash([6,4]);ctx.strokeRect(w*(x-rx),h*(y-ry),w*rx*2,h*ry*2)
+        }
+        preview.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;preview.setPointerCapture(finger);preview.onpointermove(e)};
+        preview.onpointermove=e=>{if(finger!==e.pointerId)return;const r=preview.getBoundingClientRect();x=(e.clientX-r.left)/r.width;y=(e.clientY-r.top)/r.height;paint()};
+        preview.onlostpointercapture=()=>finger=null;
+        Playroom.btn(row,'大小',()=>{scale=scale===.42?.24:.42;paint()});
+        Playroom.btn(row,'↻ まわす',()=>{angle+=Math.PI/2;paint()});
+        Playroom.btn(row,'やめる',()=>d.close());
+        Playroom.btn(row,'✓ ここに おす',()=>{
+          if(!ready||busy||pointer||!current().visible)return;
+          remember();stamp(current().canvas.getContext('2d'),WIDTH,HEIGHT);changed();d.close()
+        });
+        d.addEventListener('close',()=>{base.width=preview.width=1},{once:true});
+        d.querySelector('p').textContent='かみの うえで うごかしてね';paint()
       });
       Playroom.btn(row,'⇄ ききて',()=>{toolbar.classList.toggle('left157');try{localStorage.setItem('asobi-left-tools',toolbar.classList.contains('left157')?'1':'0')}catch{}});
-      d.querySelector('p').textContent='もようは まんなかに おせるよ。もどす で もとどおり'
+      d.querySelector('p').textContent='もようは ばしょを えらべるよ。もどす で もとどおり'
     });shelf.className='basic';shelf.id='oe-shelf157';toolbar.append(shelf);
     try{toolbar.classList.toggle('left157',localStorage.getItem('asobi-left-tools')==='1')}catch{}
     const more=button('もっと ＋',()=>layout(!toolbar.classList.contains('simple')));

@@ -38,7 +38,7 @@
  function record(seq,result){
    const s=sessions[level];
    s.log=s.log.filter(r=>r.seq!==seq);
-   if(level===0&&s.guess){
+   if(level===0&&s.guess&&seq==='a'){
      s.report='よそう　'+s.guess+'　→　けっか　'+(result==='はしが でた'?'でた':'でない');
      s.guess=null;
    }
@@ -146,7 +146,7 @@
    const prompts=pace<0?['ひとつずつ おして くらべよう','花を ひとつずつ おしてみよう','はんぶん でたら １こめを のこそう','↑ か ↓ から はじめよう']:
      pace>0?['ひとつだけで はしを だそう','ふたつの 花を ２かい ともそう','３つの いろを じゅんに おそう','ちがう みちを ２つ みつけよう']:goals;
    ui.innerHTML='<div class="topbar">'+button('exit','⌂ きょうは おしまい')+'<strong>ひらめきラボ</strong>'+PlayLevel.button('spark')+button('name','<span data-star-name></span> ✎','aria-label="なまえを かえる"')+'</div>'+
-     '<div class="spark-body '+(solo?'hands':'')+'"><nav aria-label="ほかの めんへ">'+tabs+button('sky','✦ そらの たび','class="discover-start"')+'</nav><h2>'+(level===4?(pace>0?'ひとつだけで あかりを つけよう':'とうだいの あかりを つけよう'):prompts[level])+'</h2>'+
+     '<div class="spark-body '+(solo?'hands':'')+'"><nav aria-label="ほかの めんへ">'+tabs+button('water','水門・風車','class="discover-start"')+button('sky','✦ そらの たび','class="discover-start"')+'</nav><h2>'+(level===4?(pace>0?'ひとつだけで あかりを つけよう':'とうだいの あかりを つけよう'):prompts[level])+'</h2>'+
      scene(s)+'<div class="spark-message '+(s.won?'success':'')+'" role="status">'+(s.won?'<strong>✓ できた！</strong>':level===0&&s.discovered?'<strong>✓ クリアずみ</strong>':s.demo?'<span data-star-name></span> が ':'')+s.msg+'</div>'+
      seq+(solo?'':'<div class="spark-row">'+options+button('try',route?'うごかす':'ためす','class="spark-run"')+'</div>')+
      '<div class="spark-log" aria-label="ためした けっか">'+(log|| (level===0?'赤と 青の スイッチを おしてみよう':level===1?'絵の 花に さわってみよう':' '))+'</div>'+
@@ -408,12 +408,17 @@
      latch=PlayLevel.value('spark')<0&&level===1;
      render();return;
    }
+   if(k==='water'){clearHeld();Fine158.lab();return}
    if(k==='guess'){
      const d=Playroom.dialog('つぎは はしが でるかな？');
      d.querySelector('p').textContent='よそうと くらべて みよう。ちがっても はっけん！';
-     for(const g of ['でる','でない','よそう なし'])Playroom.btn(d.querySelector('.play-row'),g,()=>{
+     d.querySelector('h2').textContent='● あかだけなら？';
+     for(const g of ['でる','でない','よそう なし']){
+       const option=Playroom.btn(d.querySelector('.play-row'),g,()=>{
        s.guess=g==='よそう なし'?null:g;d.close();render()
-     });
+       });
+       if(g!=='よそう なし')option.insertAdjacentHTML('afterbegin','<svg width="108" height="46" viewBox="0 0 100 46" style="display:block"><rect y="29" width="100" height="17" fill="#90dbf5"/><path fill="#39a071" d="M0 15h23v24H0zM77 15h23v24H77z"/><circle cx="12" cy="8" r="7" fill="#e84c61"/>'+(g==='でる'?'<rect x="20" y="14" width="60" height="7" fill="#a15c2d"/>':'')+'</svg>')
+     }
      return
    }
    if(k==='watch'){RushStudio.stop();demoVideo();return;}
