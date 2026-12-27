@@ -145,7 +145,7 @@
    const prompts=pace<0?['ひとつずつ おして くらべよう','花を ひとつずつ おしてみよう','はんぶん でたら １こめを のこそう','↑ か ↓ から はじめよう']:
      pace>0?['ひとつだけで はしを だそう','ふたつの 花を ２かい ともそう','３つの いろを じゅんに おそう','ちがう みちを ２つ みつけよう']:goals;
    ui.innerHTML='<div class="topbar">'+button('exit','⌂ きょうは おしまい')+'<strong>ひらめきラボ</strong>'+PlayLevel.button('spark')+button('name','<span data-star-name></span> ✎','aria-label="なまえを かえる"')+'</div>'+
-     '<div class="spark-body '+(solo?'hands':'')+'"><nav aria-label="ほかの めんへ">'+tabs+'</nav><h2>'+(level===4?(pace>0?'ひとつだけで あかりを つけよう':'とうだいの あかりを つけよう'):prompts[level])+'</h2>'+
+     '<div class="spark-body '+(solo?'hands':'')+'"><nav aria-label="ほかの めんへ">'+tabs+button('sky','✦ そらの たび','class="discover-start"')+'</nav><h2>'+(level===4?(pace>0?'ひとつだけで あかりを つけよう':'とうだいの あかりを つけよう'):prompts[level])+'</h2>'+
      scene(s)+'<div class="spark-message '+(s.won?'success':'')+'" role="status">'+(s.won?'<strong>✓ できた！</strong>':level===0&&s.discovered?'<strong>✓ クリアずみ</strong>':s.demo?'<span data-star-name></span> が ':'')+s.msg+'</div>'+
      seq+(solo?'':'<div class="spark-row">'+options+button('try',route?'うごかす':'ためす','class="spark-run"')+'</div>')+
      '<div class="spark-log" aria-label="ためした けっか">'+(log|| (level===0?'赤と 青の スイッチを おしてみよう':level===1?'絵の 花に さわってみよう':' '))+'</div>'+
@@ -395,6 +395,7 @@
      say(latch?'ひとつずつ おすと、ゆびを はなしても のこるよ。':level===1?'ゆびを ２ほん つかってみよう。':'スイッチを おしてね。');return;
    }
    if(k==='exit'){show('home');return;}
+   if(k==='sky'){if(!paused)Discovery.sky();return}
    if(k==='name'){Journey.picker(true);return;}
    if(k==='level'||k==='next'){
      stop();level=k==='next'?level+1:n;

@@ -375,7 +375,18 @@
     side.appendChild(button('レイヤーを削除',function(){if(layers.length===1){note('最後の１枚は残します');return;}if(!confirm('選んでいるレイヤーを削除しますか？ 元に戻すこともできます。'))return;commitSelection();remember();layers.splice(active,1);active=Math.min(active,layers.length-1);layerUI();changed();}));
     side.appendChild(button('選んだ絵を大きく',function(){if(!floating)return;floating.w*=1.15;floating.h*=1.15;selection.w=floating.w;selection.h=floating.h;render();}));side.appendChild(button('選んだ絵を小さく',function(){if(!floating)return;floating.w/=1.15;floating.h/=1.15;selection.w=floating.w;selection.h=floating.h;render();}));side.appendChild(button('選んだ絵を回転 ↻',function(){if(!floating)return;floating.angle+=Math.PI/12;render();}));side.appendChild(button('選択を確定 ✓',function(){commitSelection();changed();}));
     side.appendChild(button('表示をもどす ⤢',function(){zoom=1;angle=0;pan={x:0,y:0};render();}));
-    var redo=button('↪ やりなおす',function(){if(!future.length||busy)return;commitSelection();history.push(snapshot());restore(future.pop());});toolbar.prepend(redo);toolbar.prepend(document.getElementById('oe-undo'));var fresh=document.getElementById('oe-clear');fresh.classList.add('studio-new');side.appendChild(fresh);var modeNav=document.createElement('nav');modeNav.className='studio-mode-tabs';modeNav.setAttribute('aria-label','お絵描きのモード');var free=button('✏ 自由に描く',function(){});free.setAttribute('aria-current','page');modeNav.appendChild(free);document.querySelectorAll('#scr-oekaki .oe-modebtn').forEach(function(b){modeNav.appendChild(b);});document.querySelector('#scr-oekaki .topbar').after(modeNav);
+    var redo=button('↪ やりなおす',function(){if(!future.length||busy)return;commitSelection();history.push(snapshot());restore(future.pop());});toolbar.prepend(redo);toolbar.prepend(document.getElementById('oe-undo'));var fresh=document.getElementById('oe-clear');fresh.classList.add('studio-new');side.appendChild(fresh);var modeNav=document.createElement('nav');modeNav.className='studio-mode-tabs';modeNav.setAttribute('aria-label','お絵描きのモード');var free=button('✏ 自由に描く',function(){});free.setAttribute('aria-current','page');modeNav.appendChild(free);
+    const print=button('✿ もよう',function(){
+      if(!ready||busy||pointer)return;
+      Discovery.print(function(pattern){
+        if(!ready||busy||!current().visible||!current().opacity)return false;
+        commitSelection();remember();
+        const d=Math.min(WIDTH,HEIGHT)*.94;
+        current().canvas.getContext('2d').drawImage(pattern,(WIDTH-d)/2,(HEIGHT-d)/2,d,d);
+        changed();return true;
+      });
+    });
+    print.id='oe-pattern';modeNav.appendChild(print);document.querySelectorAll('#scr-oekaki .oe-modebtn').forEach(function(b){modeNav.appendChild(b);});document.querySelector('#scr-oekaki .topbar').after(modeNav);
     // Keep the full toolbar available without filling the first drawing screen.
     const lastPaint=button('まぜた いろ',()=>{toolButtons.pen.click();colorInput.value=color=lastPaint.dataset.hex;note('まぜた いろで かこう')});
     lastPaint.className='paint-chip';lastPaint.hidden=true;

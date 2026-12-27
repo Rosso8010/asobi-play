@@ -62,8 +62,8 @@ window.RushStudio = (() => {
     select.value=preferred;
     if(select.selectedIndex<0)select.selectedIndex=0;
     $('reading-note').textContent=select.value===zd?
-      'ずんだもん（ノーマル）で読みます。未収録の文は端末の声に切り替わります。':
-      !synth?'このブラウザでは端末の声を使えません。':'端末にある声で読み上げます。';
+      'ずんだもん（ノーマル）。未収録の文は端末内の声がある場合に読みます。':
+      !synth?'このブラウザでは端末の声を使えません。':voices.some(v=>v.localService&&/^ja/i.test(v.lang))?'端末にある声で読み上げます。':'日本語の端末内音声が見つかりません。ずんだもんの収録音声が使えます。';
   }
   // The voice bank contains only generated phrases. Decode the requested MP3s, not the whole collection.
   const zd='voicevox:zundamon';
@@ -149,7 +149,8 @@ window.RushStudio = (() => {
       const ja=/^ja/i.test(lang);
       const options=voices.filter(v=>v.localService&&v.lang.replace('_','-').toLowerCase()===lang.toLowerCase());
       const voice=ja?options.find(v=>v.voiceURI===preferred)||options[0]:options[0];
-      if(voice)u.voice=voice;
+      if(!voice){done?.();return}
+      u.voice=voice;
       u.lang=lang;u.rate=Math.min(1.35,Math.max(.52,(rate||.9)*speed));
       u.onend=u.onerror=()=>{if(talking===u){talking=null;done?.();}};
       talking=u;synth.speak(u);

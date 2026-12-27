@@ -686,6 +686,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <link rel="stylesheet" href="journey.css">
 <link rel="stylesheet" href="koro.css">
 <link rel="stylesheet" href="spark.css">
+<link rel="stylesheet" href="discovery.css">
 <link rel="stylesheet" href="quest.css">
 <link rel="stylesheet" href="museum.css">
 <link rel="stylesheet" href="rush-experience.css">
@@ -1038,7 +1039,10 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
       <div class="ks-friend" aria-hidden="true"><strong>５もん クリア！</strong></div>
       <div id="ks-celebrate-sub">そのちょうし!</div>
       <div id="ks-solution"></div>
-      <button id="ks-next" class="actbtn" hidden>つぎへ →</button>
+      <div id="ks-compare" hidden></div>
+      <div class="ks-rest"><button id="ks-finish" class="actbtn" hidden>⌂ おしまい</button>
+      <button id="ks-investigate" class="actbtn" hidden>くらべてみる</button>
+      <button id="ks-next" class="actbtn" hidden>つぎへ →</button></div>
     </div>
     <div id="ks-path" role="group" aria-label="けいさんの あそびかた"><button id="ks-warm">はじめて　５まで</button><button id="ks-regular">いつもの</button><button id="ks-minus">− マイナス</button></div>
     <div class="ks-journey">
@@ -1120,11 +1124,12 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
       <div id="set-data-status" class="settings-data-status">このボタンは学習記録のみ。作品・録音は下の「作品もまとめて書き出す」で保存してください。</div>
     </div>
     <a href="classic/" id="edition-link" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:12px 0;padding:12px 16px;border:2px solid #91cfc1;border-radius:16px;background:#effcf6;color:#115d59;text-decoration:none;text-align:left"><strong style="font-size:17px">旧版で遊ぶ　↗</strong><span style="font-size:13px;line-height:1.5;color:#385661">11月9日版を開きます。星や作品は別々に保存されます。</span></a>
+    <details id="discovery-notes"><summary>✦ 遊びの記録と 次のヒント</summary><div></div></details>
     <div class="settings-actions"><button id="set-update" class="actbtn">🔄 更新を確認</button><button id="settings-close" class="quizbtn">できた</button></div>
-    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.21-v152</div>
+    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.27-v153</div>
   </div>
 </div>
-<div id="app-update" class="app-update" role="status"><strong>✨ あたらしい「あそびのくに」が じゅんびできたよ</strong><button id="app-update-now">いま きりかえる</button></div>
+<div id="app-update" hidden role="status"><strong>✨ あたらしい「あそびのくに」が じゅんびできたよ</strong><button id="app-update-now">いま きりかえる</button></div>
 
 <canvas id="fx-cv"></canvas>
 <div id="flash"></div>
@@ -1215,6 +1220,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <script src="travel-world.js"></script>
 <script src="journey.js"></script>
 <script src="spark.js"></script>
+<script src="discovery.js"></script>
 <link rel="stylesheet" href="play-lab.css">
 <link rel="stylesheet" href="play-next.css">
 <script>
@@ -1235,7 +1241,7 @@ function rr(ctx,x,y,w,h,r){ // rounded rect path (Safari15 has no ctx.roundRect)
 }
 
 /* ================= global comfort settings ================= */
-var APP_VERSION='2026.12.21-v152';
+var APP_VERSION='2026.12.27-v153';
 var PREF={sound:true,speech:true,calm:false};
 try{
   var savedPref=JSON.parse(localStorage.getItem('asobi-settings-v1')||'null');
@@ -1321,7 +1327,7 @@ var CONF=(function(){
   function size(){cv.width=window.innerWidth; cv.height=window.innerHeight;}
   size(); window.addEventListener('resize',size);
   function burst(x,y,n){
-    if(PREF.calm)n=Math.min(n,14);
+    wakeGameLoop();if(PREF.calm)n=Math.min(n,14);
     for(var i=0;i<n;i++){
       ps.push({x:x,y:y,vx:(Math.random()-0.5)*560,vy:-Math.random()*560-140,
         rot:Math.random()*6.3,vr:(Math.random()-0.5)*14,life:0.9+Math.random()*0.8,
@@ -1330,7 +1336,7 @@ var CONF=(function(){
   }
   // 絵文字の雨 (でんたく演出など)
   function rain(chars,n){
-    if(PREF.calm)n=Math.min(n,7);
+    wakeGameLoop();if(PREF.calm)n=Math.min(n,7);
     for(var i=0;i<n;i++){
       ps.push({x:Math.random()*cv.width,y:-30-Math.random()*260,
         vx:(Math.random()-0.5)*70,vy:230+Math.random()*260,
@@ -1364,7 +1370,7 @@ var CONF=(function(){
     }
     ps=alive;
   }
-  return {clear:function(){ps=[];dirty=false;ctx.clearRect(0,0,cv.width,cv.height);},burst:burst,rain:rain,tick:tick};
+  return {busy:()=>dirty||ps.length,clear:function(){ps=[];dirty=false;ctx.clearRect(0,0,cv.width,cv.height);},burst:burst,rain:rain,tick:tick};
 })();
 
 /* ================= screens ================= */
@@ -1399,7 +1405,7 @@ function show(name){
   RushStudio.stop();
   var el=document.getElementById('scr-'+cur);
   if(el)el.classList.remove('active');
-  cur=name;if(window.PLAY_STARS)PLAY_STARS.enter(name);
+  cur=name;wakeGameLoop();if(window.PLAY_STARS)PLAY_STARS.enter(name);
   if(name!=='home'&&window.HOME)HOME.remember(name);
   var nextScreen=document.getElementById('scr-'+cur);
   nextScreen.classList.add('active');
@@ -1542,40 +1548,92 @@ var DATA_PORT=(function(){
 
 /* ================= connection / update status ================= */
 var PWA=(function(){
-  var net=$('#home-net'),toast=$('#app-update'),reloadBtn=$('#app-update-now'),reg=null,hadController=!!navigator.serviceWorker&&!!navigator.serviceWorker.controller,reloading=false;
-  var networkToken=0;
-  function fetchReady(r){return new Promise(function(resolve){var channel=new MessageChannel(),timer=setTimeout(function(){channel.port1.close();resolve(false);},4000);channel.port1.onmessage=function(e){clearTimeout(timer);channel.port1.close();resolve(e.data&&e.data.ready===true);};r.active.postMessage({type:'CHECK_OFFLINE'},[channel.port2]);});}
-  function network(){
-    var online=navigator.onLine!==false,text=online?'ネット接続あり · オフライン保存を確認中':'Wi-Fiなし · 保存したあそびを使います';net.classList.toggle('offline',!online);net.textContent='● '+text;net.setAttribute('aria-label',text);net.title=text;
-    if(!navigator.serviceWorker||!window.caches){net.textContent='● この開き方ではオフライン保存は使えません';return;}
-    var id=++networkToken;
-    navigator.serviceWorker.getRegistration().then(function(r){if(!r||!r.active)return null;return fetchReady(r);}).then(function(result){if(id!==networkToken)return;if(result===true)text=online?'オフライン保存 完了':'Wi-Fiなしで あそべます';else text=online?'ネット接続あり · オフライン保存は未完了':'オフライン保存が未完了です';net.textContent='● '+text;net.setAttribute('aria-label',text);}).catch(function(){if(id===networkToken)net.textContent='● オフライン保存を確認できません';});
+  const net=$('#home-net'),toast=$('#app-update'),btn=$('#app-update-now'),st=$('#settings-status');
+  const sw=navigator.serviceWorker, watched=new WeakSet();
+  let reg, pending, snapshot=null, checked=-Infinity, checking=false, applying=false, available=false, timeout;
+  st.before(toast);
+  toast.className='update-choice';toast.hidden=true;
+  function draw(){
+    const online=navigator.onLine!==false;
+    const text=!sw||!window.caches?'この開き方ではオフライン保存は使えません':
+      snapshot===true?(online?'オフライン保存 完了':'Wi-Fiなしで あそべます'):
+      snapshot===false?'オフライン保存が未完了です':snapshot==='unknown'?'保存を確認できません':'オフライン保存を確認中';
+    net.classList.toggle('offline',!online);
+    if(net.title!==text){net.textContent='● '+text;net.title=text;net.setAttribute('aria-label',text)}
   }
-  function ready(){toast.classList.add('show');$('#settings-status').textContent='あそびのくに '+APP_VERSION+' ／ 新しい更新の準備ができました。';}
-  function switchNow(){
-    if(reloading)return;
-    reloading=true;
-    try{sessionStorage.setItem('asobi-last-auto-update',APP_VERSION);}catch(e){}
+  function network(force=false){
+    draw();
+    if(!sw||!window.caches||pending||(!force&&performance.now()-checked<60000))return;
+    const worker=sw.controller||reg?.active;
+    if(!worker)return;
+    const channel=new MessageChannel();
+    function finish(result){
+      clearTimeout(timer);channel.port1.close();
+      if(pending!==channel)return;
+      pending=null;
+      if(worker!==(sw.controller||reg?.active)){network(true);return}
+      if(result){snapshot=!!result.ready;checked=performance.now();if(result.version&&result.version!==APP_VERSION)ready()}
+      else if(snapshot===null){snapshot='unknown';checked=performance.now()}
+      draw();
+    }
+    pending=channel;
+    const timer=setTimeout(()=>finish(null),6000);
+    channel.port1.onmessage=e=>finish(e.data);
+    try{worker.postMessage({type:'CHECK_OFFLINE'},[channel.port2])}catch{finish(null)}
+  }
+  function ready(){
+    if(available)return;
+    available=true;toast.hidden=false;
+    $('#settings-open').classList.add('has-update');
+    $('#settings-open').setAttribute('aria-label','おとな設定　更新できます');
+    st.textContent='あそびのくに '+APP_VERSION+' ／ 更新できます。あとで切り替えても大丈夫です。';
+  }
+  function reload(){
+    clearTimeout(timeout);
+    try{sessionStorage.setItem('asobi-return-settings','1')}catch{}
     location.reload();
   }
+  btn.onclick=()=>{
+    if(applying||cur!=='home'||$('#settings-ovl').classList.contains('hidden'))return;
+    applying=btn.disabled=true;
+    if(!reg?.waiting){reload();return}
+    timeout=setTimeout(()=>{applying=btn.disabled=false;st.textContent='切り替えを確認できません。もう一度お試しください。'},10000);
+    reg.waiting.postMessage({type:'ACTIVATE_UPDATE'});
+  };
   function watch(r){
-    reg=r;if(r.waiting&&navigator.serviceWorker.controller)ready();
-    r.addEventListener('updatefound',function(){var w=r.installing;if(!w)return;w.addEventListener('statechange',function(){if(w.state==='installed'&&navigator.serviceWorker.controller)ready();});});
+    reg=r;
+    if(r.waiting&&sw.controller)ready();
+    if(watched.has(r))return;
+    watched.add(r);
+    function track(){
+      const w=r.installing;
+      if(!w||watched.has(w))return;
+      watched.add(w);
+      w.addEventListener('statechange',()=>{
+        if(w.state==='installed'&&sw.controller)ready();
+        if(w.state==='redundant'&&!available)st.textContent='新しい版の保存ができませんでした。今の版で遊べます。';
+      });
+    }
+    track();r.addEventListener('updatefound',track);network();
+    if(!r.active)sw.ready.then(()=>network());
   }
-  function check(){
-    var st=$('#settings-status');st.textContent='更新を確認しています…';
-    if(!('serviceWorker' in navigator)||!window.isSecureContext||location.protocol==='file:'){st.textContent='あそびのくに '+APP_VERSION+' ／ この開き方では自動更新を使いません。';return;}
-    navigator.serviceWorker.getRegistration().then(function(r){if(!r){st.textContent='Wi-Fiにつないで公開版を一度開いてください。';return;}watch(r);return r.update().then(function(){setTimeout(function(){if(!toast.classList.contains('show'))st.textContent='あそびのくに '+APP_VERSION+' ／ 最新です。';},700);});}).catch(function(){st.textContent='確認できませんでした。Wi-Fi接続を確認してください。';});
+  async function check(){
+    if(checking||available)return;
+    if(!sw||!window.isSecureContext||location.protocol==='file:'){st.textContent='この開き方では更新を使えません。';return}
+    checking=true;st.textContent='更新を確認しています…';
+    try{
+      const r=await sw.getRegistration();watch(r);
+      if(!available)await r.update();
+      network(true);
+      if(!available)st.textContent=r.installing?'新しい版を保存しています…':'あそびのくに '+APP_VERSION+' ／ 最新です。';
+    }catch{if(!available)st.textContent='更新を確認できません。Wi-Fi接続を確認してください。'}
+    finally{checking=false}
   }
-  reloadBtn.addEventListener('click',switchNow);
-  window.addEventListener('online',network);window.addEventListener('offline',network);network();
-  if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('controllerchange',function(){
-    if(reloading)return;
-    network();if(!hadController){hadController=true;return;}
-    if(navigator.onLine!==false&&$('#scr-home').classList.contains('active')){setTimeout(switchNow,250);}
-    else ready();
-  });}
-  return{check:check,watch:watch,network:network};
+  window.addEventListener('online',()=>network());window.addEventListener('offline',draw);
+  sw?.addEventListener('controllerchange',()=>{if(applying)reload();else network(true)});
+  try{if(sessionStorage.getItem('asobi-return-settings')){sessionStorage.removeItem('asobi-return-settings');window.addEventListener('load',()=>$('#settings-open').click(),{once:true})}}catch{}
+  network();
+  return {check,watch,network};
 })();
 $('#set-update').addEventListener('click',PWA.check);
 
@@ -2892,9 +2950,9 @@ var KS=(function(){
     el.className=tone||'';
   }
   function updJourney(fill){
-    var done=fill==null?score%5:fill,remain=5-done;
-    if(remain===0)$('#ks-next-five').textContent='🎉 おまつり!';
-    else $('#ks-next-five').textContent='あと'+remain+'もんで おまつり!';
+    var done=fill==null?sessionSolved%5:fill,remain=5-done;
+    if(remain===0)$('#ks-next-five').textContent='５もん できたね！';
+    else $('#ks-next-five').textContent='あと '+remain+'もんで ひとやすみ';
     var dots='';
     for(var i=0;i<5;i++)dots+='<i class="'+(i<done?'on':'')+'"></i>';
     $('#ks-five').innerHTML=dots;
@@ -3144,6 +3202,47 @@ var KS=(function(){
   }
   $('#ks-think').onclick=function(){coachStep();};
   $('#ks-next').onclick=function(){if(answered)gen();};
+  // An optional comparison within the same operation. Never score it.
+  function compareAfter(q,pause){
+    const box=$('#ks-compare'),open=$('#ks-investigate');
+    box.hidden=true;box.replaceChildren();$('#ks-finish').hidden=!pause;
+    $('#ks-next').textContent=sessionSolved%5===0?'つづける →':'つぎへ →';
+    open.hidden=true;
+    if(!pause||q.warm||q.signed)return;
+    const sub=q.m==='sub',mul=q.m==='mul',div=q.m==='div';
+    if(!['add','sub','mul','div'].includes(q.m)||div&&q.b===0||mul&&q.a===0)return;
+    const step=div?q.b:1,limit=q.range==='double'?99:9;
+    let direction=(sub&&q.result<=0||!div&&q.b>=limit||div&&q.a+q.b>(q.range==='small'?9:99))?-1:1;
+    if(!div&&q.b+direction<0)return;
+    const a=q.a+(div?step*direction:0),b=q.b+(div?0:direction);
+    if(q.range==='double'&&b<10||q.range!=='small'&&a<10||b<1)return;
+    const delta=direction*(sub?-1:mul?q.a:1),next=q.result+delta;
+    if(next<0||a<0||div&&(next===0||a>(q.range==='small'?9:99)))return;
+    const op={add:'＋',sub:'−',mul:'×',div:'÷'}[q.m];
+    open.hidden=false;
+    open.onclick=()=>{
+      const title=document.createElement('strong'),hint=document.createElement('div'),choices=document.createElement('div');
+      title.textContent=a+' '+op+' '+b+' ＝ ？';
+      hint.textContent='さっきの '+q.result+' より どうなる？';hint.setAttribute('role','status');
+      choices.className='ks-compare-choices';
+      for(const n of [-1,1]){
+        const btn=document.createElement('button');btn.className='actbtn';
+        btn.textContent=n===1?'↑ おおきい':'↓ ちいさい';
+        btn.onclick=()=>{
+          if(Math.sign(delta)!==n){
+            hint.textContent=(div?'わける まえの かず':sub?'ひく かず':mul?'まとまりの かず':'たす かず')+'が '+step+(direction>0?' ふえたよ':' へったよ');
+            return;
+          }
+          sfx('star');choices.remove();
+          title.textContent=a+' '+op+' '+b+' ＝ '+next;
+          hint.textContent=(sub?'ひく かず':div?'わける まえ':mul?'まとまり':'たす かず')+'が '+step+(direction>0?' ふえて、':' へって、')+'こたえは '+Math.abs(delta)+(delta>0?' ふえたね！':' へったね！');
+        };
+        choices.appendChild(btn);
+      }
+      box.append(title,hint,choices);open.hidden=true;box.hidden=false;choices.firstChild.focus({preventScroll:true});
+    };
+  }
+  $('#ks-finish').onclick=()=>{if(answered)show('home')};
   var streak=0;
   function celebrateCorrect(mega,praise){
     var ov=$('#ks-celebrate');
@@ -3174,12 +3273,13 @@ var KS=(function(){
       answered=true;
       btn.classList.add('ok');
       score++;sessionSolved++;updScore();saveScore();cur.gotStar=PLAY_STARS.event('keisan',1,cur);
-      var mega=score%5===0;
+      var mega=sessionSolved%5===0,rest=mega||cur.helped||wrongs>0||PREF.calm;
       updJourney(mega?5:null);
       streak=wrongs?0:streak+1;
       var praise=Coach.praise({five:mega,retry:wrongs>0,help:cur.helped,minus:signed,streak:streak});
       setCoach(praise.text+'　'+explain(),'good');
       celebrateCorrect(mega,praise);
+      compareAfter(cur,rest);
       $('#ks-listen').disabled=true;
       RushStudio.stop();
       $('#ks-listen').hidden=true;
@@ -3189,12 +3289,12 @@ var KS=(function(){
       clearTimeout(readTimer);
       var solved=cur,earliest=performance.now()+(mega?1750:1450);
       function advanceAfterVoice(){
-        if(cur!==solved||window.cur!=='keisan'||!answered)return;
+        if(rest||cur!==solved||window.cur!=='keisan'||!answered)return;
         clearTimeout(nextTimer);
         nextTimer=setTimeout(gen,Math.max(100,earliest-performance.now()));
       }
       // Bound the wait even if a device voice never fires its completion event.
-      nextTimer=setTimeout(gen,6500);
+      if(!rest)nextTimer=setTimeout(gen,6500);
       readTimer=setTimeout(function(){
         if(window.cur==='keisan'&&cur===solved)Coach.speak(praise,advanceAfterVoice);
       },PREF.calm?50:180);
@@ -6115,12 +6215,13 @@ var BRAIN=(function(){
 });
 var COLORING=(function(){
   var box=$('#co-box'),cv=$('#co-cv'),ctx=cv.getContext('2d'),paint=document.createElement('canvas'),pctx=paint.getContext('2d'),img=new Image();
-  var W=0,H=0,d=1,template=0,color='#ff5f83',width=42,eraser=false,active={},undo=[],clearConfirm=0,hasPaint=false;img.src='coloring-atlas-v1.png';img.onload=function(){render();};
+  var W=0,H=0,d=1,template=0,color='#ff5f83',width=42,eraser=false,active={},undo=[],clearConfirm=0,hasPaint=false;img.onload=function(){render();};
   var colors=['#ff5f83','#ff9f43','#ffe05c','#68d391','#43c7e8','#5578e8','#9b6de3','#7b5545','#ffffff','#333333'];
   const paper=600;
   paint.width=paint.height=1200;pctx.scale(2,2);
   let side=1,token=0;
   function resize(){
+    if(!img.getAttribute('src'))img.src='coloring-atlas-v1.png';
     W=box.clientWidth;H=box.clientHeight;if(!W||!H)return;
     side=Math.min(W,H);d=Math.min(window.devicePixelRatio||1,2);
     cv.width=W*d;cv.height=H*d;render();
@@ -6142,9 +6243,31 @@ var COLORING=(function(){
     const r=cv.getBoundingClientRect();
     return {x:((e.clientX-r.left)*W/r.width-(W-side)/2)*paper/side,y:((e.clientY-r.top)*H/r.height-(H-side)/2)*paper/side};
   }
-  function commitPaper(){
-    ++token;NextPlay.save('coloring',template,hasPaint?paint.toDataURL():null,cv,box);
+  // Keep PNG and the existing DB schema. Resolve the previous stroke before
+  // undo, a new gesture, leaving or hiding. A late encoder cannot win.
+  let encoding=0;
+  function flushPaper(){
+    if(!encoding&&!Object.keys(active).length)return;
+    active={};encoding=0;++token;
+    NextPlay.save('coloring',template,hasPaint?paint.toDataURL():null,cv,box);
   }
+  function commitPaper(){
+    const id=encoding=++token;
+    if(!hasPaint||!paint.toBlob){flushPaper();return}
+    paint.toBlob(blob=>{
+      if(encoding!==id)return;
+      if(!blob){flushPaper();return}
+      const reader=new FileReader();
+      reader.onerror=()=>{if(encoding===id)flushPaper()};
+      reader.onload=()=>{
+        if(encoding!==id)return;
+        encoding=0;NextPlay.save('coloring',template,reader.result,cv,box);
+      };
+      reader.readAsDataURL(blob);
+    },'image/png');
+  }
+  window.addEventListener('pagehide',flushPaper);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPaper()});
   function restorePaper(src,renew=false){
     const id=++token;cv.style.pointerEvents=src?'none':'';active={};clearConfirm=0;coClear.textContent='🧽 けす';
     pctx.clearRect(0,0,paper,paper);hasPaint=false;render();
@@ -6156,7 +6279,7 @@ var COLORING=(function(){
   }
   function snapshot(){try{undo.push(hasPaint?(NextPlay.get("coloring",template)||paint.toDataURL()):null);if(undo.length>8)undo.shift();}catch(e){}}
   function down(e){var p=pos(e);if(p.x<0||p.y<0||p.x>paper||p.y>paper)return;
-    ++token;if(!Object.keys(active).length)snapshot();hasPaint=true;active[e.pointerId]=p;pctx.fillStyle=eraser?'rgba(0,0,0,1)':color;pctx.globalCompositeOperation=eraser?'destination-out':'source-over';pctx.beginPath();pctx.arc(p.x,p.y,width/2,0,6.29);pctx.fill();render();}
+    if(encoding)flushPaper();++token;if(!Object.keys(active).length)snapshot();hasPaint=true;active[e.pointerId]=p;pctx.fillStyle=eraser?'rgba(0,0,0,1)':color;pctx.globalCompositeOperation=eraser?'destination-out':'source-over';pctx.beginPath();pctx.arc(p.x,p.y,width/2,0,6.29);pctx.fill();render();}
   function move(e){var a=active[e.pointerId];if(!a)return;var p=pos(e);pctx.globalCompositeOperation=eraser?'destination-out':'source-over';pctx.strokeStyle=eraser?'rgba(0,0,0,1)':color;pctx.lineWidth=width;pctx.lineCap='round';pctx.lineJoin='round';pctx.beginPath();pctx.moveTo(a.x,a.y);pctx.lineTo(p.x,p.y);pctx.stroke();active[e.pointerId]=p;render();}
   function up(e){if(!active[e.pointerId])return;delete active[e.pointerId];pctx.globalCompositeOperation='source-over';if(!Object.keys(active).length)commitPaper()}
   cv.addEventListener('pointerdown',down);window.addEventListener('pointermove',function(e){if(cur==='coloring')move(e);});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
@@ -6177,20 +6300,20 @@ var COLORING=(function(){
   });
   selectColor(pal.children[1]);
   function openPaper(n){
-    template=n;undo=[];restorePaper(NextPlay.get('coloring',n));
+    flushPaper();template=n;undo=[];restorePaper(NextPlay.get('coloring',n));
     $$('.coloring-template').forEach(x=>x.classList.toggle('sel',+x.dataset.template===template));
   }
   $$('.coloring-template').forEach(b=>b.onclick=()=>{if(+b.dataset.template!==template){openPaper(+b.dataset.template);sfx('pop')}});
   for(const [id,w] of [['small',18],['big',42],['eraser',48]])$('#co-'+id).onclick=()=>{
     eraser=id==='eraser';width=w;selectColor(eraser?null:Array.from(pal.children).find(b=>b.dataset.hex===color||colors[Array.from(pal.children).indexOf(b)-1]===color));sfx('click')
   };
-  var coClear=$('#co-clear');coClear.addEventListener('click',function(){var now=Date.now();if(now-clearConfirm<2500){snapshot();restorePaper(null);commitPaper();sfx('pop');clearConfirm=0;coClear.textContent='🧽 けす';}else{clearConfirm=now;coClear.textContent='もういちど おして';sfx('tak');setTimeout(function(){if(Date.now()-clearConfirm>=2400){clearConfirm=0;coClear.textContent='🧽 けす';}},2500);}});$('#co-undo').addEventListener('click',function(){if(!undo.length){sfx('tak');return}const u=undo.pop();restorePaper(u,true);if(!u)commitPaper();});
+  var coClear=$('#co-clear');coClear.addEventListener('click',function(){var now=Date.now();if(now-clearConfirm<2500){flushPaper();snapshot();restorePaper(null);commitPaper();sfx('pop');clearConfirm=0;coClear.textContent='🧽 けす';}else{clearConfirm=now;coClear.textContent='もういちど おして';sfx('tak');setTimeout(function(){if(Date.now()-clearConfirm>=2400){clearConfirm=0;coClear.textContent='🧽 けす';}},2500);}});$('#co-undo').addEventListener('click',function(){if(!undo.length){sfx('tak');return}flushPaper();const u=undo.pop();restorePaper(u,true);if(!u)commitPaper();});
   NextPlay.ready.then(()=>{if(!token)openPaper(NextPlay.last('coloring')||0)});
   $('#co-save').addEventListener('click',function(){render();var data=cv.toDataURL('image/jpeg',.9);ARTSAVE.add('coloring',data,['きょうりゅう','うちゅうねこ','うみのおしろ','おかしのまち'][template]).then(function(){artSaved(box);sfx('yay');if(cur==='coloring'){ModeCoach.praise('yayArt');showSavedImage(data,false);}}).catch(function(){artSaved(box,'ほぞん できなかったよ\nもういちど ためしてね');sfx('tak');});});
-  return{enter:resize,resize:resize,
+  return{enter:resize,resize:resize,leave:flushPaper,
     resume(){const n=NextPlay.last('coloring');if(n!==undefined&&n!==template)openPaper(n)},
     async fresh(){
-      const n=template,src=NextPlay.get('coloring',n);
+      flushPaper();const n=template,src=NextPlay.get('coloring',n);
       if(!src)return;
       const [outline,ink]=[new Image(),new Image()];outline.src=img.src;ink.src=src;
       await Promise.all([outline.decode(),ink.decode()]);
@@ -6411,7 +6534,7 @@ var GALLERY=(function(){
 var GP=(function(){
   var curEl=$('#gp-cursor');
   var on=false,x=window.innerWidth/2,y=window.innerHeight/2,down=false;
-  window.addEventListener('gamepadconnected',function(){on=true; curEl.style.display='block'; move(0,0);});
+  window.addEventListener('gamepadconnected',function(){on=true;wakeGameLoop(); curEl.style.display='block'; move(0,0);});
   window.addEventListener('gamepaddisconnected',function(){
     if(!scan()){on=false; curEl.style.display='none';}
   });
@@ -6460,14 +6583,14 @@ var GP=(function(){
     }
     else if(pr&&moved){fire('pointermove');}
   }
-  return {tick:tick};
+  return {tick:tick,connected:()=>on};
 })();
 
 /* ================= boot ================= */
 hooks.kazu={enter:KZ.enter,leave:KZ.leave};
 hooks.koro={enter:KR.resize,leave:KR.leave};
 hooks.oekaki={enter:OE.resize,leave:OE.leave};
-hooks.coloring={enter:COLORING.enter};
+hooks.coloring={enter:COLORING.enter,leave:COLORING.leave};
 hooks.draw3d={enter:DRAW3D.enter,leave:DRAW3D.leave};
 hooks.gallery={enter:GALLERY.enter,leave:GALLERY.leave};
 hooks.brain={enter:BRAIN.enter,leave:BRAIN.leave};
@@ -6543,14 +6666,22 @@ if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=
   window.addEventListener('load',function(){
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
       PWA.watch(reg);
-      reg.update().catch(function(){});
+
     }).catch(function(){});
   });
 }
 HOME.enter();
 
-var lastT=0;
+// Let the shared frame loop sleep outside animated games.
+var lastT=0,frameQueued=false;
+function wakeGameLoop(){
+  if(frameQueued||document.hidden)return;
+  frameQueued=true;requestAnimationFrame(raf);
+}
+document.addEventListener('visibilitychange',()=>{lastT=0;if(!document.hidden)wakeGameLoop()});
+const animatedScreens=new Set(['koro','kazu','abc','hiragana','katakana','kanji','draw3d','rush']);
 function raf(ts){
+  frameQueued=false;
   var dt=Math.min(0.033,(ts-lastT)/1000)||0.016;
   lastT=ts;
   try{
@@ -6567,10 +6698,11 @@ function raf(ts){
   }catch(e){
     if(window.console&&console.error)console.error('animation frame recovered',cur,e);
   }finally{
-    requestAnimationFrame(raf);
+    if(animatedScreens.has(cur)||CONF.busy()||GP.connected())wakeGameLoop();
+    else lastT=0;
   }
 }
-requestAnimationFrame(raf);
+wakeGameLoop();
 </script>
 
 </html>

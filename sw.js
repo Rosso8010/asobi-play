@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v152-studio' + self.registration.scope;
+var CACHE = 'asobi-v153-discovery' + self.registration.scope;
 var ASSETS = [
   './play-lab.js','./play-lab.css',
   './garden-toys.webp','./garden.js','./garden.css','./trail-lands.webp','./kana-son.mp4',
@@ -17,7 +17,7 @@ var ASSETS = [
   './audio/paint-drop.mp3', './audio/paint-rub.mp3', './audio/paint-wash.mp3', './audio/paint-score.mp3',
   './spark-demo1.mp4',
   './spark-forest.webp','./spark-timber.webp','./spark-glade.webp','./spark-sky.webp',
-  './spark.js', './spark.css', './travel-world.js', './journey.js', './journey.css', './play-icons.js', './wet-paint.js', './atelier.js', './atelier.css', './world-core.js',
+  './discovery.css','./discovery.js','./spark.js', './spark.css', './travel-world.js', './journey.js', './journey.css', './play-icons.js', './wet-paint.js', './atelier.js', './atelier.css', './world-core.js',
   './play-stars.js',
   './clock-game.js',
   './clock-game.css',
@@ -201,7 +201,7 @@ var ASSETS = [
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (c) { return c.addAll(ASSETS.map(function(u){return new Request(encodeURI(u),{cache:'reload'});})); })
-      .then(function () { return self.skipWaiting(); })
+
   );
 });
 self.addEventListener('activate', function (e) {
@@ -241,6 +241,12 @@ self.addEventListener('fetch', function (e) {
 });
 // Verify this exact cache, rather than treating network access as offline readiness.
 self.addEventListener('message',function(e){
-  if(!e.data||e.data.type!=='CHECK_OFFLINE'||!e.ports[0])return;
-  e.waitUntil(caches.open(CACHE).then(function(c){return Promise.all(ASSETS.map(function(u){return c.match(encodeURI(u));}));}).then(function(rows){e.ports[0].postMessage({ready:rows.every(function(r){return !!r;})});}).catch(function(){e.ports[0].postMessage({ready:false});}));
+  if(e.data?.type==='ACTIVATE_UPDATE'){e.waitUntil(self.skipWaiting());return}
+  if(e.data?.type!=='CHECK_OFFLINE'||!e.ports[0])return;
+  e.waitUntil(caches.open(CACHE).then(c=>c.keys()).then(keys=>{
+    const urls=new Set(keys.map(k=>k.url));
+    const ready=ASSETS.every(u=>urls.has(new URL(encodeURI(u),self.registration.scope).href));
+    e.ports[0].postMessage({ready,version:'2026.12.27-v153'});
+  }).catch(()=>e.ports[0].postMessage({ready:false})));
+
 });
