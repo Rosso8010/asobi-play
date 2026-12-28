@@ -308,12 +308,18 @@ body.from-asobi.in-battle .kingdom-back{display:none}
 .compare158 section>div{flex:1;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:4px}
 .compare158 section>div span{background:#344972;border-radius:10px;padding:4px;font-size:14px}
 .compare158 section>div small{display:block;font-size:13px;color:#cfeff9}
+.compare158 .first159{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding-top:4px}
+.first159 .deckSprite{margin:0;width:41px;height:33px}
+.compare158 section>div .swap160{box-shadow:inset 0 0 0 2px #ffdf8c}
+.compare158 .swap160 b{display:block;font-size:12px}
+.compare158 .route160{font-size:15px;margin:5px 0 0;padding:6px 10px;border-radius:10px;background:#194761;color:#d3fff8;line-height:1.35}
 @media(max-width:580px){.compare158 section{flex-wrap:wrap}#ovResultBox .compare158 svg{width:80%}}
 .compare158{font-size:14px;color:white;background:#233755;border-radius:16px;padding:8px}.compare158 section{display:flex;align-items:center;justify-content:space-around;gap:5px}.compare158 svg{width:37%;flex:none}.compare158 b{color:#ffdf86}
 .review157{font-size:14px;margin:10px 0;color:#fff4c0}.review157 div{display:flex;justify-content:center;gap:6px;margin-top:4px}.review157 span{flex:1;max-width:150px;background:#171935;border:1px solid #646b95;border-radius:10px;padding-bottom:5px}.review157 svg{display:block;width:100%}
 #ovResultBox{border:4px solid #ffe09b;border-radius:34px;background:linear-gradient(140deg,#303668,#261a48)}
 @media(max-width:680px),(max-height:540px){#s-battle{--deckH:84px}#deckRow{gap:3px}#s-battle .btop .mini{font-size:11px;padding:2px 4px;min-height:30px}#s-battle .moneyrow:before,#deckRow .roleDot{display:none}#deckRow .cost,#deckRow .uname,#deckRow .cost b{font-size:11px;gap:0;padding-inline:1px}#battleStatusMain,#battleStatusSub{font-size:11px}#leadUnit{font-size:15px;padding:5px 10px;top:41%}}
 @media(prefers-reduced-motion:reduce){#s-battle *{animation:none!important;transition:none!important}}
+html.mw-calm #s-battle *{animation:none!important;transition:none!important}
 </style>
 <style>
 #deckRow .ubtn:not(.no):not(.cannon) .cost b{background:#fff3b2;color:#24464a}
@@ -324,6 +330,93 @@ body.from-asobi.in-battle .kingdom-back{display:none}
 #s-battle .ubtn.focusUnit:after{content:"▼";position:absolute;right:5%;top:4px;color:#ffdf6c;text-shadow:0 2px #573728;font-size:24px}
 #s-battle .btop .mini{min-height:44px}
 @media(max-height:570px){#s-battle .btop .mini{min-height:32px}}
+</style>
+<style>
+#s-battle #btnPlan{display:flex;align-items:center;gap:7px;min-width:54px;min-height:44px;background:#c5f7e9;border:2px solid #fff;color:#173f59;border-radius:13px;padding:5px 11px;font-weight:900;font-size:clamp(14px,1.8vw,18px);white-space:nowrap}
+#btnPlan b{font-size:1.1em}
+#s-battle .battleMapButton{height:44px}
+#s-battle .btop .mini{min-height:44px}
+#deckRow .marked161{border-color:#f7d572;background:#164f56}
+#deckRow .marked161:after{content:"★"!important;color:#ffea8a;text-shadow:0 2px #7a4714;position:absolute;top:0;right:5px;font-size:23px}
+#deckRow .cost{white-space:nowrap}
+#deckRow .cost b{min-width:49px;text-align:center;font-variant-numeric:tabular-nums}
+#deckRow .cool,#mFill{will-change:auto}
+#deckRow .roleDot small{font-size:12px;padding-left:2px;vertical-align:middle;letter-spacing:0}
+#deckRow .roleDot{display:inline-flex;align-items:center;color:#f9f7ff}
+#deckRow .cannon .em{display:block;font-size:clamp(24px,5vh,44px);line-height:1}
+#deckRow .cannon .cost{padding:3px 8px;background:#3626409c;border-radius:12px;color:white}
+#deckRow .cannon.ready .cost{background:#ffe596;color:#4a2c35}
+@media(min-width:914px) and (min-height:560px){
+ #deckRow.roomy .ubtn:not(.cannon){display:grid;grid-template-columns:42% 58%;grid-template-rows:auto auto auto;align-content:center;gap:0}
+ #deckRow.roomy .roleDot{position:static;justify-content:center;grid-column:2;grid-row:1}
+ #deckRow.roomy .deckSprite{grid-area:1/1/4/2;width:100%;max-width:100%;height:auto;aspect-ratio:5/4;max-height:96%;filter:drop-shadow(0 3px 1px #10152680)}
+ #deckRow.roomy .uname,#deckRow.roomy .cost{grid-column:2;font-size:clamp(15px,1.8vw,21px);margin:3px 0}
+ #deckRow.roomy .roleDot small{font-size:15px}
+ #deckRow.roomy .cost{font-size:16px;gap:4px}
+}
+@media(max-width:913px){#deckRow .roleDot small{display:none}#deckRow .roleDot{font-size:16px}
+ #deckRow .cost{gap:3px}#deckRow .cost b{padding:3px 5px;font-size:13px}
+ #deckRow.dense .cost{flex-wrap:wrap;font-size:14px}#deckRow.dense .uname{font-size:14px}
+ #deckRow.dense .deckSprite{height:40%;width:65%;max-width:86px}
+ #s-battle #timeLeft{min-width:40px}
+}
+@media(max-width:690px),(max-height:560px){#deckRow .roleDot small{display:none}#deckRow .roleDot{font-size:12px;left:2px}
+ #deckRow .cost{flex-wrap:nowrap;gap:1px;font-size:12px}#deckRow .cost b{min-width:34px;padding:2px 3px}
+ #s-battle .battleStatus{flex-basis:32%}#battleStatusMain{font-size:13px}#battleStatusSub{font-size:11px}
+ #s-battle #btnPlan{padding:3px;gap:3px;font-size:13px}
+}
+.mw-sheet{margin:auto;padding:16px 20px 18px;width:min(850px,96vw);max-width:96vw;max-height:96dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;color:#f6f9ff;background:#1c2850;border:3px solid #fde1a0;border-radius:28px;box-shadow:0 14px 45px #15162d7d;font-size:clamp(15px,1.82vw,19px)}
+.mw-sheet::backdrop{background:#100f28a8}
+.mw-sheet header,.mw-sheet footer,.mw-horizon,.mw-key,.mw-test,.mw-test nav,.mw-sheet [data-select]{display:flex;align-items:center;gap:10px}
+.mw-sheet header,.mw-sheet footer{justify-content:space-between}
+.mw-sheet header span{color:#9decd8;font-size:.88em;margin-right:auto}
+.mw-sheet h2{margin:0;font-size:1.32em;color:#fff3c6}
+.mw-sheet button{min-height:46px;min-width:52px;color:#fff;background:#344771;border:2px solid #6274a3;border-radius:14px;padding:6px 12px;font:inherit;font-weight:850}
+.mw-sheet button:active,#btnPlan:active{transform:translateY(2px)}
+.mw-sheet button:focus-visible{outline:3px solid #94f6f7;outline-offset:2px}
+#planBack,#keepBattle{background:#a7eddd;border-color:#effffa;color:#153c53}
+#tagUnit{background:#ffdc84;color:#492842;border-color:#fff0bd;flex-shrink:0}
+.mw-board{margin:11px 0;padding:7px 14px;background:#142044;border-radius:18px}
+.mw-horizon{font-size:.87em;justify-content:space-between;min-height:28px;color:#eff6ff}
+#planFront{color:#d6cfff}
+#planNext{display:flex;align-items:center;gap:6px;color:#ffcfaa}
+#planNext .enemyThumb{height:36px;width:45px}
+.mw-now{position:relative;margin:10px 12px 8px;height:9px;background:#8091bd;border-radius:10px}
+.mw-now:before,.mw-now:after{content:"";position:absolute;top:-6px;left:-7px;height:20px;width:16px;background:#71e3cb;border:2px solid #fff;border-top:6px dotted white}
+.mw-now:after{left:auto;right:-7px;background:#f19993}
+.mw-now i{position:absolute;display:block;top:-8px;width:13px;height:13px;margin-left:-6px;border:2px solid #17495e;background:#75f3db;border-radius:50%}
+.mw-now i.foe{top:3px;background:#ff9967;border:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.mw-test{margin-bottom:7px}
+.mw-test span{font-size:.83em;color:#cdd6f5;margin-right:auto}
+.mw-test nav{gap:4px}
+.mw-test button[aria-pressed=true]{background:#fff5ce;color:#172746;border-color:#f0c668}
+.mw-races{display:grid;gap:5px}
+#planSheet [data-select]{min-height:63px;position:relative;width:100%;background:#293961;text-align:left;line-height:1.22;padding:3px 8px;justify-content:space-between;font-size:.92em;touch-action:pan-y}
+#planSheet [data-select][aria-pressed=true]{background:#12505b;border-color:#ffdf88}
+#planSheet [data-select] small{display:block;font-weight:700;font-size:.86em;color:#f9d896}
+#planSheet [data-select] .deckSprite{width:74px;height:59px;margin:0}
+.mw-races strong{width:8em}
+.mw-races .mw-val{width:6em;font-size:.9em;text-align:right}
+.mw-run{position:relative;flex:1;height:14px;background:#142042;border-radius:10px;margin:14px 10px 0 0}
+.mw-run i,.mw-run em{position:absolute;top:0;bottom:0;left:0;background:#80ecd0;border-radius:8px 0 0 8px}
+.mw-run em,.mw-key span+span i{border-radius:0 8px 8px 0;background:repeating-linear-gradient(120deg,#ffdd7c 0 5px,#cd822a 5px 9px)}
+.mw-run u{position:absolute;bottom:14px;font-weight:900;color:#dbfff4;font-size:14px;transform:translateX(-50%);text-decoration:none}
+.mw-run u{display:block;width:57px;height:45px;background-size:400% 200%;bottom:6px;background-position:0 0;filter:drop-shadow(0 1px 1px #1a1a3a)}
+.mw-steps{position:absolute;bottom:17px;left:auto;right:0;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+#planSheet .mw-run .mw-steps{color:#f4fbff}
+#planSheet .mw-run{margin-top:23px}
+@media(prefers-reduced-motion:no-preference){html:not(.mw-calm) .mw-run :is(u,em,i){transition:left .2s ease-out,width .2s ease-out}}
+@media(max-width:630px){#planSheet .mw-run .mw-steps{display:none}.mw-run u{width:42px;height:33px}}
+.mw-key{justify-content:center;margin:8px auto 9px;font-size:.85em;color:#d8e3ff}
+.mw-key i{display:inline-block;background:#80ecd0;width:25px;height:12px;vertical-align:baseline;border-radius:4px;margin-right:6px}
+.mw-sheet footer p{font-weight:700;text-align:left;margin:0;color:#fff5d4;line-height:1.4}
+#askLeave{width:min(475px,94vw);padding:25px;text-align:center}
+#askLeave p{line-height:1.6;margin:16px auto;color:#ffe6b2}
+#askLeave footer{justify-content:center}
+@media(max-height:645px){.mw-sheet{padding:9px 14px}.mw-board{margin:6px 0}.mw-sheet .mw-board{padding-block:3px 6px}#planSheet [data-select] .deckSprite{width:61px;height:49px}.mw-sheet .mw-races [data-select]{min-height:54px}}
+@media(max-width:680px){.mw-sheet{padding:9px;font-size:14px}.mw-test{flex-wrap:wrap;gap:5px}.mw-test span,.mw-sheet header span,#planFront{display:none}.mw-sheet button{padding:4px 6px}
+ .mw-sheet [data-select]{gap:5px}#planSheet [data-select] .deckSprite{width:50px;height:40px}.mw-races strong{width:6em}.mw-races .mw-val{width:5em}
+ .mw-sheet footer{flex-wrap:wrap}#tagUnit{margin-left:auto}.mw-key{gap:6px}.mw-key span{font-size:12px}}
 </style>
 </head>
 <body>
@@ -453,6 +546,7 @@ body.from-asobi.in-battle .kingdom-back{display:none}
     </div>
     <div class="battleIntel">
       <div class="battleStatus"><b id="battleStatusMain">戦況を確認中</b><small id="battleStatusSub">味方 0　敵 0</small><div class="bossTrack" id="bossTrack" style="display:none"><i id="bossFill"></i></div></div>
+      <button id="btnPlan" aria-label="じかんを とめて さくせんを かんがえる"><b>Ⅱ</b> さくせん</button>
       <button class="battleMapButton" id="battleMapButton" aria-label="戦況マップ。タップした場所を見る"><canvas id="battleMap" width="720" height="68"></canvas></button>
     </div>
     <div class="battleCallout" id="battleCallout"></div>
@@ -462,6 +556,24 @@ body.from-asobi.in-battle .kingdom-back{display:none}
       <div class="moneyrow"><span aria-hidden="true">💰</span><div class="mbar"><i id="mFill"></i><b id="mText"></b></div></div>
       <div class="deckrow" id="deckRow"></div>
     </div>
+    <dialog id="planSheet" class="mw-sheet" aria-labelledby="planTitle">
+      <header><h2 id="planTitle">Ⅱ　さくせん タイム</h2><span>とまっているよ</span><button id="planBack" autofocus>▶ つづきへ</button></header>
+      <section class="mw-board">
+        <div class="mw-horizon"><b>いまの みち</b><span id="planFront"></span><b id="planNext"></b></div>
+        <div class="mw-now" role="img" id="planHere"></div>
+      </section>
+      <div class="mw-test"><b>だれが どこまで すすむかな？</b><span>てきの いない みち</span>
+        <nav aria-label="くらべる じかん"><button data-span="2">２秒</button><button data-span="5">５秒</button><button data-span="8">８秒</button></nav>
+      </div>
+      <section class="mw-races" id="planLanes" aria-label="よびたい なかまを えらぼう"></section>
+      <div class="mw-key"><span><i></i>すすむ きょり</span><span><i></i>そこから とどく きょり</span></div>
+      <footer><p id="planTip" role="status"></p><button id="tagUnit">★ しるしを つける</button></footer>
+    </dialog>
+    <dialog id="askLeave" class="mw-sheet" aria-labelledby="askTitle">
+      <h2 id="askTitle">ここで おしまいに する？</h2>
+      <p>この たたかいは、きろくに のこらないよ。</p>
+      <footer><button id="endBattle">やめて 地図へ</button><button id="keepBattle" autofocus>▶ つづける</button></footer>
+    </dialog>
     <div class="ov" id="ovResult"><div class="ovbox" id="ovResultBox"></div></div>
     <div class="ov" id="ovBrain"><div class="ovbox" id="ovBrainBox"></div></div>
     <div class="ov" id="ovTut"><div class="ovbox">
@@ -532,7 +644,20 @@ function toast(msg){
 
 /* ---------------- おと ---------------- */
 var AC=null;
+var sharedPrefs={},soundLevel=1,motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
+function readSharedPrefs(){
+  try{sharedPrefs=JSON.parse(localStorage.getItem('asobi-settings-v1'))||{}}catch(_){sharedPrefs={}}
+  soundLevel=Number.isFinite(sharedPrefs.volume)?Math.max(0,Math.min(1,sharedPrefs.volume)):1;
+  document.documentElement.classList.toggle('mw-calm',calmBattle());
+  if(!soundLevel||sharedPrefs.speech===false)window.speechSynthesis?.cancel();
+}
+function calmBattle(){return !!(sharedPrefs.still||sharedPrefs.calm||motionQuery.matches)}
+readSharedPrefs();
+window.addEventListener('pageshow',readSharedPrefs);
+window.addEventListener('storage',function(e){if(e.key==='asobi-settings-v1')readSharedPrefs()});
+motionQuery.addEventListener?.('change',readSharedPrefs);
 function actx(){
+  if(!soundLevel||sharedPrefs.sound===false||document.hidden)return null;
   if(!AC){ var C=window.AudioContext||window.webkitAudioContext; if(C) AC=new C(); }
   if(AC && AC.state==="suspended") AC.resume();
   return AC;
@@ -543,7 +668,7 @@ function beep(freq,dur,type,vol){
     var o=c.createOscillator(), g=c.createGain();
     o.type=type||"square"; o.frequency.value=freq;
     g.gain.value=0; o.connect(g); g.connect(c.destination);
-    var t=c.currentTime, v=(vol==null?0.08:vol);
+    var t=c.currentTime, v=(vol==null?0.08:vol)*soundLevel;
     g.gain.setValueAtTime(0,t);
     g.gain.linearRampToValueAtTime(v,t+0.01);
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
@@ -1398,6 +1523,7 @@ function FLD(){ return B? B.field : 2600; }
 var B=null, raf=0, lastT=0;
 
 function resizeCv(){
+  idleDirty();
   var r=cv.getBoundingClientRect();
   DPR=Math.min(window.devicePixelRatio||1,2);
   cv.width=Math.max(2,Math.round(r.width*DPR));
@@ -1436,6 +1562,9 @@ function startBattle(id){
   var s=STAGES[id];
   go("battle");
   prepareBattleAssets(s);
+  for(var pic of [battleWorldImg,battleWorldImg2,battleImpactImg,battleBasesImg,...Object.values(BATTLE_SPRITES).map(x=>x.img)]){
+    if(pic.src&&!pic.complete)pic.onload=idleDirty
+  }
   resizeCv();
 
   var queue=[],i,k;
@@ -1472,11 +1601,7 @@ function startBattle(id){
   var first=S.deck.find(function(k){return stats(k).cost<=B.money});
   B.teach=!!(id==="1-1"&&!S.clear["1-1"]&&first);
   $("#leadUnit").hidden=!B.teach;
-  if(B.teach){
-    var pick=$('[data-sp="'+first+'"]');
-    pick.classList.add("focusUnit");
-    $("#leadUnit").innerHTML=pick.querySelector(".deckSprite").outerHTML+'<b>なかまを よぼう！<small>▼ '+stats(first).n+' を タッチ　→　おしろへ</small></b>';
-  }
+  if(B.teach)refreshLead(first);
   lastT=0;
   cancelAnimationFrame(raf);
   raf=requestAnimationFrame(loop);
@@ -1488,15 +1613,101 @@ function buildDeckRow(){
   for(i=0;i<S.deck.length;i++){
     var id=S.deck[i], st=stats(id);
     var ri=ROLEINFO[ROLES[id]||"rush"];
-    html+='<button class="ubtn role-'+(ROLES[id]||"ace")+'" data-sp="'+id+'" aria-label="'+st.n+'を出撃。'+ri.n+'役"><span class="roleDot">'+ri.e+'</span><span class="deckSprite" style="background-image:url(mofu-sprite-'+id+'.webp)"></span>'+
+    html+='<button class="ubtn role-'+(ROLES[id]||"ace")+'" data-sp="'+id+'" aria-label="'+st.n+'を出撃。'+ri.n+'役"><span class="roleDot">'+ri.e+'<small>'+ri.n+'</small></span><span class="deckSprite" style="background-image:url(mofu-sprite-'+id+'.webp)"></span>'+
           '<span class="uname">'+st.n+'</span><span class="cost">💰'+st.cost+'<b></b></span><span class="cool" id="cool-'+id+'" style="height:0%"></span></button>';
   }
   html+='<button class="ubtn cannon" id="btnCannon"><span class="em">💥</span>'+
         '<span class="cost" id="cannonTxt">ほう</span>'+
         '<span class="cool" id="cool-cannon" style="height:0%"></span></button>';
   $("#deckRow").innerHTML=html;
+  $("#deckRow").classList.toggle("roomy",S.deck.length<=3);
+  $("#deckRow").classList.toggle("dense",S.deck.length>=5);
   $("#deckRow").style.gridTemplateColumns="repeat("+(S.deck.length+1)+",1fr)";
+  // This deck cannot be edited mid-battle. Recompute all slots on the next deployment screen.
+  B.slots=S.deck.map(id=>{
+    var b=$('[data-sp="'+id+'"]');
+    return {id:id,st:stats(id),b:b,cool:b.querySelector(".cool"),badge:b.querySelector(".cost b")}
+  });
 }
+// The planning board uses current stats only. It never spends resources or schedules a spawn.
+var planSheet=$("#planSheet"),askLeave=$("#askLeave"),planPick="",planSpan=5;
+function idleDirty(){if(B){B.lastIdleFrame=0;B.mapDrawAt=-1}}
+function refreshLead(id){
+  var deck=$("#deckRow"),pick=deck.querySelector('[data-sp="'+id+'"]');
+  if(!pick)return;
+  for(var button of deck.querySelectorAll("[data-sp]")){
+    button.classList.toggle("focusUnit",!!B.teach&&button===pick);
+    button.classList.toggle("marked161",!!B.marked&&button===pick);
+  }
+  if(B.teach)$("#leadUnit").innerHTML=pick.querySelector(".deckSprite").outerHTML+
+    '<b>なかまを よぼう！<small>'+(B.marked?'★ ':'▼ ')+stats(id).n+' を タッチ　→　おしろへ</small></b>';
+}
+function resumeBoard(){
+  if(B&&!planSheet.open&&!askLeave.open){
+    lastT=0;idleDirty();if(!raf)raf=requestAnimationFrame(loop)
+  }
+}
+function pauseBoard(d){
+  if(!B||B.over||B.pendingResult||d.open)return;
+  cancelAnimationFrame(raf);raf=0;$("#battleCallout").className="battleCallout";d.showModal()
+}
+function laneInfo(){
+  var ready=planPick&&stats(planPick),hasFunds=ready.cost<=B.money;
+  for(var btn of planSheet.querySelectorAll("[data-span]"))
+    btn.setAttribute("aria-pressed",String(+btn.dataset.span===planSpan));
+  var limit=Math.max(...S.deck.map(id=>stats(id).spd*8+stats(id).rng));
+  for(var button of planSheet.querySelectorAll("[data-select]")){
+    var id=button.dataset.select,st=stats(id),a=st.spd*planSpan,b=st.rng;
+    var dist=100*a/limit,range=100*b/limit;
+    button.setAttribute("aria-pressed",String(planPick===id));
+    button.querySelector("i").style.width=dist+"%";
+    button.querySelector("em").style.left=dist+"%";
+    button.querySelector("em").style.width=range+"%";
+    var unit=button.querySelector('u');unit.style.left=Math.max(4,dist)+"%";
+    button.querySelector(".mw-steps").textContent=a+" ＋ "+b;
+    button.querySelector(".mw-steps").style.left=dist>47?"0%":"auto";
+    button.querySelector(".mw-steps").style.right=dist>47?"auto":"0%";
+    button.setAttribute("aria-label",st.n+"、"+planSpan+"秒で "+a+" すすむ。そこから "+b+" とどく。"+button.querySelector(".mw-val").textContent)
+  }
+  $("#planTip").textContent=ready.n+"　"+UMAP[planPick].desc;
+  $("#tagUnit").disabled=!!B.teach&&!hasFunds;
+  $("#tagUnit").textContent=B.teach&&!hasFunds?"いまは よべないよ":"★ しるしを つける"
+}
+$("#btnPlan").addEventListener("click",function(){
+  if(!B||B.over||B.pendingResult||planSheet.open)return;
+  planPick=B.marked||S.deck.find(id=>stats(id).cost<=B.money&&B.cool[id]<=0)||S.deck[0];
+  if(!planPick)return;
+  var next=B.q[B.qi],a=B.allies.filter(i=>!i.dead),e=B.enemies.filter(i=>!i.dead);
+  $("#planFront").textContent="● なかま "+a.length+"　▲ てき "+e.length;
+  $("#planHere").setAttribute("aria-label",$("#planFront").textContent);
+  $("#planNext").innerHTML=next?stageEnemyMini(next.type)+ENEMIES[next.type].n+'　あと '+Math.max(0,Math.ceil(next.t-B.t))+'秒':'てきは あとから こないよ';
+  $("#planHere").innerHTML=a.concat(e).map(u=>'<i class="'+(u.side===1?'friend':'foe')+'" style="left:'+(100*u.x/B.field)+'%"></i>').join("");
+  $("#planLanes").innerHTML=S.deck.map(function(id){
+    var st=stats(id),role=ROLEINFO[ROLES[id]||"ace"],wait=B.cool[id]>0?Math.ceil(B.cool[id])+"秒":B.money<st.cost?"あと"+Math.ceil(st.cost-B.money):"よべる";
+    return '<button data-select="'+id+'"><span class="deckSprite" aria-hidden="true" style="background-image:url(mofu-sprite-'+id+'.webp)"></span><strong>'+st.n+'<small>'+role.e+' '+role.n+'</small></strong><span class="mw-run"><i></i><em></em><u aria-hidden="true" style="background-image:url(mofu-sprite-'+id+'.webp)"></u><small class="mw-steps"></small></span><span class="mw-val">💰 '+st.cost+'<small>'+wait+'</small></span></button>'
+  }).join("");
+  laneInfo();pauseBoard(planSheet)
+});
+planSheet.addEventListener("click",function(e){
+  var button=e.target.closest("button");if(!button||!B)return;
+  if(button.dataset.select)planPick=button.dataset.select;
+  else if(button.dataset.span)planSpan=+button.dataset.span;
+  else if(button.id==="tagUnit"){
+    B.marked=planPick;refreshLead(planPick);planSheet.close();return;
+  }else if(button.id==="planBack"){planSheet.close();return}
+  else return;
+  laneInfo();beep(520,.052,"sine",.027)
+});
+planSheet.onclose=askLeave.onclose=resumeBoard;
+$("#keepBattle").onclick=function(){askLeave.close()};
+$("#endBattle").onclick=function(){
+  askLeave.close();
+  if(!B||B.over||B.pendingResult)return;
+  endBattle();go("map")
+};
+for(var eventName of ["pointerdown","pointerup","pointermove","pointercancel","click"])
+  $("#s-battle").addEventListener(eventName,idleDirty,{passive:true,capture:true});
+
 var calloutTimer=0;
 function battleCallout(text,tone){
   var el=$("#battleCallout"); if(!el)return;
@@ -1513,11 +1724,12 @@ function warnEnemyRole(id){
   else if(r==="splash")text="💥 範囲攻撃！　前線を重ねすぎないで";
   if(!text)return;
   B.seenTactic[r]=1;
-  setTimeout(function(){if(B&&!B.over)battleCallout(text,"enemy");},520);
+  var source=B;
+  setTimeout(function(){if(B===source&&!B.over)battleCallout(text,"enemy");},520);
 }
 
 $("#deckRow").addEventListener("click",function(ev){
-  if(!B||B.over) return;
+  if(!B||B.over||B.pendingResult||planSheet.open||askLeave.open) return;
   if(ev.target.closest("#btnCannon")){ fireCannon(); return; }
   var b=ev.target.closest("[data-sp]"); if(!b) return;
   spawnAlly(b.getAttribute("data-sp"));
@@ -1533,14 +1745,24 @@ function compare158(){
   var key="mofu-wars-review-v1-"+B.stg.id,prev=null;
   var now={calls:B.calls158||[],at:B.at158||null,first:B.first159||null};
   try{prev=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify(now))}catch(e){}
+  var changed=-1,difference="";
+  if(Array.isArray(prev?.calls)){
+    changed=now.calls.findIndex((item,i)=>Object.hasOwn(UMAP,prev.calls[i]?.id)&&item.id!==prev.calls[i].id);
+    if(changed>=0)difference=(changed+1)+'ばんめ　'+stats(prev.calls[changed].id).n+' → '+stats(now.calls[changed].id).n;
+    else if(now.calls.length&&Number.isFinite(prev.calls[0]?.t)&&prev.calls[0].id===now.calls[0].id)
+      difference="１たいめを よんだのは　"+prev.calls[0].t.toFixed(1)+"秒 → "+now.calls[0].t.toFixed(1)+"秒";
+    if(difference&&Number.isFinite(prev.first?.t)&&now.first)difference+="<br>スタートから はつヒット　"+prev.first.t.toFixed(1)+"秒 → "+now.first.t.toFixed(1)+"秒";
+  }
   function show158(label,r){
-    var seq=Array.isArray(r.calls)?r.calls.slice(0,3).filter(x=>x&&Object.prototype.hasOwnProperty.call(UMAP,x.id)&&Number.isFinite(x.t)).map((x,i)=>'<span>'+['①','②','③'][i]+' '+stats(x.id).n+'<small>'+x.t.toFixed(1)+'秒</small></span>').join(""):"";
+    var seq=Array.isArray(r.calls)?r.calls.slice(0,3).filter(x=>x&&Object.prototype.hasOwnProperty.call(UMAP,x.id)&&Number.isFinite(x.t)).map((x,i)=>'<span'+(i===changed?' class="swap160"><b>ここが ちがう</b>':'>')+['①','②','③'][i]+' '+stats(x.id).n+'<small>'+x.t.toFixed(1)+'秒</small></span>').join(""):"";
     function pin(x,y,c,s){return Number.isFinite(x)?'<text text-anchor="middle" x="'+clamp(10+240*x,10,250)+'" y="'+y+'" fill="'+c+'" font-size="17">'+s+'</text>':""}
     var f=r.first,first=f&&Number.isFinite(f.t)&&Number.isFinite(f.x)&&Object.hasOwn(UMAP,f.id)
-      ?'<small class="first159">はつヒット　'+stats(f.id).n+'　'+f.t.toFixed(1)+'秒　'+(f.x<.33?'みかたの ちかく':f.x>.66?'てきの ちかく':'まんなか')+'</small>':'';
+      ?'<small class="first159"><i class="deckSprite" aria-hidden="true" style="background-image:url(mofu-sprite-'+f.id+'.webp)"></i>'+stats(f.id).n+
+        (Number.isFinite(f.summoned)?'を よんで '+(f.t-f.summoned).toFixed(1)+'秒ご　': '　'+f.t.toFixed(1)+'秒　')+
+        (f.x<.33?'みかたの ちかく':f.x>.66?'てきの ちかく':'まんなか')+'で はつヒット</small>':'';
     return '<section><b>'+label+'</b><div>'+(seq||'まだ よんでいない')+'</div>'+(r.at?'<svg viewBox="0 0 260 42"><path stroke="#a0b6cd" stroke-width="3" d="M10 21H250M10 14V28M250 14V28"/>'+pin(r.at.a,17,"#75ffe6","●")+pin(r.at.e,39,"#ffb781","▲")+'</svg>':'　10秒より まえに おわったよ')+'</section>'+first
   }
-  return '<div class="compare158"><b>はじめの３たい ・ 10秒の とき　● なかま　▲ てき</b>'+(prev?show158('まえ',prev):'')+show158('いま',now)+'</div>'
+  return '<div class="compare158"><b>はじめの３たい ・ 10秒の とき　● なかま　▲ てき</b>'+(difference?'<p class="route160">'+difference+'</p>':'')+(prev?show158('まえ',prev):'')+show158('いま',now)+'</div>'
 }
 function sample157(){
   var frames=B.review157.frames,now={t:B.t,a:0,e:B.field,hasA:false,hasE:false};
@@ -1571,11 +1793,13 @@ function spawnAlly(id){
   e.x=125+Math.random()*10;
   B.allies.push(e);
   if(!B.sim){
+    e.summoned=B.t;
     B.calls158=B.calls158||[];if(B.calls158.length<3)B.calls158.push({id:id,t:B.t});
     B.review157={unit:st.n,frames:[]};sample157();
     if(B.teach){B.teach=false;$("#leadUnit").hidden=true;var pick=$("#deckRow .focusUnit");if(pick)pick.classList.remove('focusUnit')}
     var button=$('[data-sp="'+id+'"]');
-    if(button&&button.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)button.animate([{transform:'translateY(3px)'},{transform:'translateY(-6px)'},{transform:'none'}],{duration:230});
+    if(B.marked===id){B.marked="";button?.classList.remove("marked161")}
+    if(button&&button.animate&&!calmBattle())button.animate([{transform:'translateY(3px)'},{transform:'translateY(-6px)'},{transform:'none'}],{duration:230});
   }
   B.deployedRoles[ROLES[id]||"ace"]++;
   B.fx.push({k:"deploy",x:e.x,t:0,col:UMAP[id].c,tag:st.n});
@@ -1643,7 +1867,7 @@ function makeBrainQuestion(ch){
   return {q:q,a:String(ans),choices:choices.map(String),why:why};
 }
 function speakBrain(t){
-  try{if(!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=.88;speechSynthesis.speak(u);}catch(e){}
+  try{if(!window.speechSynthesis||sharedPrefs.speech===false||!soundLevel||document.hidden)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=.88;u.volume=soundLevel;speechSynthesis.speak(u);}catch(e){}
 }
 function openBrain(){
   if(!B||B.over)return;
@@ -1689,7 +1913,7 @@ function hit(e,dmg,src){
   if(special) B.fx.push({k:special,x:e.x,t:0});
   var heavy=dmg>=e.max*0.25?1:0;
   if(!B.sim&&!B.first159&&src&&src.side===1&&e.side!==1&&UMAP[src.id]){
-    B.first159={t:B.t,x:clamp(e.x/B.field,0,1),id:src.id};
+    B.first159={t:B.t,x:clamp(e.x/B.field,0,1),id:src.id,summoned:src.summoned};
   }
   e.hp-=dmg; e.hitT=heavy?0.18:0.12;
   if(shieldBroken){
@@ -2077,7 +2301,8 @@ function draw(){
   /* ひいて みるときは じめんを すこし うえに（そらが あきすぎない ように） */
   GY=h*(0.56+0.14*Math.min(z,1)+[0,0,0.05,0.11,0.06,0.07][B.stg.ch]);
   ctx.save();
-  var sx=B.shake>0?(Math.random()-0.5)*B.shake:0, sy=B.shake>0?(Math.random()-0.5)*B.shake:0;
+  var shake=calmBattle()?0:B.shake;
+  var sx=shake>0?(Math.random()-0.5)*shake:0, sy=shake>0?(Math.random()-0.5)*shake:0;
   ctx.translate(sx,sy);
 
   /* ================= はいけい ================= */
@@ -2246,7 +2471,7 @@ function draw(){
 }
 function drawBattleCinema(w,h){
   ctx.save();
-  if(B.flash>0){
+  if(B.flash>0&&!calmBattle()){
     ctx.globalCompositeOperation="screen";
     ctx.fillStyle="rgba(255,248,220,"+clamp(B.flash*2.1,0,.16)+")";
     ctx.fillRect(0,0,w,h);
@@ -3113,12 +3338,12 @@ function drawBattleMap(){
   for(i=0;i<B.allies.length;i++){
     e=B.allies[i];if(e.dead)continue;x=pad+clamp(e.x/B.field,0,1)*track;
     var ar=ROLES[e.id]||"ace";
-    mapCtx.fillStyle={guard:"#71cfff",rush:"#ffe05f",range:"#8ce4a0",splash:"#d99cff",ace:"#ff9e75"}[ar];mapCtx.beginPath();mapCtx.arc(x,h*.52,e.boss?5:3,0,6.3);mapCtx.fill();
+    mapCtx.fillStyle={guard:"#71cfff",rush:"#ffe05f",range:"#8ce4a0",splash:"#d99cff",ace:"#ff9e75"}[ar];mapCtx.beginPath();mapCtx.arc(x,h*.44,e.boss?6:4.5,0,6.3);mapCtx.fill();
   }
   for(i=0;i<B.enemies.length;i++){
     e=B.enemies[i];if(e.dead)continue;x=pad+clamp(e.x/B.field,0,1)*track;
     var er=enemyRole(e.id);
-    mapCtx.fillStyle={guard:"#69d7e8",rush:"#ffe05f",range:"#c48cff",splash:"#ff9c73",attack:"#ff7082",boss:"#ffd05a"}[er];mapCtx.beginPath();mapCtx.arc(x,h*.70,e.boss?6:3,0,6.3);mapCtx.fill();
+    mapCtx.fillStyle={guard:"#69d7e8",rush:"#ffe05f",range:"#c48cff",splash:"#ff9c73",attack:"#ff7082",boss:"#ffd05a"}[er];mapCtx.beginPath();var sz=e.boss?8:5;mapCtx.moveTo(x,h*.70-sz);mapCtx.lineTo(x+sz,h*.70+sz);mapCtx.lineTo(x-sz,h*.70+sz);mapCtx.closePath();mapCtx.fill();
     if(e.boss){mapCtx.strokeStyle="#fff0a6";mapCtx.lineWidth=2;mapCtx.beginPath();mapCtx.arc(x,h*.70,9,0,6.3);mapCtx.stroke();}
   }
   var vw=viewW(),left,right;
@@ -3148,20 +3373,23 @@ function formationStatus(){
   return "⚔️接近戦";
 }
 function labelIfChanged(el,value){if(el.textContent!==value)el.textContent=value}
+function syncBar(el,key,ratio){
+  var value=Math.round(1000*clamp(ratio,0,1));
+  if(el._value!==value){el.style[key]=(value/10)+"%";el._value=value}
+}
 function syncUI(){
-  $("#hpMe").style.width=(B.my/B.myMax*100)+"%";
-  $("#hpEn").style.width=(B.en/B.enMax*100)+"%";
-  var r=B.money/B.mmax;
-  $("#mFill").style.width=(r*100)+"%";
+  syncBar($("#hpMe"),"width",B.my/B.myMax);
+  syncBar($("#hpEn"),"width",B.en/B.enMax);
+  syncBar($("#mFill"),"width",B.money/B.mmax);
   labelIfChanged($("#mText"),fmt(B.money)+" / "+fmt(B.mmax));
   var i;
-  for(i=0;i<S.deck.length;i++){
-    var id=S.deck[i], st=stats(id), b=$('[data-sp="'+id+'"]');
-    if(!b) continue;
+  for(var entry of B.slots){
+    var {id,st,b,badge,cool}=entry;
     var cd=B.cool[id]||0;
-    var el2=$("#cool-"+id); if(el2) el2.style.height=(cd/st.cd*100)+"%";
-    b.classList.toggle("no", cd>0 || B.money<st.cost);
-    var badge=b.querySelector('.cost b'),desc=cd>0?Math.ceil(cd)+'秒':B.money<st.cost?'あと'+Math.ceil(st.cost-B.money):'よぶ';
+    syncBar(cool,"height",cd/st.cd);
+    var unavailable=cd>0||B.money<st.cost;
+    if(entry.off!==unavailable){b.classList.toggle("no",unavailable);entry.off=unavailable}
+    var desc=cd>0?Math.ceil(cd)+'秒':B.money<st.cost?'あと'+Math.ceil(st.cost-B.money):'よぶ';
     if(badge&&badge.textContent!==desc){
       badge.textContent=desc;b.setAttribute('aria-label',st.n+' '+st.cost+'ポイント '+desc+' '+ROLEINFO[ROLES[id]||'rush'].n+'役');
     }
@@ -3169,28 +3397,28 @@ function syncUI(){
   /* のこりじかん（あと60びょう から でる） */
   var left=TIMELIMIT-B.t, tl=$("#timeLeft");
   if(left<=60){
-    tl.style.display=""; tl.textContent="⏰ "+Math.ceil(left);
+    tl.style.display=""; labelIfChanged(tl,"⏰ "+Math.ceil(left));
     tl.style.background=left<=20?"#7a2030":"#241c3f";
   }else tl.style.display="none";
   var cc=$("#cool-cannon");
-  if(cc) cc.style.height=(B.cannonT/B.cannonMax*100)+"%";
+  if(cc)syncBar(cc,"height",B.cannonT/B.cannonMax);
   var ct=$("#cannonTxt");
   if(ct)labelIfChanged(ct,B.cannonT>0? Math.ceil(B.cannonT)+"秒" : "うつ");
   var cb=$("#btnCannon");
   if(cb)cb.classList.toggle("ready",B.cannonT<=0);
   var bb=$("#btnBrain");
-  if(B.brainUsed)bb.textContent=B.brainBoost>0?("✨ "+Math.ceil(B.brainBoost)+"s"):"🧠 できた";
+  if(B.brainUsed)labelIfChanged(bb,B.brainBoost>0?("✨ "+Math.ceil(B.brainBoost)+"s"):"🧠 できた");
   var aliveA=0,aliveE=0,boss=null;
   for(i=0;i<B.allies.length;i++)if(!B.allies[i].dead)aliveA++;
   for(i=0;i<B.enemies.length;i++)if(!B.enemies[i].dead){aliveE++;if(B.enemies[i].boss)boss=B.enemies[i];}
   var form=formationStatus();
   if(boss){
-    $("#battleStatusMain").textContent="⚠ "+boss.n;
-    $("#battleStatusSub").textContent=form+"｜BOSS "+Math.max(0,Math.ceil(boss.hp/boss.max*100))+"%　"+aliveA+"対"+aliveE;
+    labelIfChanged($("#battleStatusMain"),"⚠ "+boss.n);
+    labelIfChanged($("#battleStatusSub"),form+"｜BOSS "+Math.max(0,Math.ceil(boss.hp/boss.max*100))+"%　"+aliveA+"対"+aliveE);
     $("#bossTrack").style.display="";
-    $("#bossFill").style.width=Math.max(0,boss.hp/boss.max*100)+"%";
+    syncBar($("#bossFill"),"width",boss.hp/boss.max);
   }else{
-    labelIfChanged($("#battleStatusMain"),"🔵 "+aliveA+"　戦線　"+aliveE+" 🔴");
+    labelIfChanged($("#battleStatusMain"),"● なかま "+aliveA+"　▲ てき "+aliveE);
     labelIfChanged($("#battleStatusSub"),form+"｜"+(B.qi<B.q.length?"増援 "+Math.max(0,Math.ceil(B.q[B.qi].t-B.t))+"秒":"増援なし"));
     $("#bossTrack").style.display="none";
   }
@@ -3199,7 +3427,8 @@ function syncUI(){
 
 function loop(ts){
   raf=requestAnimationFrame(loop);
-  if(!B) return;
+  if(!B)return;
+  if(document.hidden||planSheet.open||askLeave.open){lastT=0;return}
   if(!lastT) lastT=ts;
   var dt=Math.min(0.05,(ts-lastT)/1000); lastT=ts;
   B.rt+=dt;
@@ -3226,7 +3455,7 @@ function loop(ts){
   }
   // No camera or simulation changes during an idle tutorial. Still repaint on resize and input.
   const stillFrame=(B.teach||B.over||paused)&&!cinematicPause&&!B.flash&&!B.baseBreak;
-  if(stillFrame&&B.lastIdleFrame&&ts-B.lastIdleFrame<120)return;
+  if(stillFrame&&B.lastIdleFrame)return;
   B.lastIdleFrame=stillFrame?ts:0;
   draw();syncUI();
 }
@@ -3301,7 +3530,7 @@ $("#ovResultBox").addEventListener("click",function(ev){
   if(b.getAttribute("data-again")) { startBattle(B.stg.id); return; }
   if(b.getAttribute("data-home")) { endBattle(); go("map"); return; }
 });
-function endBattle(){ cancelAnimationFrame(raf); raf=0; B=null; releaseBattleAssets(); }
+function endBattle(){ cancelAnimationFrame(raf); raf=0; clearTimeout(calloutTimer); B=null; releaseBattleAssets(); $("#planLanes").replaceChildren();$("#planHere").replaceChildren();$("#planNext").replaceChildren(); $("#deckRow").replaceChildren(); cv.width=cv.height=1; }
 
 $("#btnTutOk").addEventListener("click",function(){
   actx(); $("#ovTut").classList.remove("on"); beep(720,0.09,"triangle");
@@ -3309,7 +3538,7 @@ $("#btnTutOk").addEventListener("click",function(){
 $("#btnQuit").addEventListener("click",function(){
   if(!B) return;
   if(B.over){ endBattle(); go("map"); return; }
-  finish(0);
+  pauseBoard(askLeave);
 });
 $("#btnSpeed").addEventListener("click",function(){
   if(!B) return;

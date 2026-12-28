@@ -1,0 +1,93 @@
+/* Home · read the sign from the map. Keep one clear action per destination. */
+#prep160{margin:auto;border:3px solid white;border-radius:24px;padding:22px 36px;background:#fffdf5;color:#1c4150;text-align:center;font-size:20px}
+#prep160::backdrop{background:#14395777}
+#scr-home .sea .pilot{display:grid;justify-items:center;grid-template-columns:100%;translate:-50% -38%;top:59%}
+.sea .pilot>span{background:#143f58;color:white;border:2px solid white;border-radius:2em;white-space:nowrap;font-size:clamp(13px,1.51vw,20px);padding:.2em .6em;margin-top:-.42em;z-index:1}
+.sea .isle>span{font-size:clamp(15px,1.88vw,26px);gap:.27em;padding:.33em .42em;background:#fffaf0;text-align:left;border:2px solid #fff;box-shadow:0 4px 0 #946348,0 6px 8px #34281235}
+.sea .isle small{display:block;font-size:.72em;font-weight:750;color:#45586a;margin-top:.13em}
+.sea .isle .badge159{width:2.2em;height:2.2em}
+.sea .isle>span>b{line-height:1.25;text-align:center}
+#scr-home .port .guide160 header {background-size:190%;background-position:50% 58%}
+.guide160 .more160{display:block;background:#ddf4ef;border-radius:2em;font-size:18px;padding:8px 22px;min-height:48px;margin:0 auto 15px;border:2px solid #75baae}
+#scr-home .guide160 .picks>button{align-self:stretch;min-height:min(30vh,216px)}
+#scr-home .guide160 .picks small{color:#176254;margin:8px 0 0;font-size:16px}
+@media(max-width:690px),(max-height:530px){.sea .isle small{display:none}.sea .pilot>span{font-size:11px}}
+/* A writing square stays centred under the finger; side activities are voluntary. */
+.traceTools158 .side160{background:#146961;color:white;border-color:#0a6057;width:110px;font-size:14px;padding:5px}
+.traceTools158[hidden],.mini160 [hidden]{display:none!important}
+#scr-kanji button.trace-extra{min-height:46px}
+.mini160.play-dialog{width:min(660px,95vw);padding:18px 22px 20px;border-radius:30px;background:#fffaf0;color:#18364a;overflow:auto;max-height:94dvh}
+.mini160 h2{font-size:clamp(19px,3vw,27px);padding-inline:62px;text-align:center;margin:12px auto 18px}
+.mini160 .desk160{display:flex;flex-flow:column nowrap;align-items:center;gap:12px;max-height:none;overflow:visible}
+.mini160 .desk160 button,.parts160{min-width:48px;min-height:48px;font:inherit;font-weight:800;font-size:18px;color:#12435b;background:white;border:2px solid #a6ccc7;border-radius:16px;box-shadow:0 3px #a6ccc7;padding:8px 16px;touch-action:manipulation}
+.mini160 .desk160 button:active:not(:disabled),.parts160:active,#scr-home .more160:active{translate:0 2px;box-shadow:none}
+.mini160 :is(.tiles160,.parts-board,.choices160){display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.mini160 .choices160:empty{display:none}
+.mini160 .choices160 button[aria-pressed=true],.mini160 .choices160 button:last-child:nth-child(3){color:white;background:#126e60;border-color:#126e60;opacity:1}
+.mini160 .pic160{font-size:min(85px,12vh);height:min(96px,16vh);display:grid;place-items:center}
+.mini160 .pic160>*{width:min(96px,16vh);height:min(96px,16vh)}
+.mini160 .tiles160 button,.mini160 .parts-board>div,.mini160 .parts-board+.choices160 button{font-size:clamp(29px,4.3vw,46px);padding:0;display:grid;place-items:center;width:clamp(51px,8vw,76px);height:clamp(54px,8vw,76px);line-height:1.1}
+.mini160 .tiles160:not(.pool160) button:disabled{background:#f2f4ed;color:#748083;border:2px dashed #9aafa5;opacity:1;box-shadow:none}
+.mini160 .tiles160:not(.pool160) button.current{background:#fff0c0;border-color:#b96d14;color:#864300}
+.mini160 .pool160{padding:12px;background:#e5f1eb;border-radius:20px}
+.mini160 .pool160 button:disabled{visibility:hidden}
+.mini160 p{font-size:18px;margin:16px auto 0;min-height:1.5em}
+.mini160 p[data-won]{color:#096454}
+.mini160 .big160,.mini160 .small160{width:min(316px,53vh,72vw);border-radius:20px;background:#eef9f8;border:2px solid #9ecfc4}
+.mini160 .small160{width:min(292px,44vh,72vw);touch-action:none}
+.mini160 .desk160 svg{display:block;width:100%;height:auto;touch-action:none}
+.mini160 .big160.again{outline:3px solid #ecae52}
+.mini160 .parts-board{background:#ffefce;padding:16px;border-radius:22px}
+.mini160 .parts-board .pair160{background:#fffdf6;border-radius:14px;border:2px dashed #bb7235}
+.mini160 .parts-board .made160{color:#126756;font-size:52px}
+@media(orientation:portrait) and (max-width:940px){
+ .traceTools158{top:170px;left:10px;gap:7px}
+ .traceTools158 .side160{width:94px;padding:4px;font-size:13px}
+}
+@media(orientation:portrait) and (min-width:680px){
+ .traceTools158{left:clamp(135px,19vw,224px);top:85px;bottom:auto;flex-direction:row;gap:8px}
+ .traceTools158 .side160{width:auto;padding-inline:12px;font-size:15px}
+}
+@media(max-width:630px),(max-height:550px){
+ .traceTools158 .side160{width:80px;font-size:12px}
+ .traceTools158{gap:4px;left:5px;top:auto;bottom:8px}
+ .mini160 .desk160{gap:8px}
+ .mini160 h2{margin-top:0;padding:0 62px 0 0;font-size:18px}
+}
+/* The exhibit comes into view before the list of regions. */
+#shop-body .free-preview{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px}
+#shop-body .free-preview .exhibit-art,.visitor160 .exhibit-art{margin:0;width:46px;height:46px;flex:none;overflow:hidden;border-radius:12px;background-color:#183b52;font-size:17px}
+#shop-body .free-preview .exhibit-art>*{max-width:100%;max-height:100%}
+.visitor160{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:17px;background:#134b51;padding:9px;border-radius:20px;margin:5px auto;border:2px solid #f7ca7e}
+#collection-body.museum-room{padding:10px 18px 22px}
+#collection-body.museum-room>h1,#collection-body.museum-room>.museum-welcome{display:none}
+#collection-body.museum-room .museum-tabs{margin:0 auto 6px}
+#collection-body .star-pouch{margin:6px auto;padding:5px 10px}
+#collection-body .star-pouch[hidden]{display:none!important}
+#collection-body .atlas160 button,.visitor160 button{min-height:46px}
+#collection-body .japan .regions157 button{margin:0}
+#collection-body .museum-showcase.japan{display:grid;grid-template-columns:minmax(214px,30%) 1fr;grid-template-rows:auto auto 1fr;align-items:center;gap:8px 15px;padding:12px;margin:8px auto}
+.quest-map-board:has(.atlas160){background:#e2f4f5;border:2px solid #9acdcc;border-radius:24px;text-align:center;padding-bottom:7px}
+.quest-map-board .atlas160 path{vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.quest-map-board .atlas160>path{stroke:#4a8186}
+.quest-map-board .atlas160>path[fill="#edf0eb"]{fill:#fff9df}
+.quest-map-board .atlas160 g path{fill:#ffb329;stroke:#844108;stroke-width:1.45}
+.quest-map-board .atlas160 g circle{fill:#ffdf9a;stroke:#ad5707;stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.quest-map-board .atlas160 g.gripped circle{fill:#ffcb62;stroke-dasharray:none;stroke-width:3}
+.quest-map-board:has(.atlas160) button{margin:0 4px;min-height:46px;color:#07585b;border:2px solid #73aca3;font-weight:700;background:#fffdf6}
+#collection-body .japan .collection-map{grid-area:1/2/4/3;align-self:stretch;display:grid;place-items:center;width:100%;height:auto;min-height:0;background:#fff6df;box-shadow:inset 0 0 0 3px #dfbb76;border-radius:22px;margin:0;padding:6px}
+#collection-body .japan .collection-map svg{width:100%;height:clamp(304px,calc(100dvh - 302px),650px);max-width:none;max-height:none;background:none}
+#collection-body .japan .regions157{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin:0;gap:7px}
+#collection-body .japan .regions157 button{font-size:17px;min-height:46px;padding:5px 2px}
+#collection-body .japan button.marked160{background:#ffe39f;color:#613706;box-shadow:inset 0 0 0 2px #bd8839}
+#collection-body .japan .museum-pref-note{font-size:15px;line-height:1.45;align-self:start;margin:0;color:#ffebbb}
+#collection-body .japan .area-open{min-height:48px;background:#ffd987;color:#452800;font-size:18px;margin:0}
+#collection-body .japan .museum-pref-actions{margin-top:0}
+@media(orientation:portrait),(max-width:700px){
+ #collection-body .museum-showcase.japan{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto}
+ #collection-body .japan .collection-map{grid-area:1/1/2/-1}
+ #collection-body .japan .collection-map svg{height:min(47dvh,560px)}
+ #collection-body .japan .regions157{grid-column:1/-1;grid-row:3;grid-template-columns:repeat(5,minmax(50px,1fr))}
+ #collection-body .japan .museum-pref-note{align-self:center}
+ #collection-body .japan .museum-pref-actions{grid-column:1/-1}
+}

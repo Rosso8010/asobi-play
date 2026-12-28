@@ -3,3 +3,14 @@
 .clock-game{grid-template-rows:auto minmax(0,1fr) auto auto auto auto}.clock-monitor{display:flex;align-items:center;justify-content:center;gap:15px;background:linear-gradient(#163a43,#09262f);border:2px solid #d8bd79;border-radius:12px;padding:5px 18px;box-shadow:inset 0 2px 6px #0006,0 3px 0 #75592f;min-width:235px;box-sizing:border-box}.clock-monitor small{font-size:12px;color:#f0deb7}.clock-monitor .clock-current{position:static;left:auto;bottom:auto;transform:none;box-shadow:none;background:none;border:0;padding:0;color:#a7f4d6;font:700 clamp(18px,2.8vw,26px)/1.25 monospace;letter-spacing:1px}.clock-dial-wrap{max-height:320px}@media(max-height:650px){.clock-monitor{padding:3px 12px;min-width:210px;gap:10px}.clock-monitor .clock-current{font-size:20px}.clock-dial-wrap{max-height:240px}}
 .clock-turn{pointer-events:auto}
 .clock-dial-wrap{align-self:center}.clock-hour,.clock-minute{transition:transform .075s linear}@media(orientation:portrait) and (min-height:700px){.clock-dial-wrap{max-height:440px}}@media(prefers-reduced-motion:reduce){.clock-hour,.clock-minute{transition:none}}
+
+#rush-stage .clock-controls{gap:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:646px;margin-bottom:3px}
+#rush-stage .clock-controls button.clock-turn{height:auto;min-height:49px;padding:5px 3px;width:100%;font-size:clamp(16px,2vw,21px);line-height:1.15;border-radius:16px;color:#52381e;font-weight:900}
+#rush-stage .clock-controls button[data-minutes="60"]{background:#1e5674;color:white;box-shadow:0 5px #11324c;border-color:#cceafa}
+#rush-stage .clock-controls button.held{box-shadow:none;transform:translateY(4px);outline:3px solid white}
+#rush-stage .clock-guide161{display:none}
+#rush-stage .with-example .clock-guide161{display:block}
+#rush-stage .clock-settle{font-size:clamp(14px,1.6vw,18px);font-weight:800}
+@media(max-width:525px){#rush-stage .clock-controls{gap:5px}#rush-stage .clock-controls button.clock-turn{font-size:14px}}
+body.motion-off .clock-game :is(.clock-hour,.clock-minute){transition:none}
+@media(prefers-reduced-motion:reduce){.clock-game :is(.clock-hour,.clock-minute){transition:none}}

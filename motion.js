@@ -470,7 +470,7 @@ const PlayMotion=(()=>{
    }
    function jumpOffset(end){return Math.sin(pi*end)*44}
    function flower(n,u,end,bump){
-     const amount=n?n-1+u:0,grow=clamp(amount/4.5),open=ease((amount-3.3)/2.7);
+     const amount=n?(n-1+u)*6/total:0,grow=clamp(amount/4.5),open=ease((amount-3.3)/2.7);
      const y=195-104*grow,x=160+9*bump;
      oval(160,296,97,12,'#76392a4d');
      c.beginPath();c.moveTo(160,247);c.quadraticCurveTo(145,164,x,y);

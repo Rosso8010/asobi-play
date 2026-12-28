@@ -1,0 +1,35 @@
+#scr-spark .spark-body nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:7px;width:100%}
+#scr-spark .spark-body nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:clamp(13px,1.55vw,18px);min-width:0;min-height:62px;white-space:nowrap;padding:6px 2px;line-height:1.15;border-radius:18px}
+#scr-spark .spark-body nav button svg{width:33px;height:29px}
+#scr-spark .spark-body nav button[aria-pressed=true] svg{background:#fff9eb;border-radius:12px;padding:1px}
+#scr-spark .glow-progress{position:absolute;left:50%;top:4%;transform:translateX(-50%);display:flex;gap:6px;font-size:23px;color:#efffff;z-index:5;pointer-events:none}
+#scr-spark .glow-progress i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#182443;border:2px solid white;line-height:1;font-style:normal}
+#scr-spark .glow-progress .glowing{background:#fff0a4;border-color:#ffc445;color:#824812}
+#scr-spark .spark-log button{min-width:50px;min-height:44px}
+#scr-spark .spark-body footer button{min-height:46px;min-width:46px}
+dialog.lab158.tinker161[open]{padding:13px 18px;width:min(94vw,812px);max-height:97dvh;overflow:auto;background:#fffdf4;color:#20384a;border-radius:27px;line-height:1.25}
+dialog.tinker161 .close-play{position:absolute;top:7px;right:10px;padding:6px 13px;min-height:44px;margin:0}
+dialog.tinker161 h2{font-size:24px;line-height:38px;margin:0 0 9px}
+dialog.tinker161 .labTabs158,dialog.tinker161 .log158{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:7px;margin:0}
+dialog.tinker161 .log158{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
+dialog.tinker161 .log158 .lab-record{width:100%;font-size:clamp(14px,2vw,17px);position:relative}
+dialog.tinker161 .log158 svg{border-radius:9px;margin-top:2px}
+dialog.tinker161 .trial-hole{display:block;color:#617f87}
+dialog.tinker161 .input-a{font:900 1.07em Arial,sans-serif;color:#bb2843}
+dialog.tinker161 .input-b{font:900 1.07em Arial,sans-serif;color:#174f98}
+dialog.tinker161 .labTabs158 button,dialog.tinker161 .wire-kit button{padding:5px 3px;margin:0;min-height:46px;font-size:clamp(14px,2.1vw,18px);border-radius:15px}
+dialog.tinker161 .world158{position:relative;min-height:0;margin:9px 0 0}
+dialog.tinker161 .tinker-pic svg{width:100%;height:auto;max-height:clamp(127px,28dvh,268px);border-radius:23px}
+dialog.tinker161 .tinker-result:not(:empty){position:absolute;top:7px;left:10px;display:flex;gap:6px;align-items:center;padding:7px 13px;border-radius:15px;color:#1c4058;background:#fffef2;border:2px solid #8dbfac;font-size:16px;font-weight:800}
+dialog.tinker161 .tinker-result.active{background:#fff2b5;color:#624000;border-color:#f2c45c}
+dialog.tinker161 .play-row{display:flex;justify-content:center;gap:10px;margin:13px 0 7px;align-items:center}
+dialog.tinker161 .play-row button{font-size:19px;min-width:104px;min-height:50px;margin:0;padding:5px 13px}
+dialog.tinker161 .play-row .switch158{font-size:23px;min-width:24%;min-height:67px;box-shadow:0 5px #be6a66;border-radius:22px}
+dialog.tinker161 .play-row .switch158.b{box-shadow:0 5px #4672a9}
+dialog.tinker161 .play-row .switch158[aria-pressed=true]{box-shadow:0 0 0 4px #0d574d,inset 0 3px #10202535;color:#162c3e}
+dialog.tinker161 p{font-size:clamp(15px,2vw,19px);line-height:1.45;min-height:26px;margin:12px 0 0}
+dialog.tinker161 .wire-kit:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+dialog.tinker161 .wire-kit button{background:#f6f2ea;color:#4e5756;border:1px dashed #827960}
+dialog.tinker161 .wire-kit button[aria-pressed=true]{color:#175650;background:#e5fbeb;border:1px solid #23645b}
+@media(max-height:730px){dialog.tinker161 .tinker-pic svg{max-height:23dvh}dialog.tinker161:has(.wire-kit:not([hidden])) .tinker-pic svg{max-height:20dvh}}
+@media(max-width:729px){#scr-spark .spark-body nav{grid-template-columns:repeat(4,minmax(0,1fr))}#scr-spark .spark-body nav button{white-space:normal}dialog.tinker161 .labTabs158{grid-template-columns:1fr 1fr}dialog.tinker161 .play-row{display:grid;grid-template-columns:1fr 1fr}dialog.tinker161 .tinker-result:not(:empty){position:static;justify-content:center}dialog.tinker161 h2{padding-right:75px;font-size:18px}}

@@ -31,7 +31,7 @@
    const start=Math.floor(Math.random()*pool.length);
    const secret=pool[start]+(n===2?pool[(start+1+Math.floor(Math.random()*2))%3]:'');
    return {secret,seq:'',log:[],demo:n===0,raised:n===0?2:0,won:false,paths:new Set(),x:0,y:1,
-     msg:['ふたつ いっしょに おしたら、はしが でたよ。',PlayLevel.value('spark')<0?'花を ひとつずつ おせるよ。':'ゆびを ２ほん つかってみよう。',PlayLevel.value('spark')>0?'３つの いろを １かいずつ つかおう。':'ふたつ えらんで「ためす」を おそう。','↑ と ↓ は １こずつ、→ は ３こ つかえるよ。','ふねに あかりを とどけよう。どっちから ためす？'][n]};
+     msg:['ふたつ いっしょに おすよ。',PlayLevel.value('spark')<0?'花を ひとつずつ おせるよ。':'ゆびを ２ほん つかってみよう。',PlayLevel.value('spark')>0?'３つの いろを １かいずつ つかおう。':'ふたつ えらんで「ためす」を おそう。','↑ と ↓ は １こずつ、→ は ３こ つかえるよ。','ふねに あかりを とどけよう。どっちから ためす？'][n]};
  }
  let cancelBridge=()=>{};
  function stop(){cancelBridge();RushStudio.stop();document.querySelector('.spark-film[open]')?.close();clearHeld();clearTimeout(job);paused=false;}
@@ -116,6 +116,12 @@
        s.seq=v.seq;s.secret=v.secret;s.msg=v.msg;s.demo=false;
        s.log=v.log.filter(e=>/^[abcudr]{1,5}$/.test(e.seq)&&safe(e.result)).slice(0,3);
        s.raised=[0,1,2].includes(v.raised)?v.raised:0;
+       if(i===1)s.lights=Number.isSafeInteger(v.lights)&&v.lights>=0?Math.min(2,v.lights):0;
+       if(i===0){
+         if(v.guess==='でる'||v.guess==='でない')s.guess=v.guess;
+         if(safe(v.report))s.report=v.report;
+         for(const t of s.log)if(t.seq==='ab'&&t.result==='でない')t.result='はしが でた'
+       }
        for(const k of ['won','discovered','lit'])s[k]=!!v[k];
        if(i===3){
          s.paths=new Set(v.paths.filter(route));
@@ -140,13 +146,13 @@
       if(!item&&s.log.length)return button('look157',brief(k)+'　？','class="lab-photo untried157" data-combo="'+k+'" aria-label="'+[...k].map(c=>names[c]).join(' と ')+'の ばしょを みる"');
       return '<span class="lab-photo">'+brief(k)+(item?Fine.evidence(0,item):'')+' '+(!item?'？':'<i class="'+(item.result==='はしが でた'?'with-bridge':'')+'"></i>'+item.result)+'</span>';
    }).join(''):route&&s.paths.size?[...s.paths].map(keys=>'<span>✓ '+brief(keys)+'</span>').join(''):s.log.map(row=>'<span>'+brief(row.seq)+Fine.evidence(level,row)+'　'+row.result+'</span>').join('');
-   const tabs=titles.map((t,i)=>button('level',(i+1)+'　'+t,'data-index="'+i+'" aria-pressed="'+(i===level)+'"')).join('');
+   const tabs=titles.map((t,i)=>button('level',Tinker.badge(i)+t,'data-index="'+i+'" aria-pressed="'+(i===level)+'"')).join('');
    ui.classList.toggle('quiet',calm());
    const pace=PlayLevel.value('spark');
    const prompts=pace<0?['ひとつずつ おして くらべよう','花を ひとつずつ おしてみよう','はんぶん でたら １こめを のこそう','↑ か ↓ から はじめよう']:
      pace>0?['ひとつだけで はしを だそう','ふたつの 花を ２かい ともそう','３つの いろを じゅんに おそう','ちがう みちを ２つ みつけよう']:goals;
    ui.innerHTML='<div class="topbar">'+button('exit','⌂ きょうは おしまい')+'<strong>ひらめきラボ</strong>'+PlayLevel.button('spark')+button('name','<span data-star-name></span> ✎','aria-label="なまえを かえる"')+'</div>'+
-     '<div class="spark-body '+(solo?'hands':'')+'"><nav aria-label="ほかの めんへ">'+tabs+button('water','水門・風車','class="discover-start"')+button('sky','✦ そらの たび','class="discover-start"')+'</nav><h2>'+(level===4?(pace>0?'ひとつだけで あかりを つけよう':'とうだいの あかりを つけよう'):prompts[level])+'</h2>'+
+     '<div class="spark-body '+(solo?'hands':'')+'"><nav aria-label="ほかの めんへ">'+tabs+button('water',Tinker.badge(5)+'スイッチ','class="discover-start" aria-label="水門・風車・気球の スイッチ"')+button('sky',Tinker.badge(6)+'そらの たび','class="discover-start"')+'</nav><h2>'+(level===4?(pace>0?'ひとつだけで あかりを つけよう':'とうだいの あかりを つけよう'):prompts[level])+'</h2>'+
      scene(s)+'<div class="spark-message '+(s.won?'success':'')+'" role="status">'+(s.won?'<strong>✓ できた！</strong>':level===0&&s.discovered?'<strong>✓ クリアずみ</strong>':s.demo?'<span data-star-name></span> が ':'')+s.msg+'</div>'+
      seq+(solo?'':'<div class="spark-row">'+options+button('try',route?'うごかす':'ためす','class="spark-run"')+'</div>')+
      '<div class="spark-log" aria-label="ためした けっか">'+(log|| (level===0?'赤と 青の スイッチを おしてみよう':level===1?'絵の 花に さわってみよう':' '))+'</div>'+
@@ -154,6 +160,12 @@
      (solo?button('assist',latch?'１本ゆび ✓':'１本ゆび','aria-pressed="'+latch+'"'):'')+
      ((s.won||level===0&&s.discovered)&&level<4?button('next','つぎの めんへ','class="spark-run"'):'')+'</footer></div>';
    find('[data-pace]').disabled=paused;
+   if(PlayLevel.value('spark')>0&&level===1){
+     const pair=document.createElement('span');pair.className='glow-progress';
+     pair.setAttribute('aria-label','ひかり '+Math.min(2,s.lights||0)+' / 2');
+     pair.innerHTML=[0,1].map(i=>'<i class="'+((s.lights||0)>i?'glowing':'')+'">'+((s.lights||0)>i?'✦':'○')+'</i>').join('');
+     find('.spark-scene').append(pair)
+   }
    if(!level&&s.report&&!s.demo&&!s.guess){
      const r=document.createElement('strong');r.className='prediction';r.textContent=s.report;
      find('.spark-log').prepend(r)
@@ -176,6 +188,9 @@
        find('.spark-scene').classList.add('crossing');
      }
      cancelBridge=PlayMotion.bridge(canvas,player,s.raised,crossing,s.demo,calm()||!crossing&&(s.won||keep),()=>{
+       if(s.demo&&msg.isConnected&&msg.textContent.endsWith('ふたつ いっしょに おすよ。')){
+         msg.lastChild.textContent=' が ふたつ おしたら、はしが でたよ。';
+       }
        if(!crossing)return;
        s.x=1;
        find('.spark-scene').classList.remove('crossing');
@@ -279,18 +294,20 @@
     if(night&&both)s.lights=(s.lights||0)+1;
    s.won=hard?(night?both&&s.lights>=2:k===s.secret):both||(!night&&k===s.secret);
    if(level===0&&s.won)s.discovered=true;
-   s.raised=s.won?2:0;
+   // The experiment has the same physical outcome as the demo at every difficulty.
+   // On hard the discovery is specifically to operate the bridge with one contact.
+   s.raised=(s.won||!night&&both)?2:0;
    s.lit=night&&both;
-   const effect=night?(s.lit?'ついた':'くらいまま'):(s.won?'はしが でた':'でない');
+   const effect=night?(s.lit?'ついた':'くらいまま'):(s.raised===2?'はしが でた':'でない');
    record(k,effect);
    s.msg=night?(both?'あかりが ついたよ！':'花が ひとつ ひかったね。もうひとつは？'):
-     both?(s.won?'ふたつで はしが でた！ ひとつなら？':'ふたつは そのまま。ひとつずつ ためそう'):s.won?'ひとつでも はしが でたね！':'はしは まだ みずの なか。ほかの おしかたは？';
+     both?(s.won?'ふたつで はしが でた！ ひとつなら？':'ふたつで はしが でたよ。ひとつずつ ためそう'):s.won?'ひとつでも はしが でたね！':'はしは まだ みずの なか。ほかの おしかたは？';
    if(level===0&&s.discovered){
      const remaining=['a','b'].find(c=>!s.log.some(entry=>entry.seq===c));
      if(remaining)s.msg+=(remaining==='a'?'　あかだけも ためす？':'　あおだけも ためす？');
      else s.msg+='　'+(s.secret==='a'?'あか':'あお')+' だけでも わたれるね！';
    }
-   if(hard&&both&&!s.won)s.msg=night?'１かい ともったよ！ あと １かい！':'こんどは ひとつだけ おしてみよう。';
+   if(hard&&both&&!s.won)s.msg=night?'１かい ともったよ！ あと １かい！':'はしが でた！　つぎは ひとつで ためそう。';
    render(!night&&s.won);
    for(const color of k)find('.key-'+color).classList.add('tested');
    if(night&&s.won)celebrate(s);
@@ -339,6 +356,7 @@
    pinned.delete(e.pointerId);if(held.has(e.pointerId))cancelHeld();
  });
  window.addEventListener('blur',cancelHeld);
+ window.addEventListener('resize',cancelHeld);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHeld();});
  window.addEventListener('keydown',e=>{
    if(!ui.classList.contains('active')||(level>1&&level!==4)||e.repeat||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]'))return;
@@ -387,7 +405,7 @@
    const b=e.target.closest('button[data-s]');if(!b||b.disabled)return;
    const k=b.dataset.s,s=sessions[level],n=Number(b.dataset.index);
    if(b.classList.contains('touch-target')){
-     if(e.detail===0&&!e.pointerType){if(level===1||latch)single(k);else experiment(k);}
+     if(e.detail===0&&!e.pointerType){if(latch)single(k);else experiment(k);}
      return;
    }
    if(held.size)cancelHeld();

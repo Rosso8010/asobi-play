@@ -18,21 +18,24 @@ const Fine=(()=>{
       const nav=el('div','area-nav'),body=el('div','area-body'),list=el('div','area-list');
       const v=document.createElementNS('http://www.w3.org/2000/svg','svg');
       body.append(v,list);row.append(nav,body);
+      const inspect=window.Curator?.loupe(body,v,MUSEUM.sprite);
+      if(inspect)d.classList.add('island-dialog');
       msg.textContent='★ は じぶんの けん。ほかの けんも みほんで あそべるよ';
       areas.forEach((t,i)=>button(nav,t,()=>draw(i)));
       function draw(i){
         [...nav.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
-        v.replaceChildren();list.replaceChildren();
+        inspect?.();v.replaceChildren();list.replaceChildren();
         let focus;list.scrollTop=0;
         JAPAN_MAP.filter(p=>area(p.code)===i).forEach(p=>{
           const path=paths.find(n=>n.dataset.pref===p.id).cloneNode(false);
+          path.removeAttribute('style');
           const got=owned.some(n=>n.id===p.id);
           const choose=()=>{d.close();pick(p.id)};
           const b=button(list,(got?'★ ':'')+p.name,choose);b.append(el('small','',p.reading));
           path.setAttribute('fill',got?'#64c7b0':'#cae1f0');path.setAttribute('stroke','#417488');path.setAttribute('aria-label',p.name);
           path.onclick=choose;path.onkeydown=e=>{if([' ','Enter'].includes(e.key))choose()};
           const mark=()=>{
-            focus?.classList.remove('pointed');focus=path;focus.classList.add('pointed');
+            inspect?.(p);focus?.classList.remove('pointed');focus=path;focus.classList.add('pointed');
             list.querySelector('.selected158')?.classList.remove('selected158');b.classList.add('selected158')
           };
           b.onfocus=b.onpointerenter=mark;v.append(path);
@@ -42,6 +45,7 @@ const Fine=(()=>{
           });
           listen.className='pref-voice157';listen.setAttribute('aria-label',p.name+'を きく');
           if(p.id===hit){mark();b.classList.add('nearby')}
+          if(!focus&&inspect)mark()
         });
         const box=v.getBBox();v.setAttribute('viewBox',[box.x-8,box.y-8,box.width+16,box.height+16].join(' '));
       }

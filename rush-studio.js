@@ -130,34 +130,36 @@ window.RushStudio = (() => {
     talking=null;
     try{synth?.cancel();}catch(_){}
   }
-  function say(text,lang='ja-JP',rate=.9,{keys,done}={}){
+  function say(text,lang='ja-JP',rate=.9,{keys,done,unavailable}={}){
     if(!PREF.volume||!PREF.speech||!text){done?.();return;}
     stop();
     if(preferred===zd&&/^ja/i.test(lang)){
       const id=serial;
       try{
         playLine(ac(),keys||voiceKeys(text),id,done).catch(()=>{
-          if(id===serial&&PREF.speech)deviceSay(text,lang,rate,done);
+          if(id===serial&&PREF.speech)deviceSay(text,lang,rate,done,unavailable);
         });
         return;
       }catch(_){}
     }
-    deviceSay(text,lang,rate,done);
+    deviceSay(text,lang,rate,done,unavailable);
   }
-  function deviceSay(text,lang,rate,done){
-    if(!synth){done?.();return;}
+  function deviceSay(text,lang,rate,done,unavailable){
+    const failed=()=>{unavailable?.();done?.()};
+    if(!synth){failed();return;}
     if(/^ja/i.test(lang))text=String(text).replace(/[-−](?=\d)/g,'マイナス ');
     try{
       const u=new SpeechSynthesisUtterance(String(text));u.volume=PREF.volume;
       const ja=/^ja/i.test(lang);
       const options=voices.filter(v=>v.localService&&v.lang.replace('_','-').toLowerCase()===lang.toLowerCase());
       const voice=ja?options.find(v=>v.voiceURI===preferred)||options[0]:options[0];
-      if(!voice){done?.();return}
+      if(!voice){failed();return}
       u.voice=voice;
       u.lang=lang;u.rate=Math.min(1.35,Math.max(.52,(rate||.9)*speed));
-      u.onend=u.onerror=()=>{if(talking===u){talking=null;done?.();}};
+      u.onend=()=>{if(talking===u){talking=null;done?.()}};
+      u.onerror=()=>{if(talking===u){talking=null;failed()}};
       talking=u;synth.speak(u);
-    }catch(_){talking=null;done?.();}
+    }catch(_){talking=null;failed();}
   }
   function readTask(){
     const instr=$('rush-instr').textContent;
@@ -185,22 +187,18 @@ window.RushStudio = (() => {
     const stage=$('rush-stage'),listen=$('rush-listen'),clue=$('rush-clue'),box=$('rb-clue');
     stage.dataset.game=index;stage.dataset.call=g.call??"";
     stage.closest('.screen').classList.toggle('rb-window',index<33||[37,40,45,49,51,55,58,59,60,61,62,63].includes(index));
-    listen.hidden=(!synth&&preferred!==zd)||!PREF.speech||index===46;
+    listen.hidden=(!synth&&preferred!==zd)||!PREF.speech||!PREF.volume||index===46;
     const {line,visual}=RushBook.help(index,g);
-    function reset(){$('rush-dom').querySelectorAll('.rb-unit').forEach(e=>e.classList.remove('rb-unit'));box.hidden=true;box.replaceChildren();clue.textContent='ヒント';clue.setAttribute('aria-pressed','false')}
+    function reset(){g.guide?.(false);$('rush-dom').querySelectorAll('.rb-unit').forEach(e=>e.classList.remove('rb-unit'));box.hidden=true;box.replaceChildren();clue.textContent='ヒント';clue.setAttribute('aria-pressed','false')}
     reset();clue.hidden=!line.text;
     clue.onclick=()=>{
       if(!box.hidden){reset();stop();return}
       QUEST.record('hints');box.hidden=false;clue.textContent='とじる';clue.setAttribute('aria-pressed','true');
-      box.textContent=line.text;
+      box.textContent=line.text;g.guide?.(true);
       if(visual)box.insertAdjacentHTML('beforeend',visual());
       if(index===21){
         const target=$('rush-dom').querySelector('.rushprompt')?.textContent;
         box.append(' '+({'山':'🗻','川':'🏞️','月':'🌙','火':'🔥','水':'💧','木':'🌳','金':'🪙','土':'🌱','犬':'🐶','花':'🌷','目':'👀','手':'✋'}[target]||''));
-      }
-      if(index===59){
-        const shapes=$('rush-dom').querySelectorAll('.rb-pattern .rush-shape');
-        for(let j=0;j<Math.ceil(shapes.length/2);j++)shapes[j].classList.add('rb-unit');
       }
       if(index!==46)Coach.speak(line);
     };

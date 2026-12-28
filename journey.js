@@ -356,7 +356,9 @@
     });
     return road;
   }
-  let savedRoad;
+  let savedRoad,roadSignature;
+  // Different imported answers can have the same key count. Keep the exact source signature.
+  function roadKey(old){return JSON.stringify(old.road||[old.trip||[],old.later||[]])}
   function read(){
     date=calendar();let old={};
     try{old=JSON.parse(localStorage.getItem(saveKey))||{};}catch(_){}
@@ -365,12 +367,13 @@
     // Snapshot daily difficulty separately from newly acquired skills.
     const high={ear:old.high?.ear===true,mix:old.high?.mix===true};
     const today=date===old.date&&old.todayLevel?old.todayLevel:high;
-    if(!savedRoad||!old.road||Object.keys(old.road).length!==Object.keys(savedRoad).length)savedRoad=kanjiRoad(old,trip);
+    const signature=roadKey(old);
+    if(!savedRoad||signature!==roadSignature){savedRoad=kanjiRoad(old,trip);roadSignature=signature}
     state={date,trip,road:savedRoad,high,todayLevel:{ear:today.ear===true,mix:today.mix===true},moves:{...old.moves},later:progress(trip,old.later).later,daily:grades.map((_,i)=>safe(date===old.date?old.daily?.[i]:null,10))};
   }
   function save(){
     badSave=false;
-    try{localStorage.setItem(saveKey,JSON.stringify(state));}catch(_){badSave=true;}
+    try{localStorage.setItem(saveKey,JSON.stringify(state));roadSignature=roadKey(state)}catch(_){badSave=true;}
   }
   function postpone(){
     if(finished||grade>=0)return;
@@ -579,6 +582,7 @@
   }
   let trailOwl;
   function stop(){
+    screen.ownerDocument.querySelector('dialog.field161[open]')?.close();
     trailOwl?.rest();trailOwl=null;
     stopDiscovery();
     cancelAnimationFrame(travelFrame);resizeTrip?.disconnect();resizeTrip=null;
@@ -598,22 +602,22 @@
     const ship=hero();
     const clear=count();
     const group=i=>i<3?0:i<6?1:2;
-    const focus=grade===3&&!flat157&&now!==-1;
+    const focus=grade===3&&!flat157;
     const routeHTML=route.map(({kind,d},i)=>{
       const id=i,done=completed()[id],label=titles[kinds.indexOf(kind)];
       return make('start',`<span class="trail-flag">${done?'⚑ ':''}${id+1}</span>${i===2||i===5?'<i class="tea-break" aria-label="ここで ひとやすみ">🍵</i>':''}${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
         `data-task="${i}" data-sky="${i<3?'あさ':i<6?'ひる':'ゆう'}" class="trail-node ${focus&&group(i)===group(now)?'near157':''} ${done?'won':id===now?'next':''}" aria-label="${id+1} ${label} ${grades[d]} ${done?'クリア':''}"`);
-    }).join('');
+    });
     screen.style.setProperty('--sky',skies[grade]);
-    screen.innerHTML=nav(true)+`<div class="journey-body">
+    screen.innerHTML=nav(true)+`<div class="journey-body ${focus?'daily-path':''}">
       <div class="journey-switch">${make('daily','デイリークエスト','aria-pressed="true"')}${make('trip','大冒険','aria-pressed="false"')}</div>
       <div class="trail-pick">${[3,0,1,2].map(d=>make('grade',grades[d]+'　'+state.daily[d].filter(Boolean).length+'/10','data-grade="'+d+'" aria-pressed="'+(grade===d)+'"')).join('')}</div>
-      <div class="trail-map">
+      ${focus?FieldBook.walk(routeHTML,now):`<div class="trail-map">
        <svg class="hills" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><circle cx="860" cy="42" r="69" fill="#ffe897"/><path d="M0 200Q130 15 280 140T590 125T910 130L1000 76V400H0" fill="#fff" opacity=".52"/><path d="M0 224L165 85L380 285L590 75L742 219L878 98L1000 190V400H0" fill="#567a99" opacity=".24"/><path d="M0 240Q170 180 370 260T765 223T1000 221V400H0" fill="#8bcf9e"/><path d="M0 312Q170 225 355 325T732 288T1000 348V400H0" fill="#54ad96"/><path d="M110 105H870Q986 105 986 200T870 295H110" stroke="#fff5c9" fill="none" stroke-width="25" stroke-linecap="round" stroke-dasharray="3 33"/></svg>
-       <div class="trail-nodes ${focus?'band157 band'+group(now):''}">${routeHTML}</div>
-      </div>
+       <div class="trail-nodes">${routeHTML.join('')}</div>
+      </div>`}
       <div class="trail-footer">${ship}<b>${clear===10?'この地図を クリア！':date.split('-').slice(1).join('/')+'　きょうの 10もん'}</b>
-      ${grade===3&&now!==-1?make('layout157',flat157?'みち':'いちらん','class="layout157"'):''}
+      ${grade===3?make('layout157',flat157?'みち':'いちらん','class="layout157"'):''}
       ${make('resume',now<0?'もういちど':count()||Atelier.pendingTray(route[now].seed)?resumeLabel(route[now],now+1):depart(route[now]),'class="travel-go"')}</div>
       <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>
     </div>`;
@@ -621,6 +625,53 @@
   }
   function react(mood){
     TravelArt.react(find('.topbar .trip-hero'),mood);
+  }
+  // Generate each problem once. Reuse the same word and equation on the review side.
+  function arithmetic(tier,d,r){
+      const max=tier==null?[5,20,75][d]:[4,9,9,9,10,12,15,20,25,35,50,75][tier];
+      const a=r(max)+1,b=r(tier<=1?max+1-a:max)+1,op=d===2?r(tier<10?2:3):d?r(2):0;
+      const left=op===2?a%9+1:Math.max(a,b),right=op===2?b%9+1:Math.min(a,b);
+      const n=[left+right,left-right,left*right][op],opts=new Set([n]);
+      while(opts.size<(tier===0?2:3+d))opts.add(tier<=1?r(max+1)+1:Math.max(0,n+r(13)-6));
+      return {left,right,op,n,opts}
+  }
+  function spell(task,d,tier,v,r,roadLetter){
+    const {kind}=task;
+    let list,correct,cue,ask,say;
+    if(kind==='kanji'){
+      const words=Object.keys(KANJI_MEANINGS).filter(k=>k.length===1&&KANJI_MEANINGS[k].reading);
+      list=words.filter(k=>KANJI_STROKES[k]?.length<=[3,6,20][d]);
+      const original=list[r(list.length)];
+      correct=roadLetter||original;
+      const m=KANJI_MEANINGS[correct];
+      task.card=FieldBook.postcard(kind,correct+'　'+kanjiSample(correct,m).word,m.sentence.replace('['+correct+']',correct));
+      ask=m.sentence.replace('['+correct+']','□');
+      const sample=kanjiSample(correct,m);say=sample.sentence;cue=(d<2?m.symbol+' ':'')+sample.word;
+      if(tier<=1){
+        ask='おなじ かんじは？';
+        say=WORLD_CORE.kanji.find(([ch])=>ch===correct)?.[1]||say;
+        cue=correct+'　'+say;
+      }
+    }else if(kind==='abc'){
+      list=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+      const words='Apple Bear Cat Dog Egg Fish Grape Hat Ice Juice King Lion Moon Nose Orange Panda Queen Rabbit Star Tiger Umbrella Violin Whale Xylophone Yacht Zebra'.split(' ');
+      const k=r(list.length);correct=list[k];const word=k===8?'Ice cream':words[k];
+      task.card=FieldBook.postcard(kind,word,correct+'　'+correct.toLowerCase());
+      cue=d===0?correct:d===1?correct.toLowerCase():'＿'+word.slice(1);
+      ask=['おなじ もじは？','おおもじに すると？','きいて はじめの もじを えらぼう'][d];say=d===2?word:correct;
+    }else{
+      const words='あめ いす うみ えき おに かさ きつね くま けむり こま さかな しか すいか せみ そら たこ ちず つき てがみ とら なす にじ ぬの ねこ のり はな ひつじ ふね へび ほし まめ みかん むし めがね もも やま ゆき よる らくだ りんご るす れもん ろうそく わに'.split(' ');
+      const kata=w=>Array.from(w,x=>String.fromCharCode(x.charCodeAt(0)+96)).join('');
+      list=words.map(w=>kind==='katakana'?kata(w[0]):w[0]);const k=r(list.length);correct=list[k];
+      say=words[k];const spelling=kind==='katakana'?kata(say):say;
+      task.card=FieldBook.postcard(kind,spelling,kind==='katakana'?say:kata(say));
+      const pos=d===2?1:0;
+      if(pos){correct=spelling[1];if(!list.includes(correct))list.push(correct);}
+      cue=d===0?spelling:spelling.slice(0,pos)+'□'+spelling.slice(pos+1);
+      ask=d===0?'はじめの もじは？':'きいて □に はいる もじを えらぼう';
+    }
+    const choices=[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)];
+    return {correct,cue,ask,say,choices}
   }
   function start(i,v=0,short=null){
     let retried=false,usedHelp=false;
@@ -634,7 +685,7 @@
     if(auto&&state.date===date)save();
     const land=grade<0?page%20:(i+Number(date.split('-')[2]))%20;
     task.land=land;
-    delete task.answerCount;delete task.challenge;
+    delete task.answerCount;delete task.challenge;delete task.card;
     if(!v)PlayLevel.reset(key);
     if(kind!=='mix'&&v){
       d=v<0?0:Math.min(2,d+1);
@@ -665,14 +716,23 @@
       Coach.buttonStep(button,list,onHint);
       box.appendChild(button);
     };
-    const canRead=PREF.speech&&!!window.speechSynthesis;
+    let canRead=PREF.speech&&PREF.volume>0&&!!window.speechSynthesis;
+    let silentHelp;
+    const unreadable=()=>queueMicrotask(()=>{
+      if(!canRead||!box.isConnected||finished||cur!=='journey')return;
+      canRead=false;find('[data-j=hear]')?.remove();
+      silentHelp?.();
+      if(kind==='abc'&&d===2)box.querySelector('h2').textContent='えを みて はじめの もじを えらぼう';
+      if(kind==='kanji')box.querySelector('.read-sample')?.remove();
+      react('idea');msg('えや もじを てがかりに しよう');
+    });
     const choose=(q,cue,choices,answer,praise,pronounce,lang='ja-JP')=>{
       box.innerHTML='<h2>'+q+'</h2><div class="trail-cue">'+cue+'</div><div class="trail-answers">'+shuffle(choices,r).map((v,i)=>make('answer',v,'class="trial"')).join('')+'</div>'+(pronounce&&canRead?make('hear','♪ きく'):'');
       if(pronounce&&canRead){
         const play=()=>{
           react('listen');
-          if(PREF.speech&&window.speechSynthesis)speak(pronounce,lang,.8);
-          else msg(pronounce);
+          if(PREF.speech&&PREF.volume>0&&window.speechSynthesis)RushStudio.say(pronounce,lang,.8,{unavailable:unreadable});
+          else unreadable();
         };
         find('[data-j=hear]').onclick=play;
         if(kind!=='kanji'&&d>0)play();
@@ -689,15 +749,13 @@
       });
     };
     if(kind==='keisan'){
-      const max=tier==null?[5,20,75][d]:[4,9,9,9,10,12,15,20,25,35,50,75][tier];
-      const a=r(max)+1,b=r(tier<=1?max+1-a:max)+1,op=d===2?r(tier<10?2:3):d?r(2):0;
-      const left=op===2?a%9+1:Math.max(a,b),right=op===2?b%9+1:Math.min(a,b);
-      const n=[left+right,left-right,left*right][op],opts=new Set([n]);
-      while(opts.size<(tier===0?2:3+d))opts.add(tier<=1?r(max+1)+1:Math.max(0,n+r(13)-6));
+      const {left,right,op,n,opts}=arithmetic(tier,d,r);
       task.answerCount=n;
+      const inverse=op===2?n+' ÷ '+right+' ＝ '+left:op===1?n+' ＋ '+right+' ＝ '+left:n+' − '+right+' ＝ '+left;
+      task.card=FieldBook.postcard(kind,left+[' ＋ ',' − ',' × '][op]+right+' ＝ '+n,inverse,null,{left,right,op,n});
       const dots=tier<=1?'<div class="count-dots" aria-hidden="true">'+('●'.repeat(left))+' <span>'+('●'.repeat(right))+'</span></div>':'';
       choose('こたえは いくつ？',dots+left+' '+['＋','−','×'][op]+' '+right+' ＝ ？',[...opts],n,dots?'yayDots':['yayAdd','yaySub','yayMul'][op]);
-      if(offer)Playroom.btn(box,'えで かぞえる',()=>{usedHelp=true;Garden.math(left,right,op)}).className='garden-help';
+      if(!dots)Playroom.btn(box,'えで かぞえる',()=>{usedHelp=true;Garden.math(left,right,op)}).className='garden-help';
       addHints(dots?ModeCoach.hints('dots'):Coach.hints({a:left,b:right,m:['add','sub','mul'][op]}));
       return;
     }
@@ -803,6 +861,7 @@
         if(n===size){
           if(size>=2&&!copy)task.challenge={kind:'ear',ready:!demonstrated&&!split&&!retried&&!usedHelp};
           box.querySelectorAll('button').forEach(x=>x.disabled=true);
+          task.card=FieldBook.postcard(kind,seq.map(label).join(' → '),seq.map(k=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][k%12]).join(' → '));
           rememberCard('♪ '+seq.map(label).join(''));win(demonstrated?'yayCopy':praiseFor(size>1?'yayEcho':copy?'yayCopy':'yayEar'));return;
         }
         setTips();
@@ -827,39 +886,11 @@
           if(mood==='think')retried=true;
           react(mood);
         },
-        win(pct,color){rememberCard(color);if(d>0)task.challenge={kind:'mix',ready:pct>=85&&!usedHelp};return win(pct===100?'yayExact':praiseFor('yayMix'),pct+'%！',true);}
+        win(pct,color){task.card=FieldBook.postcard(kind,'つくった いろ',pct+'％ にているよ',color);rememberCard(color);if(d>0)task.challenge={kind:'mix',ready:pct>=85&&!usedHelp};return win(pct===100?'yayExact':praiseFor('yayMix'),pct+'%！',true);}
       });return;
     }
-    let list,correct,cue,ask,say;
-    if(kind==='kanji'){
-      const words=Object.keys(KANJI_MEANINGS).filter(k=>k.length===1&&KANJI_MEANINGS[k].reading);
-      list=words.filter(k=>KANJI_STROKES[k]?.length<=[3,6,20][d]);
-      const original=list[r(list.length)];
-      correct=grade<0&&!v?state.road[at]||original:original;
-      const m=KANJI_MEANINGS[correct];
-      ask=m.sentence.replace('['+correct+']','□');
-      const sample=kanjiSample(correct,m);say=sample.sentence;cue=(d<2?m.symbol+' ':'')+sample.word;
-      if(tier<=1){
-        ask='おなじ かんじは？';
-        say=WORLD_CORE.kanji.find(([ch])=>ch===correct)?.[1]||say;
-        cue=correct+'　'+say;
-      }
-    }else if(kind==='abc'){
-      list=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
-      const words='Apple Bear Cat Dog Egg Fish Grape Hat Ice Juice King Lion Moon Nose Orange Panda Queen Rabbit Star Tiger Umbrella Violin Whale Xylophone Yacht Zebra'.split(' ');
-      const k=r(list.length);correct=list[k];const word=k===8?'Ice cream':words[k];
-      cue=d===0?correct:d===1?correct.toLowerCase():'＿'+word.slice(1);
-      ask=['おなじ もじは？','おおもじに すると？','きいて はじめの もじを えらぼう'][d];say=d===2?word:correct;
-    }else{
-      const words='あめ いす うみ えき おに かさ きつね くま けむり こま さかな しか すいか せみ そら たこ ちず つき てがみ とら なす にじ ぬの ねこ のり はな ひつじ ふね へび ほし まめ みかん むし めがね もも やま ゆき よる らくだ りんご るす れもん ろうそく わに'.split(' ');
-      const kata=w=>Array.from(w,x=>String.fromCharCode(x.charCodeAt(0)+96)).join('');
-      list=words.map(w=>kind==='katakana'?kata(w[0]):w[0]);const k=r(list.length);correct=list[k];
-      say=words[k];const spelling=kind==='katakana'?kata(say):say;
-      const pos=d===2?1:0;
-      if(pos){correct=spelling[1];if(!list.includes(correct))list.push(correct);}
-      cue=d===0?spelling:spelling.slice(0,pos)+'□'+spelling.slice(pos+1);
-      ask=d===0?'はじめの もじは？':'きいて □に はいる もじを えらぼう';
-    }
+    const cards=spell(task,d,tier,v,r,grade<0&&!v?state.road[at]:'');
+    let {correct,cue,ask,say,choices}=cards;
     const silentWord=!canRead&&d>0&&(kind==='hiragana'||kind==='katakana');
     if(silentWord)ask=kind==='katakana'?'ひらがなを カタカナに しよう':'カタカナを ひらがなに しよう';
     if(!canRead&&d===2&&kind==='abc')ask='えを みて はじめの もじを えらぼう';
@@ -880,24 +911,45 @@
       ];
       if(v<0)clues=Coach.lines('detail');
     }
-    choose(ask,cue,[correct,...shuffle(list.filter(c=>c!==correct),r).slice(0,tier===0?1:v>0?4:d+2)],correct,praise,say,kind==='abc'?'en-US':'ja-JP');
-    if(kind==='hiragana'||kind==='katakana')Garden.word(box.querySelector('.trail-cue'),say,silentWord?1:d);
-    if(silentWord){
-      const opposite=kind==='katakana'?say:[...say].map(c=>String.fromCharCode(c.charCodeAt(0)+96)).join('');
-      const label=document.createElement('strong');label.className='other-script';label.textContent=opposite+' → ';
+    choose(ask,cue,choices,correct,praise,say,kind==='abc'?'en-US':'ja-JP');
+    if(kind==='hiragana'||kind==='katakana'){
       const cueBox=box.querySelector('.trail-cue');
-      if(cueBox.querySelector('.garden-word')){
-        box.querySelector('h2').textContent='えを みて □に はいる もじを えらぼう';
-        const hint=Playroom.btn(cueBox,'ことばの ヒント',()=>{usedHelp=true;hint.remove();cueBox.querySelector('.garden-word').after(label)});
-        hint.className='garden-help';
-      }else cueBox.prepend(label);
-      clues=['□は '+(d===1?'１':'２')+'もじめ。おなじ おとの もじを さがそう'];
+      // Pair the missing sound with the same column in the other script.
+      // Even a device with speechSynthesis may have no offline voice.
+      if(d>0&&v>=0){
+        const pos=cue.indexOf('□'),tiles=document.createElement('span');
+        tiles.className='sound-tiles';
+        const cells=[...cue].map(ch=>{
+          const tile=document.createElement('span');tile.textContent=ch;
+          if(ch==='□')tile.className='sound-gap';
+          tiles.append(tile);return tile;
+        });
+        cueBox.replaceChildren(tiles);
+        Garden.word(cueBox,say,silentWord?1:d);
+        const opposite=kind==='katakana'?say:[...say].map(c=>String.fromCharCode(c.charCodeAt(0)+96)).join('');
+        const revealWord=()=>{
+          usedHelp=true;
+          cells.forEach((tile,i)=>{
+            const small=document.createElement('b');small.textContent=opposite[i];tile.prepend(small);
+          });
+          box.querySelector('h2').textContent=kind==='katakana'?'ひらがなを カタカナに しよう':'カタカナを ひらがなに しよう';
+          react('idea');
+        };
+        if(silentWord&&!cueBox.querySelector('.garden-word'))revealWord();
+        else{
+          if(silentWord)box.querySelector('h2').textContent='えを みて □に はいる もじを えらぼう';
+          silentHelp=()=>{if(hint.isConnected){hint.remove();revealWord()}};
+          const hint=Playroom.btn(box,'ことばの ヒント',silentHelp);
+          hint.className='garden-help';
+        }
+        clues=[{text:'□は '+(pos+1)+'もじめ。おなじ おとの もじを さがそう'},...(silentWord?[]:clues)];
+      }else Garden.word(cueBox,say,d);
     }
-    if(!canRead&&d===2&&kind==='abc')clues=['さいしょの もじは '+say[0].toLowerCase()+'。おおもじは どれかな？'];
+    if(d===2&&kind==='abc')clues=[{text:'さいしょの もじは '+say[0].toLowerCase()+'。おおもじは どれかな？'},...(canRead?clues:[])];
     if(kind==='kanji'&&tier<=1&&canRead){
       const m=KANJI_MEANINGS[correct];
       const sample=kanjiSample(correct,m).sentence;
-      Playroom.btn(box,'♪ '+m.symbol+' '+sample,()=>speak(sample,'ja-JP',.8)).className='garden-help';
+      Playroom.btn(box,'♪ '+m.symbol+' '+sample,()=>RushStudio.say(sample,'ja-JP',.8,{unavailable:unreadable})).className='garden-help read-sample';
     }
     if(kind==='kanji'&&d===2){
       const symbol=KANJI_MEANINGS[correct].symbol;
@@ -948,13 +1000,22 @@
           find('.journey-win h1').before(deck);
         }
       }
+      if(task.card){
+        if(grade<0){
+          if(gift==null)FieldBook.draw(find('.trip-prize'),task.card)
+        }else{
+          const strip=document.createElement('div');strip.className='trail-proof';
+          find('.journey-win p').after(strip);FieldBook.draw(strip,task.card)
+        }
+      }
+      if(grade>=0)FieldBook.stamp(find('.journey-win'),at,marks,grade===3?'':grades[grade]);
       // Map navigation cancels old audio. Start the cheer after it, even on treasure stages.
       if(!hold)ModeCoach.praise(praise);
-      if(!hold&&gift==null&&!reduced())Garden.reward(screen,scene,stones);
-      if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches)CONF.burst(innerWidth*.5,innerHeight*.33,24);
+      if(!hold&&gift==null&&!task.card&&!reduced())Garden.reward(screen,scene,stones);
+      if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches)CONF.burst(innerWidth*.22,innerHeight*.3,16);
     };
     // The mixer stays open for the score. Celebrate immediately and only once.
-    if(hold){ModeCoach.praise(praise);if(!reduced())Garden.reward(screen,scene);return showResult;}
+    if(hold){ModeCoach.praise(praise);return showResult;}
     showResult();
   }
   screen.addEventListener('click',e=>{

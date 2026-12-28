@@ -36,7 +36,7 @@
    },'quest-primary'),btn('あたらしく',()=>{d.close();beginRush()}),btn('ホームへ',()=>{d.close();show('home')}));
  }
  function record(kind){if(!active||!run||won)return;try{C.update(localStorage,function(s){var key=run.route[run.index].kind,st=s.stats[key]||{tries:0,hints:0,clears:0};st[kind]=(st[kind]||0)+1;s.stats[key]=st;});}catch(e){notify(e.message);}}
- function stopTimers(){if(timer){clearTimeout(timer);timer=null;}Object.keys(clocks).forEach(function(k){clocks[k].reset();});}
+ function stopTimers(){clearGesture?.();if(timer){clearTimeout(timer);timer=null;}Object.keys(clocks).forEach(function(k){clocks[k].reset();});}
  function heading(title,copy){body.classList.remove('rush-celebrate','rush-menu');body.innerHTML='';body.scrollTop=0;body.appendChild(el('h1','',title));if(copy)body.appendChild(el('p','quest-instruction',copy));}
  function scene(){var s=el('div','quest-scene');body.appendChild(s);if(buddy){var im=el('img','quest-buddy');im.src=buddy.img;im.alt=buddy.title;im.draggable=false;s.appendChild(im);}if(parent().mob){works.filter(function(w){return !buddy||w.id!==buddy.id;}).slice(0,2).forEach(function(w,i){var im=el('img','quest-mob mob-'+i);im.src=w.img;im.alt='観客 '+w.title;s.appendChild(im);});}return s;}
  function controls(){var row=el('div','quest-actions');body.appendChild(row);return row;}
@@ -134,10 +134,11 @@
     (seq?'じゅんに':drag?'ひく':'おす');
    host.querySelector('.quest-progress').after(n);
    seenMoves.add(mode);try{localStorage.setItem(key,'1')}catch{}
-   const skip=()=>{n.remove();document.removeEventListener('pointerdown',skip,true)};
+   const skip=()=>{n.remove();document.removeEventListener('pointerdown',skip,true);if(clearGesture===skip)clearGesture=null};clearGesture=skip;
    document.addEventListener('pointerdown',skip,true);
    clocks.quest.setTimeout(skip,3400);
  }
+ let clearGesture=null;
  function launch(){if(!run||run.index>=run.route.length){lobby();return;}stopTimers();active=true;won=false;paused=false;var task=run.route[run.index];engine=task.kind;
  if(run.seedRound!==run.round){run.seedRound=run.round;run.taskPace=PlayLevel.value('rush');run.seed=Math.random()*4294967296>>>0;run.difficulty=PlayLevel.value('rush')===0?parent().brain:2+PlayLevel.value('rush');persist()}
  seed=run.seed;RushBook.remember(task);document.body.classList.add('quest-playing');var minutes=parent().session;if(minutes>0){clocks.quest.setTimeout(function(){if(!active)return;sessionStart=Date.now();pause();if(overlay)overlay.box.querySelector('p').textContent='設定した利用時間の目安になりました。再開するか、コース選択へ戻るか選べます。';},Math.max(1000,minutes*60000-(Date.now()-sessionStart)));}if(['brain','rush','adventure'].indexOf(engine)>=0){show(engine);seed=run.seed;var module=engine==='brain'?BRAIN:engine==='rush'?RUSH:ADVENTURE;module.questStart(task.index||0,run.difficulty);updateLegacyBars();gesture(task);return;}show('quest');renderTask();gesture(task);}
@@ -148,13 +149,13 @@
    const all=catalogue(),pace=PlayLevel.value('rush');
    if(!pace)return all;
    return all.filter(t=>t.kind==='brain'||(t.kind==='rush'?
-     (pace<0?RUSH.taskLevel(t.index)===1||[3,9,31,47].includes(t.index):RUSH.taskLevel(t.index)>=2||[0,1,2,8,11,16,24,32,36,40,44,51,59,62].includes(t.index)):
+     (pace<0?RUSH.taskLevel(t.index)===1||[3,9,31,47].includes(t.index):RUSH.taskLevel(t.index)>=2||[0,1,2,8,11,16,24,32,36,40,44,49,51,59,62].includes(t.index)):
      pace>0||t.kind==='adventure'));
  }
  function beginRush(){var all=C.shuffled(rushPool()),first;
     let intro=false;
     try{intro=!localStorage.getItem('asobi-rush-intro-v1')&&!localStorage.getItem('asobi-rush')}catch{}
-    const j=intro?all.findIndex(t=>t.kind==='rush'&&[24,26,29,35,40,49].includes(t.index)):-1;
+    const j=intro?all.findIndex(t=>t.kind==='rush'&&t.index===49):-1;
     first=j<0?all.pop():all.splice(j,1)[0];
     try{localStorage.setItem('asobi-rush-intro-v1','1')}catch{}
     start([first],'ひらめきラッシュ',true);run.bag=all;persist();
@@ -201,13 +202,42 @@
  function svg(tag){return document.createElementNS('http://www.w3.org/2000/svg',tag);}
  function pathData(p){return p.rings.map(function(r){return'M'+r.map(function(pt){return pt.join(',');}).join('L')+'Z';}).join('');}
  function bounds(p){var a=[].concat.apply([],p.rings),xs=a.map(function(p){return p[0];}),ys=a.map(function(p){return p[1];});return{x:Math.min.apply(null,xs),y:Math.min.apply(null,ys),w:Math.max.apply(null,xs)-Math.min.apply(null,xs),h:Math.max.apply(null,ys)-Math.min.apply(null,ys)};}
- function drawMap(container,target,play,onDone){var v=svg('svg');v.setAttribute('viewBox','-20 -5 760 800');v.setAttribute('aria-label','都道府県パズル。沖縄は左下の別枠');container.appendChild(v);var st=state();JAPAN_MAP.forEach(function(p){var path=svg('path');path.setAttribute('d',pathData(p));path.dataset.pref=p.id;path.setAttribute('fill',st.placed.indexOf(p.id)>=0?'#71b8a1':st.owned.indexOf(p.id)>=0?'#dbece2':'#edf0eb');path.setAttribute('stroke','#8ba59c');path.setAttribute('stroke-width','1.2');var title=svg('title');title.textContent=p.name;path.appendChild(title);v.appendChild(path);if(!play){path.setAttribute('tabindex','0');path.setAttribute('role','button');path.setAttribute('aria-label',p.name+'（'+p.reading+'）');path.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();path.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});}if(!play)path.addEventListener('click',function(){var msg=container.querySelector('p');if(msg)msg.textContent=p.name+'（'+p.reading+'）';if(onDone)onDone(p.id);});});var label=svg('text');label.setAttribute('x','20');label.setAttribute('y','760');label.setAttribute('font-size','14');label.textContent='沖縄（別枠・位置を移動）';v.appendChild(label);if(!play)return;var b=bounds(target),shape=svg('g'),path=svg('path');path.setAttribute('d',pathData(target));path.setAttribute('fill','#f0bf61');path.setAttribute('stroke','#87601f');path.setAttribute('stroke-width','2');const handle=svg('circle');handle.setAttribute('r','55');handle.setAttribute('cx',b.x+b.w/2);handle.setAttribute('cy',b.y+b.h/2);handle.setAttribute('fill','#ffa45e44');handle.setAttribute('stroke','#c27221');handle.setAttribute('stroke-dasharray','6 5');shape.appendChild(handle);shape.appendChild(path);v.appendChild(shape);var tx=65-b.x,ty=140-b.y,drag=null,done=false,selected=false;function render(){shape.setAttribute('transform','translate('+tx+','+ty+')');}render();shape.style.touchAction='none';shape.setAttribute('tabindex','0');shape.setAttribute('role','button');shape.setAttribute('aria-label',target.name+'のピースを選ぶ');shape.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();selected=true;notify('地図の場所をタップして置こう。');}});function point(e){var pt=v.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(v.getScreenCTM().inverse());}function complete(){if(done)return;done=true;tx=ty=0;handle.remove();render();try{C.update(localStorage,function(s){if(s.placed.indexOf(target.id)<0)s.placed.push(target.id);});onDone();}catch(e){done=false;notify(e.message);}}shape.addEventListener('pointerdown',function(e){if(paused)return;e.preventDefault();selected=true;var p=point(e);drag={x:p.x,y:p.y,tx:tx,ty:ty};shape.setPointerCapture(e.pointerId);});shape.addEventListener('pointermove',function(e){if(!drag||paused)return;var p=point(e);tx=drag.tx+p.x-drag.x;ty=drag.ty+p.y-drag.y;render();});function end(){if(!drag)return;drag=null;if(Math.hypot(tx,ty)<Math.max(38,Math.min(70,Math.max(b.w,b.h)*.4)))complete();else notify('もっと近くへ。ピースを選び、元の場所をタップしてもOK。');}shape.addEventListener('pointerup',end);shape.addEventListener('pointercancel',function(){drag=null;});v.addEventListener('click',function(e){if(!selected||done||paused||shape.contains(e.target))return;var p=point(e),inBox=p.x>=b.x-20&&p.x<=b.x+b.w+20&&p.y>=b.y-20&&p.y<=b.y+b.h+20;if(e.target.dataset.pref===target.id||inBox)complete();else notify('形と位置をもう一度見よう。');});var help=btn('ヒント：場所を確認',function(){record('hints');var p=v.querySelector('[data-pref="'+target.id+'"]');p.setAttribute('fill','#f4d79b');p.setAttribute('stroke-width','4');});container.appendChild(help);
+ // Preserve source coordinates. Only the Okinawa inset is repositioned for the atlas.
+ const atlasBox='0 0 960 1050';
+ function atlasPref(p){
+   if(!p||p.code!==47)return p;
+   return {...p,rings:p.rings.map(r=>r.map(([x,y])=>[x+740,y+155]))};
+ }
+ function drawMap(container,target,play,onDone){
+ target=atlasPref(target);
+ var v=svg('svg');v.setAttribute('viewBox',atlasBox);v.setAttribute('aria-label','都道府県パズル。沖縄は右下の別枠');container.appendChild(v);var st=state();JAPAN_MAP.forEach(function(p){p=atlasPref(p);var path=svg('path');path.setAttribute('d',pathData(p));path.dataset.pref=p.id;path.setAttribute('fill',play&&target?.id===p.id?'#edf0eb':st.placed.indexOf(p.id)>=0?'#71b8a1':st.owned.indexOf(p.id)>=0?'#dbece2':'#edf0eb');path.setAttribute('stroke','#8ba59c');path.setAttribute('stroke-width','1.2');var title=svg('title');title.textContent=p.name;path.appendChild(title);v.appendChild(path);if(!play){path.setAttribute('tabindex','0');path.setAttribute('role','button');path.setAttribute('aria-label',p.name+'（'+p.reading+'）');path.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();path.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});}if(!play)path.addEventListener('click',function(){var msg=container.querySelector('p');if(msg)msg.textContent=p.name+'（'+p.reading+'）';if(onDone)onDone(p.id);});});
+ var frame=svg('rect'),label=svg('text');
+ for(const [k,val] of Object.entries({x:626,y:736,width:295,height:204,rx:27,fill:'#fffdf6',stroke:'#ae9560','stroke-width':3,'stroke-dasharray':'10 6','pointer-events':'none'}))frame.setAttribute(k,val);
+ v.prepend(frame);
+ label.setAttribute('x','774');label.setAttribute('y','787');label.setAttribute('font-size','35');label.setAttribute('font-weight','700');
+ label.setAttribute('text-anchor','middle');label.setAttribute('fill','#215364');label.setAttribute('pointer-events','none');
+ label.textContent='沖縄（別枠）';v.appendChild(label);
+ if(!play)return;var b=bounds(target),shape=svg('g'),path=svg('path');path.setAttribute('d',pathData(target));path.setAttribute('fill','#f0bf61');path.setAttribute('stroke','#87601f');path.setAttribute('stroke-width','2');const handle=svg('circle');handle.setAttribute('r','55');handle.setAttribute('cx',b.x+b.w/2);handle.setAttribute('cy',b.y+b.h/2);handle.setAttribute('fill','#ffa45e44');handle.setAttribute('stroke','#c27221');handle.setAttribute('stroke-dasharray','6 5');shape.appendChild(handle);shape.appendChild(path);v.appendChild(shape);var tx=46-b.x,ty=140-b.y,drag=null,done=false,selected=false;function render(){shape.setAttribute('transform','translate('+tx+','+ty+')');}render();shape.style.touchAction='none';shape.setAttribute('tabindex','0');shape.setAttribute('role','button');shape.setAttribute('aria-label',target.name+'のピースを選ぶ');shape.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();selected=true;notify('地図の場所をタップして置こう。');}});function point(e){var pt=v.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(v.getScreenCTM().inverse());}function complete(){if(done)return;done=true;tx=ty=0;handle.remove();render();try{C.update(localStorage,function(s){if(s.placed.indexOf(target.id)<0)s.placed.push(target.id);});onDone();}catch(e){done=false;notify(e.message);}}shape.addEventListener('pointerdown',function(e){if(paused||drag||done)return;e.preventDefault();selected=true;var p=point(e);drag={id:e.pointerId,x:p.x,y:p.y,tx:tx,ty:ty};shape.setPointerCapture(e.pointerId);});shape.addEventListener('pointermove',function(e){if(!drag||drag.id!==e.pointerId||paused)return;var p=point(e);tx=drag.tx+p.x-drag.x;ty=drag.ty+p.y-drag.y;render();});function end(e){if(!drag||e.pointerId!==drag.id)return;drag=null;if(Math.hypot(tx,ty)<Math.max(38,Math.min(70,Math.max(b.w,b.h)*.4)))complete();else notify('もっと近くへ。ピースを選び、元の場所をタップしてもOK。');}shape.addEventListener('pointerup',end);function cancel(e){if(!drag||drag.id!==e.pointerId)return;tx=drag.tx;ty=drag.ty;drag=null;selected=false;render()}shape.addEventListener('pointercancel',cancel);shape.addEventListener('lostpointercapture',cancel);v.addEventListener('click',function(e){if(!selected||drag||done||paused||shape.contains(e.target))return;var p=point(e),inBox=p.x>=b.x-20&&p.x<=b.x+b.w+20&&p.y>=b.y-20&&p.y<=b.y+b.h+20;if(e.target.dataset.pref===target.id||(!e.target.dataset.pref&&inBox))complete();else notify('形と位置をもう一度見よう。');});var help=btn('ヒント：場所を確認',function(){record('hints');var p=v.querySelector('[data-pref="'+target.id+'"]');p.setAttribute('fill','#f4d79b');p.setAttribute('stroke-width','4');});container.appendChild(help);
+ // Keep small islands legible, and the draggable handle large enough in both orientations.
+ v.classList.add('atlas160');
+ const sizeGrip=()=>{
+   const scale=v.getScreenCTM()?.a||.3;
+   handle.setAttribute('r',Math.max(38,24/scale));
+ };
+ sizeGrip();
+ shape.addEventListener('pointerdown',()=>{if(drag)shape.classList.add('gripped')});
+ for(const type of ['pointerup','pointercancel','lostpointercapture']){
+   shape.addEventListener(type,()=>{if(!drag)shape.classList.remove('gripped')});
+ }
  var magnify=btn('＋ おおきく',function(){
     var enlarged=v.dataset.enlarged==='yes';
     v.dataset.enlarged=enlarged?'no':'yes';
-    v.setAttribute('viewBox',enlarged?'-20 -5 760 800':[b.x+b.w/2-190,b.y+b.h/2-200,380,400].join(' '));
+    const w=Math.max(380,b.w+64),h=Math.max(400,b.h+64);
+    v.setAttribute('viewBox',enlarged?atlasBox:[b.x+b.w/2-w/2,b.y+b.h/2-h/2,w,h].join(' '));
+    sizeGrip();
     magnify.textContent=enlarged?'＋ おおきく':'ぜんたい';
-    if(!enlarged){selected=true;notify('おおきく したよ。はめる ばしょを タップ！')}
+    selected=true;
+    notify(enlarged?'ぜんたいに もどしたよ。はめる ばしょを タップ！':'おおきく したよ。はめる ばしょを タップ！');
  });
  container.appendChild(magnify);}
  function shop(){MUSEUM.shop();}

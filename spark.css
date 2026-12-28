@@ -137,3 +137,10 @@ dialog.spark-film{margin:auto;width:min(96vw,1060px);max-height:93vh;overflow:au
 @media(max-aspect-ratio:4/5){.scene-4 .beacon{object-fit:contain}.spark-scene.scene-4{max-height:39vw}}
 @media(max-width:900px){#scr-spark .spark-body nav{display:flex;gap:5px}#scr-spark .spark-body nav button{font-size:14px;padding:5px 8px}}
 .scene-4.won .porthole{fill:#fff697;filter:drop-shadow(0 0 6px #ffe033)}
+.lab158 .log158 div{font-size:clamp(14px,2vw,18px);min-height:80px;line-height:1.5}
+.lab158 .log158 .observed160{color:#64340c;background:#ffedb8;box-shadow:inset 0 0 0 3px #d99223}
+.lab158 .labTabs158{flex-wrap:wrap}
+.lab158 .labTabs158 button{font-size:clamp(15px,2.2vw,19px);padding-inline:12px}
+.lab158 .play-row button{min-width:92px;padding-inline:12px}
+.lab158 .play-row .switch158[aria-pressed=true]{color:#202f48;transform:translateY(3px)}
+@media(max-height:740px){.lab158 .world158 svg{max-height:21vh}.lab158 .log158 div{min-height:69px}.lab158 .log158 svg{height:36px}}

@@ -326,3 +326,7 @@ dialog.hero-picker.kana-host{max-height:min(92vh,calc(var(--app-height,100vh) - 
 }
 
 .echo-road .echo-owl{width:clamp(58px,10vh,96px);height:auto;aspect-ratio:1;flex:none}
+.trail-cue .sound-tiles{display:inline-flex;align-items:stretch;gap:.1em;vertical-align:middle;font-size:clamp(31px,min(6vw,9vh),68px)}
+.sound-tiles>span{display:grid;align-content:center;justify-items:center;width:1.28em;line-height:1.15;background:#f1f6fa;border-radius:.22em;padding:.09em 0}
+.sound-tiles .sound-gap{background:#fff3c0;outline:3px dashed #ba680d;outline-offset:-2px;color:#92460a}
+.sound-tiles b{font-size:.58em;line-height:1.2;color:#116650;border-bottom:2px solid #a8c6be;padding-bottom:.06em}

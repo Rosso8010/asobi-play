@@ -122,11 +122,28 @@
       }
       ctx.putImageData(out,0,0);
     }
-    function push(rgb,goal,mixed,rebuilding=false){
-      if(!rebuilding){
-        if(stamps.length>=24)stamps.shift();
-        stamps.push({field:mass?field.slice():null,mass,progress,ink});
+    // Keep undo lossless. Empty edges and unchanged runs of a row need no new pixel buffer.
+    function snapshot(){
+      if(stamps.length>=24)stamps.shift();
+      const old=stamps.at(-1)?.rows,rows=[];
+      if(mass)for(let y=0;y<n;y++){
+        const end=(y+1)*row;
+        let left=y*row,right=end;
+        while(left<end&&field[left]===0)left++;
+        if(left===end)continue;
+        while(right>left&&field[right-1]===0)right--;
+        const copy=old?.[y];
+        if(copy&&copy.at===left&&copy.data.length===right-left){
+          let i=left;
+          for(;i<right&&copy.data[i-left]===field[i];i++);
+          if(i===right){rows[y]=copy;continue}
+        }
+        rows[y]={at:left,data:field.slice(left,right)}
       }
+      stamps.push({rows,mass,progress,ink});
+    }
+    function push(rgb,goal,mixed,rebuilding=false){
+      if(!rebuilding)snapshot();
       const angle=mass*2.4+.24, offset=mass===0?0:mass===1?47:45+mass%4*7;
       const x0=mid+offset*Math.cos(angle),y0=mid+offset*Math.sin(angle);
       const r=mass===0?54:38-(mass%4);
@@ -145,8 +162,7 @@
       mass++;if(!rebuilding)render();
     }
     function half(){
-      if(stamps.length>=24)stamps.shift();
-      stamps.push({field:field.slice(),mass,progress,ink});
+      snapshot();
       mass/=2;next.fill(0);
       for(let i=0;i<N;i++){
         const x=Math.round(mid+(i%n-mid)*1.4142),y=Math.round(mid+((i/n|0)-mid)*1.4142);
@@ -158,10 +174,11 @@
     }
     function undo(){
       const old=stamps.pop();if(!old)return;
-      if(old.field)field=old.field;else field.fill(0);mass=old.mass;progress=old.progress;ink=old.ink;render();
+      field.fill(0);for(const part of old.rows)if(part)field.set(part.data,part.at);
+      mass=old.mass;progress=old.progress;ink=old.ink;render();
     }
     function clear(){stamps.length=0;field.fill(0);mass=0;progress=1;render();}
-    function mix(from,to,replay=false){
+    function mix(from,to,replay=false,gain=1){
       if(!mass)return;
       const mx=to.x-from.x,my=to.y-from.y,len=Math.hypot(mx,my);
       if(len<.35)return;
@@ -169,7 +186,7 @@
       if(dist>121)return;
       const spin=Math.max(-.4,Math.min(.4,(ox*my-oy*mx)/4000));
       const turns=Math.abs(spin),old=progress;
-      if(!replay)progress=Math.min(1,old+(len*.48+turns*35)/375);
+      if(!replay)progress=Math.min(1,old+gain*(len*.48+turns*35)/375);
       if(old!==progress)indicator?.setAttribute('stroke-dasharray',progress*100+' 100');
       const blend=old===1?1:(progress-old)/(1-old);
       const c=Math.min(1,24/len),a=field,b=next;
@@ -208,9 +225,14 @@
       if(old<1&&progress===1)changed();
     }
     const blade=button.querySelector('.paint-knife');
+    let rect,outer,gain=1;
+    function measure(){
+      rect=canvas.getBoundingClientRect();outer=button.getBoundingClientRect();
+      // A large portrait bowl must also respond to a small circle made by a fingertip.
+      gain=Math.max(1,Math.min(1.65,rect.width/345))
+    }
     function point(e){
-      const r=canvas.getBoundingClientRect();
-      const outer=button.getBoundingClientRect();
+      const r=rect;
       blade.style.transform='translate('+(e.clientX-outer.left)+'px,'+(e.clientY-outer.top)+'px) translate(-50%,-10%) rotate(-33deg)';
       const dx=n*(e.clientX-r.x)/r.width-mid,dy=n*(e.clientY-r.y)/r.height-mid;
       const scale=Math.max(1,Math.hypot(dx,dy)/102);
@@ -218,18 +240,32 @@
     }
     button.addEventListener('pointerdown',e=>{
       if(finger!==null||!mass||e.button!==0)return;
-      button.classList.add('stirring');blade.style.left=blade.style.top='0px';finger=e.pointerId;prev=point(e);button.setPointerCapture(finger);
+      button.classList.add('stirring');blade.style.left=blade.style.top='0px';finger=e.pointerId;measure();prev=point(e);button.setPointerCapture(finger);
+      window.addEventListener('resize',release);
+      window.addEventListener('blur',release);
+      window.addEventListener('scroll',measure,true);
+      document.addEventListener('lostpointercapture',stop,true);
     });
     button.addEventListener('pointermove',e=>{
       if(finger!==e.pointerId||!mass)return;
       const p=point(e),dist=Math.hypot(p.x-prev.x,p.y-prev.y);
       if(dist<.7)return;
       if(dist<112 && Math.hypot(p.x-mid,p.y-mid)<=121){
-        mix(prev,p);present();sound('rub',Math.min(1,dist/17));
+        mix(prev,p,false,gain);present();sound('rub',Math.min(1,dist/17));
       }
       prev=p;
     });
-    const stop=e=>{if(finger===e.pointerId){finger=null;save();button.classList.remove('stirring');blade.style.left='';blade.style.top='';blade.style.transform='';}};
+    const stop=e=>{if(finger===e.pointerId){
+      finger=null;
+      window.removeEventListener('resize',release);
+      window.removeEventListener('blur',release);
+      window.removeEventListener('scroll',measure,true);
+      document.removeEventListener('lostpointercapture',stop,true);
+      button.classList.remove('stirring');blade.style.left='';blade.style.top='';blade.style.transform='';
+      if(button.isConnected)save()
+    }};
+    // A captured button can disappear on navigation before lostpointercapture reaches it.
+    function release(){if(finger!==null)stop({pointerId:finger})}
     for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,stop);
     // Keyboard and assistive technology activation.
     button.addEventListener('click',e=>{
@@ -254,7 +290,7 @@
       }
       render();
     }
-    return {push,undo,half,clear,restore,ratio:()=>progress,hasUndo:()=>stamps.length>0,ready:()=>progress===1};
+    return {push,undo,half,clear,restore,release,ratio:()=>progress,hasUndo:()=>stamps.length>0,ready:()=>progress===1};
   }
   window.StudioSound={preload,sound,leave};
   window.WetPaint={dish};

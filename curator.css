@@ -1,0 +1,196 @@
+/* Museum labels, navy cases and small brass fittings. No permanent motion. */
+#shop-body .crank-panel .crank-controls{display:grid;grid-template-columns:1fr;gap:9px}
+#shop-body .crank-title,#shop-body .gacha-status:empty{display:none}
+#shop-body .crank-panel .crank-links{display:grid;grid-template-columns:1fr 1fr;justify-items:stretch;gap:9px;padding-top:12px;border-top:1px solid #d5e3d9}
+#shop-body .crank-panel .crank-links[hidden]{display:none}
+#shop-body .crank-links button.gacha-spin,#shop-body .crank-links button{min-height:48px;padding:6px 4px;color:#235560;background:#fff;border-color:#98bfb2;font-size:clamp(14px,1.6vw,17px)}
+#shop-body .crank-links button.gacha-spin:enabled{color:#20514c;background:#ddf2e9}
+#shop-body .crank-links button.gacha-spin:disabled{opacity:1;background:#f3f4ee;color:#5c696a;border-color:#d2d8d5;box-shadow:none}
+#shop-body .crank-panel button.free-preview{border:2px solid #e3aa36;background:#ffdc76;box-shadow:0 4px 0 #c48a23;padding:10px;font-size:clamp(17px,2.1vw,23px);min-height:54px}
+#shop-body .gacha-policy{display:flex;align-items:center;justify-content:center;gap:9px}
+#shop-body .gacha-policy small{font-size:14px}
+#shop-body .gacha-policy button{border-radius:14px;background:#fff9de;border:1px solid #e0bf83;min-height:46px;padding:5px 12px;flex:none;color:#744710}
+.specimen-wheel{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px}
+#shop-body .specimen-wheel button{margin:0;min-width:44px}
+#shop-body .specimen-wheel .specimen-step{background:#e1f4ea;width:48px;height:64px;line-height:41px;border-radius:20px;font-size:36px;padding:0}
+#shop-body .specimen-wheel .specimen-focus{position:relative;display:flex;min-height:140px;align-items:center;justify-content:center;gap:12px;border-radius:19px;background:#183a4a;color:white;border:2px solid #e8c678;box-shadow:0 3px 0 #af7c47;padding:10px 7px}
+#shop-body .sample-name{display:flex;align-items:center;flex-direction:column;gap:6px;font-size:clamp(15px,2vw,20px);line-height:1.35;max-width:46%}
+.sample-name small{color:#ffe29b;font-size:15px}
+.sample-name .browse{padding:5px 11px;color:#194251;background:#ffedbc;border-radius:22px}
+.specimen-focus .exhibit-art,.catalog-item .exhibit-art{width:clamp(64px,9vw,105px)!important;height:clamp(64px,9vw,105px)!important;box-shadow:none}
+.exhibit-art.zodiac svg,.specimen-focus .exhibit-art svg,.catalog-item .exhibit-art svg{display:block;width:100%;height:100%}
+.exhibit-art.zodiac:has(svg){position:relative;display:grid;place-items:center;background:#fff4d8;border-radius:20px}
+.exhibit-art.zodiac:has(svg) strong{font-size:20px;position:absolute;bottom:0;right:0;background:#193b44;color:white;padding:0 5px;border-radius:7px}
+dialog.specimen-catalog{width:min(800px,95vw);max-height:97dvh;overflow:auto;padding:14px 21px 20px;border-radius:24px}
+dialog.specimen-catalog h2{margin:3px auto}dialog.specimen-catalog p{font-size:16px;margin:9px auto}
+.sample-pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px auto 15px}
+dialog.specimen-catalog .sample-pages button{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:8px;font-size:17px;margin:0;background:#f3f8f3;border:2px solid #a6c3c2;color:#194d50}
+dialog.specimen-catalog .sample-pages button[aria-current=true]{border-color:#bf8120;background:#fff2c7}
+dialog.specimen-catalog .sample-pages b{position:absolute;top:4px;left:6px;color:#834216}
+dialog.specimen-catalog .play-row button{margin:0;min-width:48px;padding:9px 12px;font-size:18px}
+dialog.specimen-catalog .play-row button[aria-pressed=true]{color:#fff;background:#126a61}
+dialog.specimen-catalog .play-row strong{color:#215164}
+#collection-body .star-pouch{gap:6px 8px;width:fit-content;max-width:100%;flex-wrap:wrap}
+#collection-body .star-pouch button,#collection-body .visitor160 button{padding:5px 12px;font-size:16px;min-height:46px;min-width:46px;margin:0;border:0;border-radius:14px}
+#collection-body .star-pouch .open-specimens{background:#ffde8c;color:#4f3615}
+#collection-body .museum-showcase.exhibit-lab{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(264px,1fr);gap:20px;max-width:1060px;margin:8px auto;padding:14px 18px;min-height:0;align-items:center;color:#fff4d7;background:#0e2639ed;border:2px solid #c69e5e;border-radius:26px}
+#collection-body .exhibit-rail{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 12px;text-align:center;color:#193b47;background:#fff8e7;border-radius:20px}
+#collection-body .exhibit-rail h2{color:#623909;font-size:clamp(18px,2.25vw,24px);margin:0}
+#collection-body .exhibit-scene{position:relative;display:grid;align-items:center;justify-items:center;width:100%;margin:auto}
+#collection-body .exhibit-scene button,#collection-body .exhibit-rail button{padding:5px 12px;font-size:16px;background:#173f55;border:2px solid #a7c7c9;color:#fffbee;min-height:46px;min-width:46px;border-radius:14px;box-shadow:none;margin:0}
+#collection-body .exhibit-scene button[aria-pressed=true]{color:#fff1b9;border-color:#ffdd8e;box-shadow:0 0 0 2px #ffce62;background:#37655e}
+#collection-body .exhibit-scene button.previous{border-color:#ffcd62;border-style:dashed}
+#collection-body .exhibit-ask,#collection-body .exhibit-info,#collection-body .exhibit-clue,.kanji-slide{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:center;line-height:1.4}
+#collection-body .exhibit-info{min-height:86px}
+#collection-body .exhibit-info :is(small,b){display:block}
+#collection-body .exhibit-info b{font-size:23px}
+#collection-body .exhibit-clue{color:#815124;font-size:18px;font-weight:bold}
+#collection-body .exhibit-rail button.try-spot{background:#096960;border:2px solid #096960;color:white;font-size:18px;box-shadow:0 3px #06423d}
+#collection-body .exhibit-note{color:#335768;line-height:1.45;margin:0;font-size:15px}
+#collection-body .exhibit-info :is(.exhibit-art,.animal-specimen){width:84px;height:84px;box-shadow:none}
+.exhibit-stop[data-held]{position:relative}
+.exhibit-stop[data-held]:after{content:attr(data-held);position:absolute;right:-4px;top:-6px;width:20px;height:20px;font-size:15px;background:#ffde8c;border-radius:50%;color:#4c3010}
+#collection-body .planet.exhibit-lab .exhibit-scene{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:23px 0 3px}
+.little-sun{position:absolute;top:-10px;left:5px;color:#ffcd57;font-size:24px}
+#collection-body .planet.exhibit-lab button.exhibit-stop{display:grid;position:relative;align-items:center;justify-items:center;gap:6px;width:100%;border-radius:22px;padding:8px 2px;min-height:130px;background:#15304a;font-size:clamp(12px,1.5vw,15px);border-color:#466884}
+#collection-body .planet.exhibit-lab button.exhibit-stop[aria-pressed=true]{border-color:#ffdd7b;background:#265066}
+#collection-body .planet .exhibit-stop .exhibit-art{width:min(9vw,95px);height:min(9vw,95px);box-shadow:none}
+.planet .exhibit-stop b{position:absolute;top:5px;left:5px;color:#fffcc3;width:21px;height:21px;background:#234560;border-radius:50%}
+#collection-body .fossil.exhibit-lab .exhibit-scene{border-radius:17px;overflow:hidden}
+.exhibit-scene img{display:block;width:100%;height:auto}
+#collection-body .fossil .exhibit-stop{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0;min-width:46px;min-height:46px;border-color:#fff8d0;background:#173a4eec;font-size:20px}
+#collection-body .fossil .exhibit-stop[aria-pressed=true]{color:#542e10;background:#ffd868;box-shadow:0 0 0 4px #ffffd7a1}
+#collection-body .exhibit-lab.zodiac .exhibit-scene{aspect-ratio:1;width:min(100%,52dvh,520px);background:radial-gradient(closest-side,transparent 80%,#bc9d65 80.6% 81.7%,transparent 82%)}
+#collection-body .zodiac .exhibit-stop{position:absolute;transform:translate(-50%,-50%);width:19%;aspect-ratio:1;min-width:46px;padding:2px;border-radius:50%}
+.zodiac .exhibit-stop svg,.animal-specimen svg{display:block;width:100%;height:100%}
+.zodiac .exhibit-stop small{position:absolute;bottom:-3px;right:0;background:#fff1d3;color:#253248;border-radius:50%;font-size:14px;padding:1px 4px}
+#collection-body .zodiac button.wheel-center{width:42%;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:none;background:#203c59;border-radius:50%;padding:8px;font-size:16px;opacity:1}
+.zodiac button.wheel-center svg{width:80%;height:65%}
+.kanji-desk{position:relative;margin-bottom:12px;background:#b77245;border-radius:10px;padding:10px;box-shadow:0 4px #834829}
+.kanji-ink{display:grid;place-items:center;width:clamp(160px,32dvh,284px);aspect-ratio:1;background:#fff9e8;border-radius:4px}
+.kanji-ink svg{width:98%;height:98%}.kanji-slide{margin-top:7px}
+#collection-body .exhibit-rail .stroke-option{font-size:32px;min-width:61px;min-height:61px}
+#collection-body .exhibit-grid .exhibit-plinth{padding:9px 4px;min-height:128px;min-width:0}
+#collection-body .exhibit-grid .exhibit-plinth strong,#collection-body .exhibit-grid .exhibit-plinth small{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+
+
+.fine-dialog.island-dialog{width:min(94vw,850px);padding:10px 20px 15px;max-height:97dvh}
+.island-dialog .area-body{grid-template-columns:1.22fr 1fr;gap:10px}
+.island-frame{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0}
+.island-dialog .area-body .island-frame>svg,.island-lens{height:clamp(125px,31dvh,330px);width:100%;max-width:100%;background:#dcf5f4;border-radius:18px}
+.island-lens{position:relative}
+.island-lens .exhibit-art.japan{position:relative;width:100%!important;height:100%!important;max-width:none;border:0;background:none;box-shadow:none}
+.island-lens .exhibit-art.japan svg{width:100%;height:100%;max-height:none;background:none}
+.island-lens .exhibit-art.japan.island-inset{position:absolute;right:3px;bottom:3px;width:34%!important;height:34%!important;border-radius:8px;background:#173850}
+.island-dialog .island-buttons{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.island-dialog .island-buttons button,.island-dialog .area-nav button,.island-dialog .area-list button{padding:3px;font-size:16px;min-width:46px;min-height:46px;margin:0}
+.island-dialog .island-buttons button{min-width:79px}
+.island-dialog .island-label{font-size:15px;color:#165659}
+.island-dialog .area-body svg .pointed{fill:#fcc966;stroke:#903717;vector-effect:non-scaling-stroke;stroke-width:2.5}
+.island-dialog .area-list{max-height:45dvh}
+@media (orientation:portrait),(max-width:750px){
+ #collection-body .museum-showcase.exhibit-lab{grid-template-columns:minmax(0,1fr);gap:12px;padding:13px}
+ #collection-body .exhibit-lab .exhibit-scene{max-width:min(95%,60dvh)}
+ #collection-body .exhibit-lab.zodiac .exhibit-scene{width:min(97%,39dvh,490px)}
+ #collection-body .exhibit-rail{gap:8px;padding:10px}
+ .exhibit-rail .exhibit-info{min-height:60px}
+ #collection-body .planet .exhibit-stop .exhibit-art{width:min(13vw,99px);height:min(13vw,99px)}
+ #collection-body .exhibit-lab .exhibit-info :is(.exhibit-art,.animal-specimen){width:68px;height:68px}
+ #shop-body .crank-panel .crank-controls{gap:7px}
+ #shop-body .specimen-wheel .specimen-focus{min-height:116px}
+ #shop-body .gacha-stage{width:min(79vw,34dvh)}
+ #shop-body .crank-links{margin-top:5px;padding-top:7px}
+}
+@media(max-width:560px){.sample-pages{grid-template-columns:repeat(2,minmax(0,1fr))}.specimen-wheel{gap:3px}.island-dialog .area-body{grid-template-columns:1fr}.island-dialog .area-body .island-frame>svg,.island-lens{height:23dvh}#collection-body .exhibit-lab .exhibit-scene{max-width:100%}#collection-body .museum-showcase.exhibit-lab{padding:6px}#collection-body .planet.exhibit-lab .exhibit-scene{gap:5px}}
+@media (max-height:710px){#shop-body .crank-panel{padding:12px}#shop-body .specimen-wheel .specimen-focus{min-height:120px}#shop-body .crank-panel .crank-controls{gap:5px}.island-dialog .fine-row,.island-dialog .play-row{gap:4px}.island-dialog h2,.island-dialog p{margin:5px auto}}
+
+
+
+#collection-body .japan .collection-map{max-width:100%;justify-self:center}
+#collection-body .japan select{min-height:48px;padding:6px 12px;font-size:17px;max-width:100%;background:#fdf8ed;color:#273e57;border-radius:12px}
+#collection-body .museum-pref-actions{padding:5px 0;margin:0;gap:7px;grid-column:1/-1;justify-content:center}
+#collection-body .star-pouch .exhibit-art.kanji strong,#shop-body .star-pouch .exhibit-art.kanji strong{font-size:37px;color:#fff4bf}
+#collection-body .exhibit-art.kanji strong,.specimen-wheel .exhibit-art.kanji strong,.sample-pages .exhibit-art.kanji strong,.visitor160 .exhibit-art.kanji strong{color:#ffe8ad}
+#collection-body .exhibit-art.kanji,.specimen-wheel .exhibit-art.kanji,.sample-pages .exhibit-art.kanji,.visitor160 .exhibit-art.kanji{container-type:inline-size}
+#collection-body .exhibit-art.kanji>strong,.specimen-wheel .exhibit-art.kanji strong,.sample-pages .exhibit-art.kanji strong,.visitor160 .exhibit-art.kanji strong{font-size:70cqw;line-height:1.1}
+#shop-body .capsule-reveal button{min-width:46px;min-height:48px}
+#collection-body .artifact-nav:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;font-size:17px;margin-top:12px}
+#collection-body .artifact-nav button{min-height:46px;border:1px solid #ffdb8e;background:#1d4454;color:white;padding:5px 16px;font-size:17px;border-radius:15px}
+#collection-body .artifact-nav button:disabled{opacity:.56}
+#collection-body .exhibit-plinth[aria-pressed=true]{outline:3px solid #ffde90}
+@media(orientation:portrait){#collection-body .japan .collection-map svg{height:min(43dvh,560px)}}
+
+
+
+/* Fixed labels and hit boxes. A glass case on a wood plinth holds the exhibit. */
+#shop-body .found161{--object:min(31vw,48dvh,322px);width:min(100%,894px);margin:0 auto;display:flex;justify-content:space-evenly;align-items:center;gap:26px;padding:clamp(24px,5dvh,52px) 30px;animation:none;background:radial-gradient(ellipse 48% 91% at 27% 34%,#356965,#163950)}
+.found161 .new-shelf{margin:0;border-radius:30px;isolation:isolate;gap:0}
+#shop-body .found161 .exhibit-art{width:var(--object);height:var(--object);margin:0 auto 9px;box-shadow:0 0 0 7px #fff2}
+.found161 .new-shelf>strong{font-size:clamp(17px,2vw,24px);padding:9px 16px;line-height:1.4;width:109%}
+.found161 .case-glint{position:absolute;font:28px/1 serif;color:#ffe5a1;pointer-events:none}
+.found-label{display:grid;place-items:center;gap:10px;min-width:min(31vw,300px)}
+.found-label .discovery-kicker{font-size:clamp(16px,2.2vw,22px);letter-spacing:1px}
+#shop-body .found-label h2{line-height:1.34;font-size:clamp(29px,4vw,42px);color:white;max-width:9em}
+.found-label h2 small{font:500 .5em/1.5 sans-serif;display:block;letter-spacing:2px}
+.found-label p{line-height:1.4;font-size:clamp(16px,2vw,20px);padding-bottom:8px}
+#shop-body .found-label button{width:100%;font-size:18px;min-height:50px;margin:4px 0 0;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:10px}
+#shop-body .found-label .museum-primary{background:#ffda72!important;color:#382f1e!important;min-height:60px;font-size:22px;border:0}
+@media(orientation:portrait),(max-width:668px){
+ #shop-body .found161{--object:min(62vw,35dvh,340px);flex-direction:column;gap:26px;background:radial-gradient(ellipse 68% 47% at 50% 27%,#356965,#163950)}
+ .found-label{min-width:min(78vw,320px)}
+}
+@media(prefers-reduced-motion:reduce){#shop-body .found161 *{animation:none!important}}
+
+
+
+.fine-dialog.island-dialog .area-list button.selected158{color:#663912;background:#ffefb4;outline:2px solid #95511b}
+.island-dialog .area-list button small{font-size:.88em;line-height:1.25;color:inherit}
+.island-dialog .area-list button.nearby:not(.selected158){background:#075d53;color:white}
+
+
+
+/* Compare actual specimens. Players control whether the reference stays visible. */
+.look-pair.fielder161[open]{display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"head head" "model picks" "lens picks" "foot foot";align-items:center;justify-items:center;gap:14px 20px;background:#fffcf0;width:min(822px,94vw);max-height:94vh;padding:19px 24px;border:5px solid #fff;box-sizing:border-box;border-radius:32px;box-shadow:0 7px #bd9b69;overflow:auto}
+.lookhead161{grid-area:head;display:flex;align-items:center;gap:12px;justify-content:space-between;width:100%}
+.look-pair .lookhead161 strong{font-size:clamp(18px,2.45vw,26px);margin:0;color:#184d4d;line-height:1.35}
+.look-pair .lookhead161 b.sample-ribbon{color:#674516;font-size:16px;background:#ffecb0;white-space:nowrap;border-radius:18px;padding:8px 13px}
+.look-pair.fielder161 button{min-width:48px;min-height:49px;border:2px solid #a8ceca;margin:0;padding:6px 11px;line-height:1.2;border-radius:18px;background:#f3faf7;color:#16494a;font-weight:800;font-size:clamp(16px,1.85vw,21px);box-shadow:0 3px #add2c8}
+.lookhead161 button{white-space:nowrap}
+.fielder161 .look-picks{grid-area:picks;width:100%;gap:14px;display:grid;align-items:center;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fielder161 .look-picks button{width:100%;display:grid;place-items:center;padding:9px 5px;border-radius:26px;background:#fff}
+.fielder161 .look-picks button:active,.fielder161 .lens161 button:active{transform:translateY(3px);box-shadow:none}
+.fielder161 .look-picks button.tried{outline:3px dashed #ad572b;outline-offset:2px}
+.look-pair.fielder161 .look-picks .exhibit-art{height:var(--token)!important;width:var(--token)!important;margin:0;max-width:100%;max-height:100%}
+.fielder161 .look-picks{--token:clamp(76px,min(16.5vw,26vh),176px)}
+.fielder161.four161 .look-picks{--token:clamp(72px,min(16vw,20.3vh),164px)}
+.look-pair.fielder161>.exhibit-art,.look-pair.fielder161 .veil161{grid-area:model;width:min(26vw,34vh,240px)!important;height:min(26vw,34vh,240px)!important;border-radius:25px;box-shadow:0 0 0 5px #fff5df,0 0 0 9px #d3a463,0 7px 0 9px #aa7847;margin:17px auto}
+.look-pair.fielder161 .veil161{visibility:hidden;background:#284554}
+.fielder161.covered>.exhibit-art{visibility:hidden}
+.look-pair.fielder161.covered .veil161{visibility:visible}
+.fielder161 .veil161 svg{display:block;width:100%;height:100%}
+.lens161{grid-area:lens;display:flex;justify-content:center;align-items:center;gap:8px;width:100%}
+.look-pair.fielder161 .lens161 button{font-size:clamp(14px,1.7vw,19px);padding-inline:6px;flex:1}
+.look-pair.fielder161 button[aria-pressed=true],.look-pair.fielder161 .museum-primary{background:#17665e;color:white;border-color:#17665e;box-shadow:0 3px #0c4a41}
+.fielder161 .lookfoot161{grid-area:foot;font-size:clamp(15px,2.05vw,23px);color:#26535a;line-height:1.35;padding-top:10px;border-top:2px solid #f1dfb9;width:100%}
+.fielder161 .lookfoot161 small,.fielder161 .lookfoot161 strong{margin:0 0 5px;font-size:inherit}
+.look-pair.fielder161.found161{grid-template-areas:"head" "picks" "foot";grid-template-rows:auto auto auto;grid-template-columns:100%}
+.look-pair.fielder161 .pref-compare{max-width:650px;width:94%;--token:clamp(108px,min(22vw,27vh),215px)}
+.fielder161 .pref-compare>div{line-height:1.15;background:#fff;border-style:solid;border-color:#adccc6}
+.fielder161 .pref-compare>div:first-child{border-color:#227463;background:#ddf6ee}
+.look-pair.fielder161 .pref-compare>div>strong,.look-pair.fielder161 .pref-compare>div>small{margin:2px;font-size:clamp(16px,2vw,24px);color:#234559}
+.look-pair.fielder161 .pref-compare>div>small{font-size:16px}
+.fielder161 .exhibit-art.kanji strong{font-size:clamp(36px,7vw,81px)}
+@media(orientation:portrait),(max-width:670px){
+ .look-pair.fielder161[open]{grid-template-areas:"head" "model" "lens" "picks" "foot";grid-template-columns:100%;grid-template-rows:auto auto auto auto auto;width:min(650px,94vw);gap:13px;padding:17px}
+ .look-pair.fielder161 .lens161{max-width:460px}
+ .fielder161 .look-picks{width:min(100%,480px);--token:clamp(80px,min(26vw,20vh),181px)}
+ .fielder161.four161 .look-picks{--token:clamp(70px,min(21vw,15.5vh),162px)}
+ .look-pair.fielder161>.exhibit-art,.look-pair.fielder161 .veil161{width:min(34vw,23vh,225px)!important;height:min(34vw,23vh,225px)!important}
+ .look-pair.fielder161.four161>.exhibit-art,.look-pair.fielder161.four161 .veil161{width:min(28vw,18vh,180px)!important;height:min(28vw,18vh,180px)!important}
+}
+@media(max-width:550px),(max-height:510px){
+ .look-pair .lookhead161 b.sample-ribbon{display:none}
+ .look-pair.fielder161[open]{padding:9px;gap:10px}
+ .look-pair.fielder161 .look-picks button{padding:5px}
+ .fielder161 .lookfoot161{padding-top:4px}
+}

@@ -1,6 +1,8 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v159-play' + self.registration.scope;
+var CACHE = 'asobi-v161-play' + self.registration.scope;
 var ASSETS = [
+  './fieldbook.css','./fieldbook.js','./footprints.css','./footprints.js', './tinker.css','./tinker.js', './curator.css', './curator.js', './paint-lab.css', './paint-lab.js', './tile-trace.js','./tile-trace.css', './number-walk.js','./number-walk.css', './star-counter.js','./star-counter.css', './key-stage.css', './key-stage.js', './pitch-room.js', './pitch-room.css', './music-room.css', './pad-table.js', './pad-table.css',
+  './numbers160.css','./workshop.css','./workshop.js','./letters.css','./letters.js',
   './play-lab.js','./play-lab.css',
   './garden-toys.webp','./garden.js','./garden.css','./trail-lands.webp','./kana-son.mp4',
   './playroom.css','./playroom.js','./play-toys.webp','./music-toys.webp','./kana-pair.mp4','./words-one.webp','./words-two.webp',
@@ -31,7 +33,7 @@ var ASSETS = [
   './museum.css',
   './museum-room.webp',
   './museum-skeleton.webp',
-  './capsule.js','./motion.js','./bakery.css','./bakery.js','./polish.js','./polish.css','./audio/counter-v1.bin','./audio/bakery-fx.wav','./play-guide.js','./audio/guide-v1.bin','./audio/bakery-v1.bin',
+  './capsule.js','./motion.js','./bakery.css','./bakery.js','./bakery-counter.js','./polish.js','./polish.css','./audio/counter-v1.bin','./audio/bakery-fx.wav','./play-guide.js','./audio/guide-v1.bin','./audio/bakery-v1.bin',
   './museum-planets.webp',
   './museum-fossils.webp',
   './quest.css',
@@ -246,7 +248,7 @@ self.addEventListener('message',function(e){
   e.waitUntil(caches.open(CACHE).then(c=>c.keys()).then(keys=>{
     const urls=new Set(keys.map(k=>k.url));
     const ready=ASSETS.every(u=>urls.has(new URL(encodeURI(u),self.registration.scope).href));
-    e.ports[0].postMessage({ready,version:'2026.12.28-v159'});
+    e.ports[0].postMessage({ready,version:'2026.12.28-v161'});
   }).catch(()=>e.ports[0].postMessage({ready:false})));
 
 });

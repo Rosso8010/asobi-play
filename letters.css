@@ -1,0 +1,110 @@
+/* Keep the writing field and the tools apart. */
+:is(#scr-abc,#scr-katakana,#scr-kanji,#scr-hiragana) :is(.trace-extra, .traceTools158 button, .read-play){min-width:44px;min-height:46px;touch-action:manipulation}
+@media (orientation:landscape) and (min-width:760px) and (min-height:552px) {
+ :is(#scr-abc,#scr-katakana,#scr-hiragana) .traceTools158{left:23px;top:clamp(236px,39vh,314px);gap:12px}
+ :is(#scr-abc,#scr-katakana,#scr-hiragana) .traceTools158 button{width:clamp(125px,13.3vw,175px);font-size:clamp(15px,1.6vw,20px);padding:6px}
+ :is(#scr-abc,#scr-katakana,#scr-hiragana) button.word-picture{top:68px}
+}
+.pairLetter161{width:min(514px,100%);display:grid;grid-template-columns:minmax(0,12fr) minmax(0,7fr);align-items:center;gap:18px}
+.mini160 .pairLetter161 .small160,.mini160 .pairLetter161 .big160{width:min(100%,38vh);min-width:0;justify-self:center;background:#fffdf8;box-shadow:inset 0 0 0 3px #d4e2d8;border-radius:23px;overflow:hidden}
+.mini160 .pairLetter161 .small160{padding:8px;width:min(100%,34vh)}
+.mini160 .pairLetter161 .big160{padding:16px}
+.sideLetter161{display:grid;gap:10px;justify-items:center}
+.sideLetter161 b{color:#185875;font-size:clamp(16px,2.1vw,22px)}
+.mini160 .sideLetter161 button{font-size:16px;background:#e8f5fb;border:2px solid #b2d6e2}
+.mini160 .sideLetter161 button svg{width:100%;max-height:min(120px,14vh);pointer-events:none}
+.related161{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.mini160 .related161 button{min-width:55px;min-height:52px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;color:#19567c;padding:4px}
+.mini160 .related161 button svg{height:clamp(42px,8.8vh,87px)}
+.mini160 .related161 button[aria-pressed=true]{border:3px solid #12606d;background:#ffeda8;box-shadow:0 3px #16656d}
+.mini160.latin161 .choices160 button{font-size:16px}
+.mini160 .choices160 button[aria-pressed=true]{opacity:1;background:#156966}
+.mini160 .desk160 .related161 svg{touch-action:manipulation}
+@media(max-height:600px) and (orientation:landscape){.mini160 .desk160{gap:7px}.mini160 h2{margin-top:0;margin-bottom:6px}.mini160 .pairLetter161{width:min(464px,100%)}}
+@media(max-width:520px){.pairLetter161{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:6px}.related161{gap:4px}.mini160 .related161 button{min-width:46px}.mini160 .sideLetter161 b{font-size:13px}}
+.mini160.latin161 .desk160 .related161 button[aria-pressed=true]{background:#ffeda8!important;color:#194a68!important;border-color:#12606d!important;outline:2px solid #095467}
+button.noteCard161{position:absolute;background:none;border:0;border-radius:24px;z-index:3;box-shadow:0 4px #35657e5e;touch-action:manipulation}
+button.noteCard161[hidden]{display:none!important}
+button.noteCard161:after{content:"＋";position:absolute;top:-8px;right:-7px;background:#245d72;color:white;border-radius:50%;width:27px;height:27px;text-align:center;font-size:19px;line-height:26px}
+button.noteCard161:active{background:#22686c20;box-shadow:inset 0 2px #35657e5e}
+
+
+.mini160 .desk160 button.moraOpen161{color:#333d67;background:#ffdf81;border-color:#e6ad47}
+.mini160 .moraArt161{display:grid;place-items:center;width:min(195px,29vh)}
+.mini160 .moraMenu161,.mini160 .moraSlots161{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.mini160 .moraMenu161 button{width:clamp(58px,9.2vw,79px);min-height:48px;padding:0 3px;overflow:hidden}
+.mini160 .moraMenu161 button svg{pointer-events:none}
+.mini160 .moraSlots161 span{display:flex;gap:3px;padding:3px;border-radius:14px;background:#32857a}
+.mini160 .moraSlots161 b{width:clamp(44px,7vw,62px);height:clamp(49px,7.4vw,66px);display:grid;place-items:center;font-size:clamp(32px,5vw,45px);background:#f4fff9;color:#183f58;border-radius:12px}
+.mini160 .moraSlots161 b.small{padding-top:8px}
+.mini160 .moraSlots161 b.now{background:#ffdc77}
+.mini160 .moraMenu161 button[aria-pressed=true],.mini160 .partsChoices161 button[aria-pressed=true]{background:#ffe993!important;color:#123b51!important;border-color:#956022!important;outline:2px solid #b76b13}
+.mini160.parts161{width:min(738px,96vw)}
+.mini160 .partsChoices161,.mini160 .choiceParts161,.mini160 .joinParts161{display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap}
+.mini160 .partsChoices161 button{font-size:clamp(21px,3vmin,31px);min-width:52px;padding:6px}
+.mini160 .choiceParts161 button{min-width:clamp(60px,9vw,85px);font-size:clamp(32px,5vmin,46px);padding:5px 13px}
+.mini160 .choiceParts161 button[aria-pressed=true]{opacity:1;color:#fff;background:#16766d}
+.mini160 .joinParts161{gap:clamp(8px,2.6vw,24px);flex-wrap:nowrap}
+.mini160 .joinParts161>strong{font-size:32px;color:#256263}
+.partsGrid161,.formed161{width:min(210px,32vw,30vh);aspect-ratio:1;display:grid;gap:6px;padding:8px;border-radius:24px;background:#f0e5c9}
+.formed161{background:#e9f3ee;padding:10px}
+.partsGrid161{grid-template-columns:repeat(2,minmax(0,1fr))}
+.partsGrid161.stack{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+.partsGrid161 b{display:grid;place-items:center;font-size:min(10vw,10vh,66px);border-radius:16px;color:#106460;background:#fffdf6}
+.partsGrid161 b:first-child{border:3px dashed #b75b2a;color:#a24722;background:#fff5e1}
+.partsGrid161 b.fit{border:none;background:#ffdec7}
+@media(max-height:720px){
+ .mini160.sounds161,.mini160.parts161{padding:9px 12px}
+ .mini160:is(.sounds161,.parts161) .desk160{gap:8px}
+ .mini160:is(.sounds161,.parts161) h2{margin:0 auto 8px}
+ .mini160.sounds161 .moraArt161{width:148px}
+ .mini160.sounds161 .pool160{padding:7px}
+ .mini160.sounds161 .moraMenu161 button{width:64px}
+ .mini160:is(.sounds161,.parts161) p{margin-block:11px}
+ .mini160.sounds161 .moraSlots161 b{height:47px}
+}
+@media(max-width:550px){
+ .mini160 .partsChoices161,.mini160 .choiceParts161,.mini160 .moraSlots161,.mini160 .moraMenu161{gap:5px}
+ .mini160.sounds161 .moraMenu161 button{width:47px}
+ .mini160.sounds161 .moraSlots161 b{width:38px}
+ .mini160.sounds161 .pool160 button{min-width:44px;width:44px}
+ .mini160.sounds161 .pool160{gap:5px;padding:5px}
+}
+
+.mini160 .moraSlots161 b.small{padding-top:1px}
+.mini160 .moraSlots161 b{font-size:clamp(27px,5.5vh,40px);line-height:1.1}
+.mini160 .wordWon161{color:#155950;background:#e7f3e9;border-radius:22px;padding:6px 34px;font-size:clamp(32px,7vh,56px);line-height:1.5;text-align:center;font-weight:850}
+.mini160 .wordWon161 .focusSound161{color:#9c3416;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:3px}
+.mini160 .partsChoices161{display:grid;grid-template-columns:repeat(9,minmax(44px,1fr));width:min(592px,100%);gap:6px}
+.mini160.play-dialog .desk160 :is(.partsChoices161,.choiceParts161,.moraMenu161,.related161,.moraSlots161,.choices160,.pool160) button{margin:0}
+.mini160.play-dialog .desk160 .partsChoices161 button{min-width:44px;width:100%;font-size:clamp(22px,4vh,34px);line-height:1.1}
+.mini160.play-dialog .desk160 .choiceParts161 button{font-size:clamp(30px,5.6vh,42px)}
+.mini160 .pool160[hidden]{display:none!important}
+@media(max-width:560px){.mini160 .partsChoices161{grid-template-columns:repeat(5,minmax(44px,1fr))}}
+
+
+/* A completed word stays on its page. Only the tiny check settles, never the tap target. */
+.finishRow161[hidden]{display:none!important}
+.finishRow161{position:absolute;z-index:16;bottom:15px;right:16px;display:flex;gap:12px;align-items:center}
+.finishRow161 button{touch-action:manipulation;min-height:54px;min-width:50px;border-radius:17px;padding:5px 12px;display:flex;align-items:center;gap:10px;justify-content:center;background:#fffefa;color:#145761;border:2px solid #9acfc4;box-shadow:0 4px 0 #96bcb3;font-size:17px;font-weight:700;line-height:1.2}
+.finishRow161 button.kj-next-stage{background:#116957;color:white;border-color:#116957;box-shadow:0 4px 0 #0a423b;font-size:19px}
+.finishRow161 button.kj-next-stage span{display:grid;min-height:38px;min-width:38px;place-items:center;background:#fff2b7;color:#214a50;border-radius:10px;padding:3px;font-size:21px}
+.finishRow161 button.kj-next-stage b{font:700 30px/.9 sans-serif}
+.finishRow161 button:active,.finishRow161 button[data-contact]{transform:translateY(3px);box-shadow:none}
+#scr-hiragana .signed161 .read-play,#scr-abc .signed161 .read-play{left:16px;right:auto;bottom:14px;min-height:54px;padding:4px 17px}
+#scr-kanji .signed161 .kj-word-card{max-width:min(560px,100% - 354px)}
+.signed161 button.word-picture:not(:empty):before{position:absolute;content:'';width:40px;height:40px;top:-8px;left:-9px;z-index:3;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ffc44e' stroke='white' stroke-width='2.6' stroke-linejoin='round' d='M20 2L26 12L38 15L30 24L31 37L20 32L8 37L10 24L2 15L14 12Z'/%3E%3Cpath fill='none' stroke='%23553715' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' d='M14 20L19 25L27 16'/%3E%3C/svg%3E")}
+@media(prefers-reduced-motion:no-preference){body:not(.calm) .signed161 button.word-picture:before{animation:stamp161 .22s ease-out}@keyframes stamp161{0%{transform:scale(1.26) rotate(-15deg)}70%{transform:scale(.95)}100%{transform:none}}}
+body:has(.screen.active .finishRow161:not([hidden])) #shared-star-toast{bottom:auto;top:78px;left:50%;font-size:16px;padding:6px 14px}
+@media(max-width:790px){
+ .finishRow161{gap:8px;right:10px}
+ .finishRow161 button{font-size:16px;padding:4px 9px;gap:6px}
+ #scr-kanji .signed161 .kj-word-card{left:9px;max-width:calc(100% - 298px);padding:7px 8px;gap:4px}
+}
+@media(max-width:600px){
+ #scr-kanji .signed161 .kj-word-card{bottom:86px;max-width:95%}
+ .finishRow161{bottom:12px}
+ .finishRow161 button:first-of-type{font-size:14px;padding:3px 6px}
+ #scr-hiragana .signed161 .read-play,#scr-abc .signed161 .read-play{left:7px;font-size:15px;padding:4px}
+ .finishRow161 button.kj-next-stage{font-size:16px;gap:4px}
+}

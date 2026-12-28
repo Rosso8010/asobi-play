@@ -1,0 +1,61 @@
+#scr-keisan :is(#ks-path button,#ks-answers button,.ks-help-row button,.ks-rest button,#ks-modes button,.ks-compare-choices button){min-width:44px;min-height:44px;touch-action:manipulation}
+#scr-keisan :is(.ksbtn,#ks-path button){font-variant-numeric:tabular-nums}
+#scr-keisan #ks-visual:has(.walk161),#scr-keisan #ks-visual:has(.bundles161){background:none;border:0;box-shadow:none;padding:0;max-width:none;display:block;width:min(93vw,820px);overflow:visible}
+.walk161,.bundles161{display:block;background:#fffdf3eb;border:2px solid #fff;border-radius:25px;box-shadow:0 4px #af936b41;box-sizing:border-box}
+.walk161{padding:6px 9px}
+.walkPath161{display:flex;align-items:center;min-height:90px;gap:4px;padding-top:35px;overflow:visible}
+.walk161 button,#ks-visual .openBundles161{font:inherit;font-weight:800;border:0;touch-action:manipulation}
+.walkPath161 button{position:relative;min-height:48px;min-width:44px;flex:1;padding:3px 0;font-size:clamp(18px,2.8vw,26px);background:#f6e3bd;color:#653821;border-radius:14px;box-shadow:0 3px #b68657}
+.walkPath161 button.zero{background:#d1f1d1;color:#245145;box-shadow:0 3px #549f8e}
+.walkPath161 button.below{background:#dceaff;color:#264889;box-shadow:0 3px #7393c1}
+.walkPath161 button.visited:after{content:"";position:absolute;top:4px;left:50%;width:10px;height:4px;background:#235e68;border-radius:5px;transform:translateX(-50%)}
+.walkPath161 button.near{outline:3px dashed #845212;outline-offset:-3px}
+.walkPath161 button[aria-current]{color:#fff;background:#115f68;box-shadow:0 3px #083748}
+.walkPath161 button:active,.walkRow161 button:active{transform:translateY(2px);box-shadow:none}
+.walker161{height:42px;width:44px;position:absolute;left:50%;bottom:calc(100% - 4px);transform:translateX(-50%);pointer-events:none}
+.walkRow161{display:flex;justify-content:center;align-items:center;gap:8px;padding-top:7px;text-align:center}
+.walkRow161 button{min-height:44px;min-width:86px;border-radius:15px;background:#dfefef;color:#204055}
+.walkRow161 button.zero161{background:#ffdd8e}
+.walkRow161 button[hidden]{display:none}
+.walkRow161 button:disabled{opacity:.58}
+#scr-keisan .ks-compare-choices button{font-size:19px}
+#scr-keisan #ks-visual .bundles161{max-width:645px;margin:auto}
+#scr-keisan #ks-visual .openBundles161{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;border-radius:24px;min-height:96px;padding:8px 12px;gap:9px;background:none;color:#184556;width:100%}
+.openBundles161 b{background:#e1f3ec;border-radius:14px;padding:9px;line-height:1.6;font-size:clamp(14px,1.8vw,19px)}
+.wood161{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.wood161 em{font-style:normal;font-size:clamp(15px,1.6vw,20px)}
+.abacus161{display:flex;gap:4px;justify-content:center;align-items:flex-end;width:100%;height:53px}
+#scr-keisan #ks-visual .tenBar161{display:block;width:min(8%,15px);height:50px;background:repeating-linear-gradient(#73cabc 0 4px,#2e7d7b 4px 5px);border:1px solid #27736f;border-radius:3px}
+.abacus161>span{margin-inline-start:3px;display:grid;grid-template-columns:repeat(3,12px);gap:3px;margin-bottom:3px}
+#scr-keisan #ks-visual .bead161{display:block;width:12px;height:12px;background:#ffbf60;border-radius:50%;border:1px solid #c4652e}
+#ks-visual .openBundles161:active{transform:translateY(2px)}
+#scr-keisan.ks-signed #ks-compare .line158{max-height:96px;margin:0}
+@media (orientation:portrait) and (min-width:680px){
+ #scr-keisan .ks-body{gap:clamp(12px,2vh,24px);padding-top:22px}
+ #scr-keisan #ks-problem{padding-block:22px}
+ #scr-keisan #ks-answers button.ksbtn{min-height:84px}
+ .walkPath161 button{min-height:60px}
+ .walk161{padding:10px 13px 14px}
+}
+@media(max-height:625px) and (orientation:landscape){
+ #scr-keisan.ks-signed .ks-body{gap:5px}
+ #scr-keisan.ks-signed .ks-journey{display:none}
+ #scr-keisan.ks-signed #ks-problem{font-size:34px;padding-block:4px}
+ #scr-keisan.ks-signed #ks-answers button{height:55px;min-height:52px}
+}
+@media(max-width:680px){
+ .walkPath161{gap:2px;overflow-x:auto;padding-bottom:6px}
+ .walkPath161 button{min-width:34px}
+ .walkRow161 button{min-width:62px;font-size:13px;padding:5px}
+ .walk161{padding:4px}
+ .abacus161{gap:2px}
+ .abacus161>span{grid-template-columns:repeat(3,8px);gap:2px}
+ #scr-keisan #ks-visual .bead161{width:8px;height:8px}
+ #scr-keisan #ks-visual .openBundles161{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px}
+ .openBundles161 b{grid-column:1/-1;padding:3px}
+ .openBundles161 b br{display:none}
+}
+/* Keep the place of the hint fixed even after a missed answer. */
+#scr-keisan #ks-hint.attention,#scr-keisan #ks-think.invite{animation:none!important;outline:3px solid #9a5136;outline-offset:1px}
+#scr-keisan .walk161 button.near:before{content:"";position:absolute;top:-12px;left:calc(50% - 6px);border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #804122}
+#scr-keisan .walk161 .walkRow161>.zero161{color:#3d2c22}

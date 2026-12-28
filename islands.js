@@ -29,6 +29,28 @@ const mark=(k)=>'<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="tr
 const theme=z=>'--ink:'+z.color+';--x:'+z.x+'%;--y:'+z.y+'%;--pos:'+((z.x-16)*1.47)+'% '+(z.y<50?'4%':'94%');
 function picks(z,ids=z.ids){return ids.map(id=>'<button data-start="'+id+'">'+art(id)+'<b>'+name(id)+'</b><small>'+z.hints[z.ids.indexOf(id)]+'</small></button>').join('')}
 const games=zones.flatMap(z=>z.ids);
+// Put the activity on the sign. The guide offers direct starts without hiding the island list.
+const signs=['なぞとき・ずかん','パンや・レール・けいさん','いろまぜ・おえかき','ピアノ・うた・リズム','あいうえお・ABC'];
+const trips=[
+ ['てを つかおう',['bakery','パンを ふくろに'],['koro','みちを つくる'],['piano','ピアノを ひく']],
+ ['ためして みよう',['spark','しかけを とく'],['mix','いろを まぜる'],['hiragana','ひらがなを かく']],
+ ['かたちを さがそう',['collection','ちずで さがす'],['kazu','ぴたっと はめる'],['shop','かたちを あてる']],
+ ['おとで あそぼう',['ear','おとを まねる'],['uta','たいこで あそぶ'],['sampler','リズムを つくる']],
+ ['かいて みよう',['oekaki','えを かく'],['abc','ABCを かく'],['kanji','じを くみたてる']],
+ ['くらべて みよう',['calc','かずを くらべる'],['katakana','むきを みる'],['keisan','かずを たす']],
+ ['たびに でよう',['journey','しまを めぐる'],['quest','なにが でるかな']]
+];
+function offer(dir=0){
+ point=(point+dir+trips.length)%trips.length;
+ const [heading,...list]=trips[point];
+ port.style.cssText='--ink:#106865;--pos:50% 66%';
+ port.innerHTML='<section class="guide160"><header><b id="port-name" aria-live="polite">'+heading+'</b><button class="port-close" aria-label="とじる">✕</button></header><div class="picks">'+
+ list.map(([id,action],i)=>'<button data-start="'+id+'"><span class="island-art161">'+art(id)+'</span><b>'+action+'</b><small>'+name(id)+'　▶</small></button>').join('')+
+ '</div><div class="travel161"><button class="prev161" aria-label="まえの あそび">‹ まえ</button><span aria-label="'+(point+1)+' / '+trips.length+'">'+trips.map((a,k)=>'<i class="'+(k===point?'here':'')+'"></i>').join('')+'</span><button class="more160">ほかの あそび ›</button></div></section>';
+ const who=(get('asobi-star-name-v1')||'ほしのこ').trim().slice(0,12);
+ const banner=port.querySelector('#port-name'),tag=document.createElement('small');tag.textContent=who+' と';banner.prepend(tag);
+ if(!port.open)port.showModal();else port.querySelector(dir<0?'.prev161':'.more160').focus({preventScroll:true});
+}
 const historyKey='asobi-often-1';
 function recent(){
  try{const list=JSON.parse(get(historyKey)||'[]');return Array.isArray(list)?list.filter(id=>games.includes(id)).slice(0,12):[]}catch{return []}
@@ -45,10 +67,67 @@ let pinned=[];
 function shortcuts(){
  const history=recent(),often=games.filter(id=>id!==last&&history.filter(k=>k===id).length>1)
  .sort((a,b)=>history.filter(k=>k===b).length-history.filter(k=>k===a).length||history.indexOf(a)-history.indexOf(b));
- const fixed=get('asobi-pin-v1'),keep=games.includes(fixed)?fixed:null;
- const chosen=[...new Set([keep,last,...often,'kazu','koro','mix','ear','oekaki','journey'])].filter(Boolean).slice(0,3);
+ const fixed=currentPins();
+ const fallback=[...new Set([last,...often,'kazu','koro','mix','ear','oekaki','journey','sampler'])].filter(id=>id&&!fixed.includes(id));
+ const chosen=fixed.map(id=>id||fallback.shift());
  pinned=chosen;
- return chosen.map(id=>shortcut(id,id===keep?'★ おきにいり':id===last?'もういちど':often.includes(id)?'よく あそぶ':'すぐ あそぶ')).join('')
+ return chosen.map(id=>shortcut(id,fixed.includes(id)?'⚑ おきにいり':id===last?'もういちど':often.includes(id)?'よく あそぶ':'すぐ あそぶ')).join('')
+}
+function currentPins(){
+ const ids=[get('asobi-pin-v1'),'',''];
+ try{
+  const extra=JSON.parse(get('asobi-dock-v2')||'[]');
+  if(Array.isArray(extra)){ids[1]=extra[0];ids[2]=extra[1]}
+ }catch{}
+ return ids.map((id,i)=>games.includes(id)&&ids.indexOf(id)===i?id:'')
+}
+function storePins(ids){
+ const original=get('asobi-dock-v2');
+ try{
+   localStorage.setItem('asobi-dock-v2',JSON.stringify(ids.slice(1)));
+   if(get('asobi-pin-v1')!==ids[0])localStorage.setItem('asobi-pin-v1',ids[0]);
+ }catch{
+   try{if(original==null)localStorage.removeItem('asobi-dock-v2');else localStorage.setItem('asobi-dock-v2',original)}catch{}
+   return false
+ }
+ document.querySelector('#pin-game').value=ids[0];previous='';render();return true
+}
+function arrange(){
+ let position=0,pins=currentPins();
+ function pick(id){
+   const prev=pins.indexOf(id);
+   if(id&&prev>=0&&prev!==position)pins[prev]=pins[position];
+   pins[position]=id;
+   refresh()
+ }
+ port.style.cssText='--ink:#146259;--pos:50% 66%';
+ port.innerHTML='<section class="arrange161"><header><b id="port-name">ちかみちを ならべよう</b><button class="port-close" aria-label="とじる">✕</button></header><div class="seats161" role="group" aria-label="どこに おく？"></div><div class="library161" role="group" aria-label="あそびを えらぶ">'+games.map(id=>'<button data-pin161="'+id+'">'+art(id)+'<span>'+name(id)+'</span></button>').join('')+'</div><footer><button class="unset161">↺ おまかせ</button><span role="status"></span><button class="save161">✓ きめる</button></footer></section>';
+ const seats=port.querySelector('.seats161'),msg=port.querySelector('[role=status]');
+ const all=[...port.querySelectorAll('[data-pin161]')];
+ for(const item of all)item.onclick=()=>pick(item.dataset.pin161);
+ pins.forEach((id,i)=>{
+   const b=document.createElement('button');
+   b.onclick=()=>{position=i;refresh()};
+   seats.append(b)
+ });
+ function refresh(){
+   [...seats.children].forEach((b,i)=>{
+     const id=pins[i];b.innerHTML='<b>'+(i+1)+'</b>'+(id?art(id)+'<span>'+name(id)+'</span>':'<span>おまかせ</span>');
+     b.setAttribute('aria-pressed',position===i)
+   });
+   for(const b of all){
+     const pos=pins.indexOf(b.dataset.pin161);
+     b.dataset.at=pos<0?'':String(pos+1);
+     b.setAttribute('aria-pressed',pos===position)
+   }
+   msg.textContent=(position+1)+'ばんめ に おく あそび'
+ }
+ port.querySelector('.unset161').onclick=()=>pick('');
+ port.querySelector('.save161').onclick=()=>{
+   if(storePins(pins)){port.close();q('.pinGame158')?.focus({preventScroll:true})}
+   else msg.textContent='ほぞんできなかったよ'
+ };
+ refresh();port.showModal()
 }
 function pins(){
  if(!matchMedia('(orientation:portrait)').matches)return '';
@@ -68,7 +147,7 @@ function render(){
  const sceneKey='map'+orientation+(orientation==='p'?pinned.join(','):'');
  if(lastScene===sceneKey){q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}
  lastScene=sceneKey;
- stage.innerHTML='<div class="sea">'+zones.map((z,i)=>'<button class="isle" data-island="'+i+'" style="'+theme(z)+'"><span><i class="badge159">'+art(z.ids[0])+'</i>'+z.name+' <b>›</b></span></button>').join('')+pilot+'<output></output></div>'+pins();
+ stage.innerHTML='<div class="sea">'+zones.map((z,i)=>'<button class="isle" data-island="'+i+'" style="'+theme(z)+'"><span><i class="badge159">'+art(z.ids[0])+'</i><span>'+z.name+'<small>'+signs[i]+'</small></span><b>›</b></span></button>').join('')+pilot.replace('</button>','<span>なにする？</span></button>')+'</div>'+pins();
  }else{
  lastScene='cards'; let z=zones[zone],id=z.ids.includes(last)?last:z.ids[0];
  stage.innerHTML='<div class="routes">'+zones.map((a,i)=>'<button data-zone="'+i+'" style="'+theme(a)+'" aria-pressed="'+(i===zone)+'">'+a.name+'</button>').join('')+'</div><div class="feature" style="'+theme(z)+'"><button data-start="'+id+'"><strong>'+(id===last?'もういちど':'おすすめ')+'</strong>'+art(id)+'<b>'+name(id)+'</b><span>▶　あそぶ</span></button><div class="picks">'+picks(z,z.ids.filter(k=>k!==id))+'</div></div>'
@@ -77,26 +156,15 @@ function render(){
 home.addEventListener('click',e=>{
  const b=e.target.closest('button');if(e.target===port){port.close();return}if(!b)return;
  const d=b.dataset;
- if(b.matches('.pinGame158')){
-   const picker=document.querySelector('#pin-game');
-   const {d:panel,row,msg}=Fine.panel('ちかみちを えらぼう');
-   row.classList.add('quick158');msg.textContent='ちずの いちばんめに でるよ';
-   for(const id of ['',...games]){
-     const pick=Playroom.btn(row,'',()=>{picker.value=id;picker.onchange();panel.close()});
-     pick.innerHTML=id?art(id)+'<b>'+name(id)+'</b>':'↻ おまかせ';pick.setAttribute('aria-pressed',String(id===picker.value))
-   }
-   return
- }
+ if(b.matches('.pinGame158')){arrange();return}
  if(d.start){const target=card(d.start);if(!target)return;target.launchRect=b.getBoundingClientRect();port.close();try{target.click()}finally{delete target.launchRect}}
- else if(d.view){view=d.view;try{localStorage.setItem('asobi-view155',view)}catch{}render()}
- else if(d.zone){zone=+d.zone;render()}
+ else if(d.view){view=d.view;try{localStorage.setItem('asobi-view155',view)}catch{}render();bar.querySelector('[data-view="'+view+'"]').focus({preventScroll:true})}
+ else if(d.zone){zone=+d.zone;render();q('[data-zone="'+zone+'"]').focus({preventScroll:true})}
  else if(d.island){
  zone=+d.island;const z=zones[zone];port.style.cssText=theme(z);
  port.innerHTML='<section><header><b id="port-name">'+z.name+'</b><button class="port-close" aria-label="とじる">✕</button></header><div class="picks">'+picks(z)+'</div></section>';port.showModal()
  }else if(b.classList.contains('port-close'))port.close();
- else if(b.matches('.pilot')){
- const i=[1,2,4,0,3][point++%5];q('output').textContent=zones[i].name+' は どう？';home.querySelectorAll('.isle').forEach(a=>a.classList.toggle('call',+a.dataset.island===i));if(!Feel.still())b.animate([{rotate:'-12deg'},{rotate:'15deg',scale:1.1},{rotate:'0deg'}],{duration:400})
- }
+ else if(b.matches('.pilot')){point=0;offer()}else if(b.matches('.more160,.prev161'))offer(b.matches('.prev161')?-1:1)
 });
 document.addEventListener('asobi-enter',e=>{if(e.detail==='home'){fromHome=true;const i=zones.findIndex(z=>z.ids.includes(get('asobi-last-mode-v1')));if(i>=0)zone=i;render()}else{if(fromHome)note(e.detail);fromHome=false;if(port.open)port.close()}});
 window.addEventListener('DOMContentLoaded',()=>{
@@ -104,7 +172,7 @@ const label=document.createElement('label');label.className='pinned157';label.te
 const picker=document.createElement('select');picker.id='pin-game';label.append(picker);
 picker.add(new Option('おまかせ',''));for(const id of games)picker.add(new Option(name(id),id));
 picker.value=get('asobi-pin-v1')||'';
-picker.onchange=()=>{try{localStorage.setItem('asobi-pin-v1',picker.value);previous='';render()}catch{picker.value=get('asobi-pin-v1')||''}};
+picker.onchange=()=>{const pins=currentPins(),prior=pins.indexOf(picker.value);if(picker.value&&prior>0)pins[prior]=pins[0];pins[0]=picker.value;if(!storePins(pins))picker.value=get('asobi-pin-v1')||''};
 document.querySelector('.settings-head').after(label);
 fromHome=home.classList.contains('active');const initial=zones.findIndex(z=>z.ids.includes(get('asobi-last-mode-v1')));if(initial>=0)zone=initial;
 render()
