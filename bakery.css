@@ -332,7 +332,7 @@
 @keyframes bkOpen{from{clip-path:inset(0 0 92%);transform:translateY(-9px)}to{clip-path:inset(-8px);transform:none}}
 @media(prefers-reduced-motion:no-preference){
  body:not(.calm) .bk-drawer.opening{animation:bkOpen .32s ease-out}
- body:not(.calm) .bk-machine.closing .bk-drawer{animation:bkOpen .19s .47s reverse both}
+ body:not(.calm) .bk-machine.closing .bk-drawer{animation:bkOpen .15s .19s reverse both}
  body:not(.calm) .bk-machine.closing.direct .bk-drawer{animation-delay:0s}
 }
 @media(max-height:720px){
@@ -625,8 +625,8 @@
 @media(max-height:710px){.bk-scatter:has(.bk-single:nth-child(10)){max-height:92px}}
 
 #scr-bakery :is(.bk-single,.bk-pocket,.bk-one-tray).glow{outline:4px solid #ffcf53;outline-offset:-4px;box-shadow:0 0 0 3px #ae5e19}
-#scr-bakery.cash-open .bk-machine.closing .bk-vault{animation:bkOpen .19s .47s reverse both}
-#scr-bakery.cash-open .bk-machine.closing.direct .bk-vault{animation-delay:.04s}
+#scr-bakery.cash-open .bk-machine.closing .bk-vault{animation:bkOpen .15s .19s reverse both}
+#scr-bakery.cash-open .bk-machine.closing.direct .bk-vault{animation-delay:0s}
 @media(prefers-reduced-motion:reduce){#scr-bakery.cash-open .bk-machine.closing .bk-vault{animation:none}}
 
 @media(orientation:landscape) and (max-height:710px){

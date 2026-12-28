@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v158-play' + self.registration.scope;
+var CACHE = 'asobi-v159-play' + self.registration.scope;
 var ASSETS = [
   './play-lab.js','./play-lab.css',
   './garden-toys.webp','./garden.js','./garden.css','./trail-lands.webp','./kana-son.mp4',
@@ -246,7 +246,7 @@ self.addEventListener('message',function(e){
   e.waitUntil(caches.open(CACHE).then(c=>c.keys()).then(keys=>{
     const urls=new Set(keys.map(k=>k.url));
     const ready=ASSETS.every(u=>urls.has(new URL(encodeURI(u),self.registration.scope).href));
-    e.ports[0].postMessage({ready,version:'2026.12.27-v158'});
+    e.ports[0].postMessage({ready,version:'2026.12.28-v159'});
   }).catch(()=>e.ports[0].postMessage({ready:false})));
 
 });

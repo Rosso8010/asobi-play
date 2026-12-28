@@ -41,3 +41,37 @@
 .play-dialog.repeat158 .example158,.play-dialog.repeat158 p{margin-right:40%}
 .play-dialog.repeat158 .pair-path svg{width:min(24dvh,165px)}
 }
+
+.study159,.pin158{min-height:44px;padding:6px 14px;border-radius:14px}
+.study159{color:#15588b;background:#e1f4ff}.study159[aria-pressed=true]{background:#165c74;color:white}
+.recipe158>i{border:2px solid white;outline:1px solid #36526a;border-radius:9px;width:34px;height:34px}
+.duo159:not(:empty){display:flex;align-items:flex-start;justify-content:center;gap:1px;margin:12px auto;position:relative;padding-bottom:42px}
+.duo159 i{display:grid;place-items:center;background:white;border:2px solid #424061;color:#211d4c;border-radius:0 0 8px 8px;width:min(8vw,42px);height:86px;font:900 22px system-ui}
+.duo159 .dark{background:#32304b;width:min(6vw,30px);height:58px;margin:0 max(-15px,-3vw);z-index:1}
+.duo159 .match{background:#ffde77;box-shadow:inset 0 0 0 3px #ce6907}
+.duo159 b{position:absolute;bottom:0;color:#49308c;font-size:24px}
+#beat-time{background:#d9f6ff;color:#134565;border-radius:15px;font-size:14px}
+#beat-time[aria-pressed=true]{background:#ffdf8c;color:#452219}
+#beat-trail button{flex:none}
+#scr-sampler .sampler-status{font-size:15px}
+#scr-sampler .sample-pad:active{outline:4px solid white;outline-offset:-6px}
+#scr-keisan .ks-compare-choices button{min-height:48px}
+.traceTools158 button:first-child{width:90px;background:#f1fffc;border:2px solid #328b84;font-size:17px}
+
+.duo159 i.match:not(.dark){align-items:end;padding-bottom:1px}
+.initial159{color:#075f6e;background:#ffe381;padding:0 4px;border-radius:6px}
+.ink159{font-weight:bold;background:#fff4ce;color:#784517;padding:8px;border-radius:14px}
+.travel-go>small{display:block;font-size:14px;margin-left:8px}
+
+@media(orientation:portrait){
+ #scr-uta.active .uta-body{display:grid;grid-template-rows:max-content max-content;overflow-y:auto}
+ #scr-uta .hands157{height:auto;align-self:start;min-height:min-content}
+ #scr-uta .hands157 button{min-height:48px}
+ #scr-uta .hands157 .feet158{grid-column:1;grid-row:4}
+ #scr-uta .hands157 .feet158 span{font-size:16px;padding:8px 7px}
+ #scr-uta .hands157 .pulse158{grid-column:2;grid-row:4}
+}
+@media(max-width:570px) and (orientation:portrait){
+ #scr-uta .hands157 .feet158{grid-column:1/-1;grid-row:5}
+ #scr-uta .hands157 strong{font-size:66px}
+}

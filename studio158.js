@@ -16,8 +16,8 @@ const Fine158=(()=>{
   function lab(){
     const {d,row,msg}=Fine.panel('スイッチの ひみつ');
     d.classList.add('lab158');
-    let wind=false,one=false,latched='',guess=null;
-    const results=[{},{}],held=new Map(),buttons=[];
+    let wind=false,mystery=false,rule='',one=false,latched='',guess=null;
+    const results=[{},{},{}],held=new Map(),buttons=[];
     const tab=document.createElement('div'),scene=document.createElement('div'),log=document.createElement('div');
     tab.className='labTabs158';log.className='log158';scene.className='world158';row.before(tab,scene,log);
     const name=k=>({a:'●',b:'▲',ab:'● ▲'})[k];
@@ -28,15 +28,30 @@ const Fine158=(()=>{
     }
     function reset(){held.clear();latched='';buttons.forEach(b=>b.setAttribute('aria-pressed','false'))}
     function showScene(k){
-      reset();const archive=results[+wind],on=archive[k];
+      reset();const archive=results[mystery?2:+wind],on=archive[k];
       scene.innerHTML=art(on);
       log.innerHTML=['a','b','ab'].map(id=>'<div>'+name(id)+(id in archive?art(archive[id]):'　？')+'</div>').join('');
       if(wind&&on&&!Feel.still()&&!PREF.calm)scene.querySelector('.fan158').animate?.([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:1150,iterations:2});
       msg.textContent=k?((guess===null?'':'よそう '+(guess?'うごく':'とまる')+' → ')+name(k)+' で '+(on?(wind?'まわった！':'ひらいた！'):'とまったまま。ひとつ かえてみよう')):'● と ▲、どっちで うごくかな？';
-      guess=null;tab.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===+wind)))
+      guess=null;tab.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(mystery?2:+wind))))
     }
-    for(const v of [0,1])Playroom.btn(tab,v?'かざぐるま':'すいもん',()=>{wind=!!v;showScene()});
-    function run(k){results[+wind][k]=k==='ab'||k===(wind?'b':'a');showScene(k);sfx(results[+wind][k]?'star':'pop')}
+    for(const v of [0,1])Playroom.btn(tab,v?'かざぐるま':'すいもん',()=>{wind=!!v;mystery=false;showScene()});
+    const hidden=Playroom.btn(tab,'？ なぞの もん',()=>{
+      if(!rule||mystery&&results[2].a!=null&&results[2].b!=null){
+        const pool=['a','b','both','either'].filter(x=>x!==rule);
+        rule=pool[Math.floor(Math.random()*pool.length)];results[2]={ab:true};
+      }
+      wind=false;mystery=true;guess=null;showScene('ab');msg.textContent='２つなら ひらいたよ。１つだと どうかな？'
+    });
+    function run(k){
+      const record=results[mystery?2:+wind];
+      record[k]=k==='ab'||(mystery?(rule==='either'||rule===k):k===(wind?'b':'a'));
+      showScene(k);sfx(record[k]?'star':'pop');
+      if(mystery&&record.a!=null&&record.b!=null){
+        msg.textContent+= '　'+({a:'●だけでも ひらくね',b:'▲だけでも ひらくね',both:'２つ そろうと ひらくね',either:'どちらか １つで ひらくね'})[rule];
+        hidden.textContent='？ べつの もん'
+      }else hidden.textContent='？ なぞの もん'
+    }
     for(const k of ['a','b']){
       const b=Playroom.btn(row,name(k)+(k==='a'?' あか':' あお'),()=>{});buttons.push(b);b.className='switch158 '+k;
       b.onpointerdown=e=>{

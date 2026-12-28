@@ -402,6 +402,16 @@
     const shelf=button('◧ いろだな',()=>{
       const d=Playroom.dialog('いろと もよう'),row=d.querySelector('.play-row');
       row.classList.add('studio-shelf157');
+      let savedMix={};try{savedMix=JSON.parse(localStorage.getItem('asobi-my-mixes-v1')||'{}')}catch{}
+      const recipe=document.createElement('div');recipe.className='ink159';row.before(recipe);
+      function explainInk(c){
+        const r=savedMix?.[c],counts=r?.mix||r;
+        const pigments=['あか','きいろ','あお','しろ','くろ','おうど','べに','むらさき','あおみどり'];
+        recipe.hidden=!Array.isArray(counts);
+        if(recipe.hidden)return;
+        recipe.textContent=counts.slice(0,9).map((n,i)=>Number.isInteger(n)&&n>0?pigments[i]+'×'+n:'').filter(Boolean).join(' ＋ ')+(['うすく','こく'].includes(r.shade)?' → '+r.shade:'')
+      }
+      explainInk(color);
       const sample=canvas(256,164),g=sample.getContext('2d');
       let ink=color,stampMode=0;
       function redraw(){
@@ -419,7 +429,7 @@
       let pinned=[];try{const a=JSON.parse(localStorage.getItem('asobi-color-pin-v1'));if(Array.isArray(a))pinned=a.slice(0,6)}catch{}
       const colors=[...new Set([lastPaint.dataset.hex,color,...pinned,...(Array.isArray(past)?past:[]),'#e94756','#f7bf25','#007c8c','#414bb8'])].filter(x=>/^#[a-f0-9]{6}$/i.test(x)).slice(0,10);
       colors.forEach((c,i)=>{
-        const pick=Playroom.btn(row,'',()=>{ink=c;redraw();row.querySelectorAll('.dot157').forEach(b=>b.textContent=b===pick?'✓':'')});
+        const pick=Playroom.btn(row,'',()=>{ink=c;explainInk(c);redraw();row.querySelectorAll('.dot157').forEach(b=>b.textContent=b===pick?'✓':'')});
         pick.setAttribute('aria-label',(i+1)+'ばんの いろ');pick.className='dot157';pick.style.backgroundColor=c
       });
       Playroom.btn(row,'● ／ ★',()=>{stampMode=1-stampMode;redraw()});

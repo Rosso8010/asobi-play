@@ -5,9 +5,9 @@
 .sea{background:url(island.webp) center/100% 100%;position:relative;flex:1;border:4px solid white;border-radius:34px;box-shadow:0 3px 0 #76a8aa;isolation:isolate}
 #scr-home :is(.atlas,.ferry,.port) button{font-family:inherit;font-weight:900;color:inherit;line-height:1.25;cursor:pointer}
 .sea button.isle,.sea .pilot{position:absolute;left:var(--x);top:var(--y);translate:-50% -89%;width:26%;height:36%;display:flex;align-items:flex-end;justify-content:center;background:none!important;box-shadow:none!important;border:0;padding:0}
-.isle span{display:flex;align-items:center;gap:.5em;background:linear-gradient(white,#fff6d8);border:3px solid white;outline:2px solid #85573455;box-shadow:0 4px 0 #905636,0 8px 9px #35363455;border-radius:23px;font-size:clamp(15px,2.1vw,28px);padding:.26em .4em .26em .75em;color:#243853}
+.isle>span{display:flex;align-items:center;gap:.5em;background:linear-gradient(white,#fff6d8);border:3px solid white;outline:2px solid #85573455;box-shadow:0 4px 0 #905636,0 8px 9px #35363455;border-radius:23px;font-size:clamp(15px,2.1vw,28px);padding:.26em .4em .26em .75em;color:#243853}
 .isle b{background:var(--ink);color:white;width:1.28em;border-radius:50%;line-height:1.25}
-.isle:is(:active,.call,[data-contact]) span{outline:5px solid #ffcc36;translate:0 3px}
+.isle:is(:active,.call,[data-contact])>span{outline:5px solid #ffcc36;translate:0 3px}
 .sea .pilot{top:60%;left:50%;width:11%;height:auto;translate:-50% -45%;filter:drop-shadow(0 5px 1px #314e6140)}
 .pilot svg{width:100%}.pilot:active g{transform:scaleY(.25);transform-origin:center}
 .sea output:not(:empty){position:absolute;top:73%;left:50%;translate:-50%;background:#fffdf2;padding:8px 14px;border-radius:24px;color:#794921;pointer-events:none}
@@ -44,7 +44,7 @@
  .feature{flex-direction:column}.feature .picks{grid-template-columns:repeat(4,1fr);flex:.55}.feature .picks button:only-child{grid-column:span 4}.feature>button{background-size:225% auto}
  .ferry button{padding-inline:10px}
 }
-@media(max-width:690px),(max-height:540px){.ferry button,.routes button{font-size:13px;gap:2px;padding-inline:5px}.ferry svg{width:18px}.lastplay .emblem,.picks small{display:none}.isle span{font-size:12px;gap:2px}.picks{gap:6px;padding:6px}.picks button b{font-size:14px}.sea{min-height:228px}.atlas{overflow:auto}.feature{min-height:300px}.feature>button .emblem{height:19vh}}
+@media(max-width:690px),(max-height:540px){.ferry button,.routes button{font-size:13px;gap:2px;padding-inline:5px}.ferry svg{width:18px}.lastplay .emblem,.picks small{display:none}.isle>span{font-size:12px;gap:2px}.picks{gap:6px;padding:6px}.picks button b{font-size:14px}.sea{min-height:228px}.atlas{overflow:auto}.feature{min-height:300px}.feature>button .emblem{height:19vh}}
 
 .port{margin:auto}
 #scr-kazu:not(.puzzle) :is(#kz-free,#kz-rebuild),#kz-rebuild[hidden],#scr-kazu.puzzle :is(.kz-viewport,.kz-total,#kz-pack,#kz-clear,#kz-expr,#kz-number),#scr-kazu.puzzle:not(.selected) :is(#kz-rot,#kz-transform){display:none!important}
@@ -95,3 +95,11 @@ body:not(.motion-off) :is(.picks,.feature,.routes,.ferry,.stencil-grid,#kr-tools
 #kr-ovl .winningTrack{max-height:40vh;background:#e4f7ff}
 
 @media(min-width:690px) and (max-width:899px){#scr-home[data-world=map] .ferry>button{padding:3px 6px}.dock .quickgame{padding:2px 4px;font-size:13px;letter-spacing:-.04em}.dock{gap:4px}.dock .quickgame .emblem{width:37px}}
+
+.isle>span{padding-left:.26em;gap:.26em;white-space:nowrap}
+.badge159{display:block;position:relative;width:1.8em;height:1.8em;flex:none}
+.badge159 .emblem{position:absolute;inset:0;font-size:inherit}
+.badge159 .emblem svg{width:100%;height:100%}
+.dock .pinGame158{flex-direction:column;gap:0;padding:0 7px}
+.pinGame158 small{display:block;font-size:12px}
+@media(max-width:760px){.badge159{display:none}.isle>span{padding-left:.48em}}

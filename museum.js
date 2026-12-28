@@ -99,6 +99,14 @@
             }
             clue=(past?'きょう':'きのう')+'の かたちより '+(profile(target)>profile(other)?'よこに ひろいね':'たてに ながいね');
           }
+          if(series!=='japan'){
+            row.replaceChildren();row.classList.add('pref-compare');
+            for(const x of [target,alt]){
+              const frame=el('div','sample-only');
+              frame.append(el('small','',x===target?'みほん':'もう ひとつ'),sprite(x,series),el('strong','',x.reading||x.name));row.append(frame)
+            }
+            example.remove()
+          }
           status.textContent+='　'+clue;
           speak((target.reading||target.name)+'。'+clue,'ja-JP',.85);
           if(trySpin)pane.append(button('みほんを みにいく →',()=>{pane.close();show('collection')},'museum-primary'));
@@ -147,7 +155,8 @@
    spin.disabled=!canBuy;
    const free=button('ためしに まわす　★0',()=>turn(true),'free-preview');
    const note=el('div','crank-copy','☆ ほしは へらない ・ 📦 もちものに はいらない');
-   const controls=el('div','crank-controls');controls.append(spin,free,note);if(!canBuy)free.classList.add('try-first');
+   const controls=el('div','crank-controls');if(canBuy)controls.append(spin,free,note);
+   else{controls.append(free,note,spin);free.classList.add('try-first')}
    if(!canBuy&&!complete){
      const earn=el('div','crank-earn');
      const todo=Atelier.kit.recipes.flatMap((row,l)=>row.map((r,i)=>({r,l,i}))).find(({l,i})=>!s.awards.includes('play:mix:'+l+'-'+i));

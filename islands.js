@@ -61,14 +61,14 @@ function render(){
  const orientation=matchMedia('(orientation:portrait)').matches?'p':'l';
  const signature=view+'-'+zone+'-'+last+orientation+recent().join(',');if(previous===signature){q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}previous=signature;
  home.dataset.world=view;stage.hidden=view==='list';
- bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+shortcuts()+'<button class="pinGame158" aria-label="ちかみちを えらぶ">⚑</button></div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>もういちど</small>'+name(last)+'</span>›</button>':'');
+ bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+shortcuts()+'<button class="pinGame158" aria-label="ちかみちを えらぶ">⚑<small>ちかみち</small></button></div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>もういちど</small>'+name(last)+'</span>›</button>':'');
  const action=bar.querySelector('.quickgame');if(action&&last)bar.querySelector('.quickgame[data-start="'+last+'"]')?.classList.add('lastplay');
  if(view==='list'){stage.replaceChildren();lastScene='';return}
  if(view==='map'){
  const sceneKey='map'+orientation+(orientation==='p'?pinned.join(','):'');
  if(lastScene===sceneKey){q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}
  lastScene=sceneKey;
- stage.innerHTML='<div class="sea">'+zones.map((z,i)=>'<button class="isle" data-island="'+i+'" style="'+theme(z)+'"><span>'+z.name+' <b>›</b></span></button>').join('')+pilot+'<output></output></div>'+pins();
+ stage.innerHTML='<div class="sea">'+zones.map((z,i)=>'<button class="isle" data-island="'+i+'" style="'+theme(z)+'"><span><i class="badge159">'+art(z.ids[0])+'</i>'+z.name+' <b>›</b></span></button>').join('')+pilot+'<output></output></div>'+pins();
  }else{
  lastScene='cards'; let z=zones[zone],id=z.ids.includes(last)?last:z.ids[0];
  stage.innerHTML='<div class="routes">'+zones.map((a,i)=>'<button data-zone="'+i+'" style="'+theme(a)+'" aria-pressed="'+(i===zone)+'">'+a.name+'</button>').join('')+'</div><div class="feature" style="'+theme(z)+'"><button data-start="'+id+'"><strong>'+(id===last?'もういちど':'おすすめ')+'</strong>'+art(id)+'<b>'+name(id)+'</b><span>▶　あそぶ</span></button><div class="picks">'+picks(z,z.ids.filter(k=>k!==id))+'</div></div>'

@@ -16,7 +16,7 @@
    if(mode!=='sing'){
      hands.querySelector('b').textContent=mode==='listen'?'すきな きょくを えらぼう':'てを たたいて みよう';
      icon.textContent=mode==='listen'?'🎧':'👏';hands.querySelector('output').hidden=mode==='listen';
-     pulse.hidden=mode!=='beat';steps.hidden=pulse.hidden;
+     pulse.hidden=mode!=='beat';steps.hidden=tempo.hidden=pulse.hidden;
      hands.querySelector('button').textContent=mode==='listen'?'👏 てびょうしで あそぶ':'♪ ポン！'
    }
    try{localStorage.setItem('asobi-uta-view',mode)}catch{}
@@ -29,7 +29,12 @@
  const steps=document.createElement('div');steps.className='feet158';
  for(let i=1;i<=4;i++){const n=document.createElement('span');n.textContent='👣 '+i;steps.append(n)}
  hands.querySelector('output').before(steps);
- let timer=0;
+ let timer=0,period=600;
+ const tempo=Playroom.btn(hands,'ゆっくり',()=>{
+   stopPulse();period=period===600?860:600;
+   tempo.textContent=period===600?'ゆっくり':'いつもの はやさ';tempo.setAttribute('aria-pressed',period===860)
+ });
+ tempo.className='idea157';tempo.hidden=true;
  const pulse=Playroom.btn(hands,'▶ ４はく × ４',()=>{
    if(timer){stopPulse();return}
    document.querySelector('#uta-end').click();let i=0;
@@ -42,7 +47,7 @@
        o.frequency.value=i%4?460:730;g.gain.setValueAtTime(.095,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);
        o.connect(g);g.connect(Feel.output(ctx));o.start();o.stop(t+.1)
      }catch{}
-     i++;timer=setTimeout(tick,600)
+     i++;timer=setTimeout(tick,period)
    }
    tick()
  });

@@ -82,6 +82,7 @@
       return tile?'<span class="memory158">まえの１まい '+tile+'</span>':''
     }catch{return ''}
   }
+  const depart=task=>'しゅっぱつ →<small>１　'+titles[kinds.indexOf(task.kind)]+'</small>';
   function resumeLabel(task,number){
     const tray=task.kind==='mix'&&Atelier.pendingTray(task.seed);
     return lastCard()+'<span class="resume-name">'+(tray?'おさらの つづき':'つづきから')+' →<small>'+number+'　'+titles[kinds.indexOf(task.kind)]+'</small></span>';
@@ -270,7 +271,7 @@
       <div class="trip-footer">${make('hero',hero()+'<span data-star-name></span> ✎','class="hero-button" aria-label="主人公をえらぶ"')}
        ${state.later.length?make('flags','⚑ あとで '+state.later.length,'class="flags"'):''}
        <span class="position-tip"><i class="prize-shadow ${stamps(page)===10?'found':''}" aria-hidden="true">${TravelWorld.medal(page,stamps(page)!==10)}</i> この章　あと ${state.trip.slice(base,base+10).filter(x=>!x).length}もん　↔</span>
-       ${make('resume',preview?'ステージ '+(next+1)+' へ':next<0?'もういちど':frontier<0?'はたを えらぶ':celebration?'つぎへ →':next===0?'しゅっぱつ →':resumeLabel(route[next%10],next+1),'class="travel-go"')}
+       ${make('resume',preview?'ステージ '+(next+1)+' へ':next<0?'もういちど':frontier<0?'はたを えらぶ':celebration?'つぎへ →':next===0?depart(route[0]):resumeLabel(route[next%10],next+1),'class="travel-go"')}
       </div>
       <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>
     </div>`;
@@ -613,7 +614,7 @@
       </div>
       <div class="trail-footer">${ship}<b>${clear===10?'この地図を クリア！':date.split('-').slice(1).join('/')+'　きょうの 10もん'}</b>
       ${grade===3&&now!==-1?make('layout157',flat157?'みち':'いちらん','class="layout157"'):''}
-      ${make('resume',now<0?'もういちど':count()||Atelier.pendingTray(route[now].seed)?resumeLabel(route[now],now+1):'しゅっぱつ →','class="travel-go"')}</div>
+      ${make('resume',now<0?'もういちど':count()||Atelier.pendingTray(route[now].seed)?resumeLabel(route[now],now+1):depart(route[now]),'class="travel-go"')}</div>
       <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>
     </div>`;
     find('.journey-body').scrollTop=0;

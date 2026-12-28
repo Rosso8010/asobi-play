@@ -304,7 +304,7 @@ body.from-asobi.in-battle .kingdom-back{display:none}
 #leadUnit{display:flex;align-items:center;position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);border:3px solid white;border-radius:28px;box-shadow:0 5px 0 #1039624a;background:#183563ed;padding:10px 22px;font-size:clamp(18px,2.5vw,29px);gap:14px;line-height:1.4;white-space:nowrap;color:white;pointer-events:none;z-index:2}
 #leadUnit[hidden]{display:none}#leadUnit small{display:block;font-size:.73em;color:var(--gold)}#leadUnit .deckSprite{width:clamp(94px,15vw,144px);height:clamp(75px,12vw,115px)}
 #ovResultBox{width:min(94vw,632px);max-height:93dvh}
-.compare158 section>b{white-space:nowrap}.compare158 section{border-top:1px solid #ffffff36;margin-top:6px;padding-top:5px}
+.first159{display:block;text-align:right;color:#ffdf8c;font-size:14px}.compare158 section>b{white-space:nowrap}.compare158 section{border-top:1px solid #ffffff36;margin-top:6px;padding-top:5px}
 .compare158 section>div{flex:1;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:4px}
 .compare158 section>div span{background:#344972;border-radius:10px;padding:4px;font-size:14px}
 .compare158 section>div small{display:block;font-size:13px;color:#cfeff9}
@@ -1531,12 +1531,14 @@ function observe158(){
 }
 function compare158(){
   var key="mofu-wars-review-v1-"+B.stg.id,prev=null;
-  var now={calls:B.calls158||[],at:B.at158||null};
+  var now={calls:B.calls158||[],at:B.at158||null,first:B.first159||null};
   try{prev=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify(now))}catch(e){}
   function show158(label,r){
     var seq=Array.isArray(r.calls)?r.calls.slice(0,3).filter(x=>x&&Object.prototype.hasOwnProperty.call(UMAP,x.id)&&Number.isFinite(x.t)).map((x,i)=>'<span>'+['①','②','③'][i]+' '+stats(x.id).n+'<small>'+x.t.toFixed(1)+'秒</small></span>').join(""):"";
     function pin(x,y,c,s){return Number.isFinite(x)?'<text text-anchor="middle" x="'+clamp(10+240*x,10,250)+'" y="'+y+'" fill="'+c+'" font-size="17">'+s+'</text>':""}
-    return '<section><b>'+label+'</b><div>'+(seq||'まだ よんでいない')+'</div>'+(r.at?'<svg viewBox="0 0 260 42"><path stroke="#a0b6cd" stroke-width="3" d="M10 21H250M10 14V28M250 14V28"/>'+pin(r.at.a,17,"#75ffe6","●")+pin(r.at.e,39,"#ffb781","▲")+'</svg>':'　10秒より まえに おわったよ')+'</section>'
+    var f=r.first,first=f&&Number.isFinite(f.t)&&Number.isFinite(f.x)&&Object.hasOwn(UMAP,f.id)
+      ?'<small class="first159">はつヒット　'+stats(f.id).n+'　'+f.t.toFixed(1)+'秒　'+(f.x<.33?'みかたの ちかく':f.x>.66?'てきの ちかく':'まんなか')+'</small>':'';
+    return '<section><b>'+label+'</b><div>'+(seq||'まだ よんでいない')+'</div>'+(r.at?'<svg viewBox="0 0 260 42"><path stroke="#a0b6cd" stroke-width="3" d="M10 21H250M10 14V28M250 14V28"/>'+pin(r.at.a,17,"#75ffe6","●")+pin(r.at.e,39,"#ffb781","▲")+'</svg>':'　10秒より まえに おわったよ')+'</section>'+first
   }
   return '<div class="compare158"><b>はじめの３たい ・ 10秒の とき　● なかま　▲ てき</b>'+(prev?show158('まえ',prev):'')+show158('いま',now)+'</div>'
 }
@@ -1686,6 +1688,9 @@ function hit(e,dmg,src){
   if(src&&src.skill==="stun"&&Math.random()<0.20){ e.stunT=Math.max(e.stunT,0.75); B.fx.push({k:"stun",x:e.x,t:0}); }
   if(special) B.fx.push({k:special,x:e.x,t:0});
   var heavy=dmg>=e.max*0.25?1:0;
+  if(!B.sim&&!B.first159&&src&&src.side===1&&e.side!==1&&UMAP[src.id]){
+    B.first159={t:B.t,x:clamp(e.x/B.field,0,1),id:src.id};
+  }
   e.hp-=dmg; e.hitT=heavy?0.18:0.12;
   if(shieldBroken){
     B.fx.push({k:"skillAura",x:e.x,t:0,col:"#76dcff",text:"盾 BREAK",life:.88});

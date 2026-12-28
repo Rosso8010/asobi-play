@@ -724,7 +724,13 @@ window.createKoro=function(){
   let oldRun=null,activeRun=null;
   function savePair(run){
     if(mode<0||!run)return true;
-    try{localStorage.setItem('asobi-rail-pair-v1-'+mode,JSON.stringify({parts:run.parts,len:run.len,goal:run.goal}));return true}
+    // A bounded, optional ghost route. Never trade a saved layout for its replay.
+    const key='asobi-rail-pair-v1-'+mode,base={parts:run.parts,len:run.len,goal:run.goal};
+    if(run.trace?.length>2){
+      const trail=run.trace.slice(0,1200).map(p=>[Math.round(p.x),Math.round(p.y),p.jump?1:0]);
+      try{localStorage.setItem(key,JSON.stringify({...base,trail}));return true}catch{}
+    }
+    try{localStorage.setItem(key,JSON.stringify(base));return true}
     catch{say('ほぞん できなかったよ。このまま あそぼう');return false}
   }
   function readPair(){
@@ -733,6 +739,10 @@ window.createKoro=function(){
       const r=JSON.parse(localStorage.getItem('asobi-rail-pair-v1-'+mode));
       if(!r||!Array.isArray(r.parts)||r.parts.length>160||!Number.isFinite(r.len)||r.len<0||!r.parts.every(loadPart))return;
       oldRun={parts:r.parts.map(loadPart),len:r.len,goal:!!r.goal,trace:[]};
+      if(Array.isArray(r.trail)&&r.trail.length>2&&r.trail.length<=1200&&r.trail.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<10000&&Math.abs(p[1])<10000)){
+        previousTrace=oldRun.trace=r.trail.map(([x,y,jump])=>({x,y,jump:!!jump}));
+        trailButton.hidden=false;
+      }
       swap.hidden=JSON.stringify(oldRun.parts)===JSON.stringify(snapshot());
       swap.textContent='⇄ '+Math.round(r.len)+' の みち'
     }catch{}

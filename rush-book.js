@@ -101,7 +101,7 @@ const RushBook=(()=>{
            if(picked.length<2){show(picked.length?'もう １まい えらぼう':'２まい えらぼう');return}
            const [x,y]=picked.map(e=>e.textContent);
            if(ten?+x+ +y===10:x.toUpperCase()===y.toUpperCase()){show(ten?'ぴったり 10！':'ペアに なったね！');win()}
-           else show((ten?(+x+ +y>10?'10より おおいね。':'10より すくないね。'):'')+'１まい おして もどそう');
+           else show((ten?Math.abs(+x+ +y-10)+(+x+ +y>10?' おおいよ。':' たりないよ。'):'')+'１まい おして もどそう');
          });rack.append(b);
        });draw();
      });

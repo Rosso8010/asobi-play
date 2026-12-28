@@ -457,22 +457,32 @@ const Bakery=(()=>{
     return '<span class="bk-metal'+(n===1000?' banknote':'')+'" style="--twist:'+((i*41+n*17)%51-25)+'deg">'+
       svg('<use href="#bk-cash-'+n+(flip?'b':'a')+'"/>',n===1000?'0 0 200 100':'0 0 100 100')+'</span>';
   }
-  function pileMoney(n,num){
-    const spots=[[27,24],[67,23],[41,56],[73,65],[31,80],[50,31],[72,43],[24,48],[56,74],[39,37],[68,53],[40,68]];
-    const items=n===1000?Math.min(num,4):Math.min(num,spots.length);
+  const spots=[[27,24],[67,23],[41,56],[73,65],[31,80],[50,31],[72,43],[24,48],[56,74],[39,37],[68,53],[40,68]];
+  const pileLimit=n=>n===1000?4:spots.length;
+  function layer(n,i,id){
     const seed=tender.indexOf(n)+1;
-    let html='';
-    for(let i=0;i<items;i++){
-      const id=num-items+i;
-      let [x,y]=n===1000?[49+i,36+i*10]:spots[i];
-      if(n!==1000){
-        if(seed%2)x=100-x;
-        x+=Math.round(Math.sin(13*id+seed*7)*5);
-        y+=Math.round(Math.cos(17*id+seed*3)*6);
-      }
-      html+='<span class="bk-layer" style="left:'+x+'%;top:'+y+'%">'+faceMoney(n,id+seed)+'</span>';
+    let [x,y]=n===1000?[49+i,36+i*10]:spots[i];
+    if(n!==1000){
+      if(seed%2)x=100-x;
+      x+=Math.round(Math.sin(13*id+seed*7)*5);
+      y+=Math.round(Math.cos(17*id+seed*3)*6);
     }
+    return '<span class="bk-layer" style="left:'+x+'%;top:'+y+'%">'+faceMoney(n,id+seed)+'</span>';
+  }
+  // Only the top layer of a full well depends on the hidden stock below it.
+  function pileMoney(n,num){
+    const items=Math.min(num,pileLimit(n));
+    let html='';
+    for(let i=0;i<items;i++)html+=layer(n,i,i===items-1?num-1:i);
     return html+(n===1000?'<i class="bk-clip"></i>':'');
+  }
+  function updateWell(well,n,num,taking){
+    const cap=pileLimit(n);
+    if(taking||num>cap)well.querySelector('.bk-layer:last-of-type')?.remove();
+    if(taking&&num<cap)return;
+    const top=layer(n,Math.min(num,cap)-1,num-1);
+    if(n===1000)well.querySelector('.bk-clip').insertAdjacentHTML('beforebegin',top);
+    else well.insertAdjacentHTML('beforeend',top);
   }
   const key='asobi-bakery-v1';
   let root,stats,q,hint,caption,voice,guest,drag,skipIndex,dialog,waitUntil=0;
@@ -556,17 +566,19 @@ const Bakery=(()=>{
       btn('parcel',label('わたす パン')+'<div class="bk-piles">'+bag(q.selected)+'<span>'+summary(q.selected).split(' ＋ ').join('<br>')+'</span></div>','bk-tray bk-gift','aria-label="'+summary(q.selected)+' の ふくろ"'));
   }
   const cashPhase=()=>['wallet','receive','store','change'].includes(q.phase);
+  const emptyTray='<span class="bk-here">＋　ここに おく</span>';
+  const single=(op,n,i,side)=>btn(op+':'+i,faceMoney(n,side??i)+'<small>'+n+'</small>','bk-single'+(n===1000?' wide':''),'data-value="'+n+'" aria-label="'+n+'えん '+(i+1)+'まいめ"');
   function counter(){
     const p=q.phase,out=p==='change',wallet=p==='wallet',legacy=p==='store';
     const items=out?q.tray:legacy?pending(q):q.incoming;
     const op=out?'remove':wallet?'retrieve':legacy?'stash':'deposit';
     const label=out?'おきゃくさんの おつり':legacy?'しまう おかね':wallet?'はらう おかね':'おきゃくさんから';
     const sides=out?q.traySides:legacy?null:q.inputSides;
-    const list=items.map((n,i)=>btn(op+':'+i,faceMoney(n,sides?.[i]??i)+'<small>'+n+'</small>','bk-single'+(n===1000?' wide':''),'data-value="'+n+'" aria-label="'+n+'えん '+(i+1)+'まいめ"')).join('');
+    const list=items.map((n,i)=>single(op,n,i,sides?.[i])).join('');
     return '<div class="bk-counter"><div class="bk-paid-info"><span>'+(wallet?'パンの ねだん':p==='receive'?'レジに いれた':'もらった おかね')+'</span><b>'+yen(wallet?q.total:sum(q.paid))+'</b>'+
       (out||wallet&&q.paid.length?'<small>'+(out?'パン '+q.total+'えん':'さきに '+sum(q.paid)+'えん')+'</small>':'')+'</div>'+
       '<div class="bk-one-tray" tabindex="0" data-zone="plate" role="group" aria-label="'+label+'"><b>'+label+'</b><div class="bk-scatter">'+
-      (list||'<span class="bk-here">＋　ここに おく</span>')+'</div></div></div>';
+      (list||emptyTray)+'</div></div></div>';
   }
   function till(){
     const wallet=q.phase==='wallet',out=q.phase==='change';
@@ -725,15 +737,15 @@ const Bakery=(()=>{
   }
   function fly(html,from,to,type='',index=0){
     if(!from||!to||calm()||!root.animate)return;
+    const dest=to.getBoundingClientRect?.()||to,x=from.left+from.width/2,y=from.top+from.height/2;
     const token=document.createElement('span');
     token.className='bk-flight '+type;token.innerHTML=html;root.append(token);
-    const dest=to.getBoundingClientRect?.()||to,x=from.left+from.width/2,y=from.top+from.height/2;
     const dx=dest.left+dest.width/2-x+(index%2?1:-1)*Math.ceil(index/2)*38;
     const dy=dest.top+dest.height*(type==='handoff'?.78:.5)-y;
     token.style.left=x+'px';token.style.top=y+'px';
     const frame=(u,h,scale,rot=0)=>({transform:'translate(-50%,-50%) translate('+dx*u+'px,'+(dy*u-h)+'px) rotate('+rot+'deg) scale('+scale+')'});
     const flight=token.animate([frame(0,0,.98),frame(.12,28,1.03,-6),frame(.6,54,1,3),frame(1,0,.8),{...frame(1,0,.76),opacity:0}],
-       {duration:type?590:390,delay:index*68,easing:'ease-in-out',fill:'both'});
+       {duration:type==='single'?230:type?590:390,delay:index*68,easing:'ease-in-out',fill:'both'});
     flight.onfinish=flight.oncancel=()=>token.remove();
   }
   // Offline mono sound sprite. Sources and mix points in mix_bakery.py (Kenney CC0).
@@ -851,54 +863,77 @@ const Bakery=(()=>{
     find('.bk-tip').textContent=caption;
     voice='pick0';
   }
+  // Keep the drawer, other coins, action buttons and scroll position alive.
+  // Use the phase BEFORE moveCash, including the final deposit.
+  function updateCash(item,phase,adding){
+    const {b,n,value,type}=item;
+    const wallet=phase==='wallet',out=phase==='change';
+    const items=out?q.tray:phase==='store'?pending(q):q.incoming;
+    const pile=adding?b:find(item.dest);
+    const plate=find('.bk-scatter');
+    updateWell(pile.querySelector('.bk-well'),value,wallet?16-qty(items,value):stock(q,value),adding);
+    if(adding){
+      const i=items.length-1;
+      if(i===0)plate.replaceChildren();
+      plate.insertAdjacentHTML('beforeend',single(wallet?'retrieve':'remove',value,i,(wallet?q.inputSides:q.traySides)[i]));
+      if(items.length>=10)plate.scrollTop=plate.scrollHeight;
+    }else{
+      b.remove();
+      // The next action must refer to the new index even for repeated values.
+      for(let i=n;i<items.length;i++){
+        const coin=plate.children[i];
+        coin.dataset.act=type+':'+i;
+        coin.setAttribute('aria-label',items[i]+'えん '+(i+1)+'まいめ');
+      }
+      if(!items.length)plate.insertAdjacentHTML('beforeend',emptyTray);
+    }
+    if(phase==='receive')find('.bk-paid-info strong').textContent=sum(q.paid);
+    find('.bk-readout').textContent='¥'+sum(phase==='store'?q.stored:items);
+    if(out||wallet)for(const btn of root.querySelectorAll('.bk-actions button'))btn.disabled=!items.length;
+    for(const el of root.querySelectorAll('.glow'))el.classList.remove('glow');
+    hint=0;
+    find('[data-act=hint]').textContent='ヒント';
+    return adding?plate.lastElementChild:pile;
+  }
   function transfer(item,dragged){
     const {type,n,value,art,b}=item,phase=q.phase;
-    const from=b.getBoundingClientRect();
+    const animate=!calm()&&!Feel.still();
+    const from=animate&&!dragged?b.getBoundingClientRect():null;
     if(!moveCash(q,type,n,value)){
       const text=phase==='wallet'?'１かいに 16まい、ぜんぶで 2000えん までだよ':stock(q,value)<=0?'ここは からっぽ。ほかの おかねを つかおう':'おさらが いっぱい。すこし もどそう';
       message(null,text);return;
     }
-    save();hint=0;
+    save();
     const adding=type==='coin'||type==='spend';
-    chime(value===1000?'paper':adding?'coin':'deposit',dragged?0:.16,1.1-Math.log10(value)*.05);
+    chime(value===1000?'paper':adding?'coin':'deposit',dragged?0:.08,1.1-Math.log10(value)*.05);
+    const zone=updateCash(item,phase,adding);
     if(phase!==q.phase){
-      const dest=find(item.dest).getBoundingClientRect();
-      if(!dragged)fly(art,from,dest,'single');
       voice=prompt();caption=lines[voice];
       const machine=find('.bk-machine');
       const finish=()=>{if(!root.contains(machine))return;render();chime('close');speak(voice)};
-      if(calm())finish();
+      if(!animate)finish();
       else{
-        find('.bk-counter').outerHTML=counter();
-        find('.bk-vault').outerHTML=till();
         find('.bk-readout').textContent='¥'+sum(q.stored);
         find('.bk-help .bk-lcd span').textContent='しまった おかね';
         find('.bk-tip').textContent='ぜんぶ しまったよ！';
+        if(from)fly(art,from,zone,'single');
         machine.classList.add('closing');machine.inert=true;
         machine.classList.toggle('direct',dragged);
-        setTimeout(finish,dragged?240:660);
+        setTimeout(finish,dragged?150:340);
       }
       return;
     }
-    const i=adding?(q.phase==='wallet'?q.incoming:q.tray).length-1:0;
-    const coinsOnPlate=q.phase==='change'?sum(q.tray):sum(q.incoming);
     if(phase==='change'){
-      const left=delta(q)-coinsOnPlate;
+      const left=delta(q)-sum(q.tray);
       caption=left===0?'ぴったり！ おつりを かくにんしよう':left<0?'おおいね。おさらから １まいずつ もどそう':
         q.style==='easy'?'あと '+left+'えん':'おつりは これで いいかな？';
     }else if(phase==='wallet')caption='これで いいなら てんいんさんに こうたい！';
     else caption=value+'えんを しまったよ。あと '+(phase==='store'?pending(q):q.incoming).length+'まい';
-    find('.bk-counter').outerHTML=counter();
-    find('.bk-vault').outerHTML=till();
-    find('.bk-help h2').innerHTML=registerFace();
-    find('.bk-actions').innerHTML=actions();
     find('.bk-tip').textContent=caption;
-    find('[data-act=hint]').textContent='ヒント';
-    const zone=adding?root.querySelectorAll('.bk-single')[i]:find(item.dest);
-    if(!dragged)fly(art,from,zone,'single');
-    if(!calm()){
-      const token=adding?zone?.querySelector('.bk-metal'):zone?.querySelector('.bk-layer:last-of-type .bk-metal');
-      token?.animate?.([{transform:'translateY(-9px) rotate(-12deg)'},{transform:'translateY(1px)'},{transform:'translateY(-2px) rotate(4deg)'},{transform:'none'}],{duration:280,delay:dragged?0:310});
+    if(from)fly(art,from,zone,'single');
+    if(animate){
+      const token=adding?zone.querySelector('.bk-metal'):zone.querySelector('.bk-layer:last-of-type .bk-metal');
+      token?.animate?.([{transform:'translateY(-5px) rotate(-8deg)'},{transform:'translateY(1px)'},{transform:'none'}],{duration:145,delay:dragged?0:145});
     }
   }
   function choose(a,dragged=false){
@@ -943,63 +978,6 @@ const Bakery=(()=>{
       if(!dragged)fly(bag(q.selected),from,find('.bk-guest>svg'),'handoff');
     }
   }
-  function practiceChange(){
-    let target=sum(q.returned)||60;
-    const denominations=tender.filter(n=>n<=Math.max(100,target));
-    // Count unordered ways, capped at two. The practice plate holds at most 24 pieces.
-    function hasAlternative(n){
-      const counts=Array.from({length:25},()=>new Uint8Array(n+1));counts[0][0]=1;
-      for(const value of denominations)for(let k=1;k<=24;k++)for(let t=value;t<=n;t++)
-        counts[k][t]=Math.min(2,counts[k][t]+counts[k-1][t-value]);
-      return counts.reduce((a,line)=>a+line[n],0)>1
-    }
-    let multiple=hasAlternative(target),exchange=false;
-    const {d,row,msg}=Fine.panel('れんしゅう　'+target+'えんを かえそう');
-    d.classList.add('coin-play157');
-    const last=document.createElement('div'),plate=Playroom.btn(row,'',()=>put(chosen)),till=document.createElement('div');
-    row.before(last);row.append(till);till.className='drawer157';plate.className='plate157';
-    let chosen=null,coins=[],pointer=null;
-    const face=xs=>xs.map(money).join('');last.innerHTML=q.returned.length?'まえ　'+face(q.returned):'みほん　'+face([50,10]);
-    function update(){
-      const total=sum(coins);
-      plate.innerHTML=(coins.length?face(coins):'ここに １まいずつ')+'<b>'+total+' えん</b>';
-      const key=a=>a.slice().sort((x,y)=>x-y).join();
-      msg.textContent=total===target?(!multiple?'１えんが '+coins.length+'まいで ぴったり！':key(coins)===key(q.returned)?'ぴったり！ べつの おかねでも ためそう':'ぴったり！ '+coins.length+'まいで できた！'):total>target?(total-target)+'えん おおいよ。１まい もどせるよ':'あと '+(target-total)+'えん';
-      extra.hidden=!multiple&&total!==target;
-      extra.textContent=multiple?'べつの かえしかた':'あと '+(5-target)+'えんで ５えん。かえてみる？';
-      if(exchange&&total===5)msg.textContent=coins.length===1?'５えん １まいも おなじ！':'１えん ５まいと ５えん １まいは おなじ！';
-      for(const b of till.children){b.setAttribute('aria-pressed',String(+b.dataset.coin===chosen));b.disabled=total>=target}
-    }
-    function put(v){
-      if(v==null||sum(coins)>=target)return;
-      if(coins.length>=24){msg.textContent='おさらが いっぱい！ おおきい おかねも つかってみよう';return}
-      coins.push(v);chosen=null;chime('key');update();
-    }
-    for(const n of denominations){
-      const b=Playroom.btn(till,'',()=>{chosen=n;update();msg.textContent=n+'えん → おさらへ'});b.dataset.coin=n;b.innerHTML=money(n);
-      b.onpointerdown=e=>{
-        if(pointer||e.button!==0)return;
-        b.setPointerCapture(e.pointerId);
-        const ghost=document.createElement('span');ghost.className='carry157';ghost.innerHTML=money(n);d.append(ghost);
-        pointer={id:e.pointerId,ghost};b.onpointermove(e)
-      };
-      b.onpointermove=e=>{if(pointer?.id!==e.pointerId)return;pointer.ghost.style.left=e.clientX+'px';pointer.ghost.style.top=e.clientY+'px';plate.classList.toggle('ready',plate.contains(document.elementFromPoint(e.clientX,e.clientY)))};
-      b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
-        if(pointer?.id!==e.pointerId)return;
-        const hit=e.type==='pointerup'&&plate.classList.contains('ready');pointer.ghost.remove();pointer=null;plate.classList.remove('ready');
-        if(hit){put(n);const stop=e=>e.stopImmediatePropagation();b.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>b.removeEventListener('click',stop,true),250)}
-      }
-    }
-    Playroom.btn(row,'↶ １まい',()=>{coins.pop();chosen=null;update()});
-    const extra=Playroom.btn(row,'',()=>{
-      if(!multiple){
-        exchange=multiple=true;target=5;
-        d.querySelector('h2,h3').textContent='れんしゅう　５えんに かえよう';
-        last.innerHTML=face([1,1,1,1,1])+' ＝ '+face([5]);coins=[];chosen=null;update();return
-      }
-      if(sum(coins)===target)last.innerHTML='まえ　'+face(coins);coins=[];chosen=null;update()});
-    update()
-  }
   function receipt(){
     const now=new Date(),pad=n=>String(n).padStart(2,'0');
     const stamp=now.getFullYear()+'/'+pad(now.getMonth()+1)+'/'+pad(now.getDate())+'　'+pad(now.getHours())+':'+pad(now.getMinutes());
@@ -1014,7 +992,7 @@ const Bakery=(()=>{
       '<section class="goods158">ちゅうもん '+q.ids.map(bread).join('')+' → ふくろ '+q.packed.map(i=>bread(q.selected[i])).join('')+'</section>'+
       '<hr>'+lineItems+'<hr>'+row('ごうけい　'+q.ids.length+'こ',q.total,'bk-due')+
       row('もらった おかね',sum(q.paid))+row('おつり',sum(q.returned))+
-      '<div class="slip157">'+q.returned.map(money).join('')+'</div>'+btn('practice157','おつりで あそぶ ›')+
+      '<div class="slip157">'+q.returned.map(money).join('')+'</div>'+
       '<div class="bk-marks">'+[0,1,2].map(n=>'<i class="'+(n<((stats.total-1)%3+1)?'ink':'')+'">'+bread(1)+'</i>').join('')+'<b>３こで ★１</b></div><small>ありがとうございました</small></div></div></section>';
   }
   function sheet(close){
@@ -1089,7 +1067,6 @@ const Bakery=(()=>{
     if(item){held=item;highlight(item);sfx('click');return}
     const [action,arg]=b.dataset.act.split(':'),n=Number(arg);
     if(action==='bun'){message(BakeryTill.same(q.selected,q.ids)?'pack0':'pick2');return}
-    if(action==='practice157'&&q.phase==='done'){practiceChange();return}
     if(action==='roleplay'){
       if(q.phase==='done'||q.phase==='pick'&&!q.selected.length){
         stats.style='play';skipIndex=0;next();return;
@@ -1173,7 +1150,6 @@ const Bakery=(()=>{
     }
     const g=drag.ghost;g.hidden=false;
     if(drag.tracking)followBread(drag.tracking,e.clientX);
-    g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.style.transform='translate(-50%,-67%)';
     const zone=find(drag.dest);if(!zone)return;
     const inside=r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
     const box=zone.getBoundingClientRect();
@@ -1186,6 +1162,13 @@ const Bakery=(()=>{
     if(drag.valid!==was){
       g.toggleAttribute('data-ready',drag.valid);
       if(drag.valid&&!drag.ack){drag.ack=true;sfx('tak')}
+    }
+    // Move on the compositor without relaying out the register on every move.
+    if(!bread&&!drag.tracking&&drag.type!=='parcel'){
+      if(!g.style.left){g.style.left='0px';g.style.top='0px'}
+      g.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0) translate(-50%,-67%)';
+    }else{
+      g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.style.transform='translate(-50%,-67%)';
     }
     if(bread&&drag.valid){
       g.style.left=Math.max(box.left+30,Math.min(box.right-30,nx))+'px';
