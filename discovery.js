@@ -62,7 +62,7 @@ function message(t){q('[role=status]').textContent=t}
 const cloud='<svg viewBox="0 0 110 76" aria-hidden="true"><path fill="#9cc7eb" d="M25 69Q4 66 5 46Q7 27 22 28Q31 4 55 11Q79 5 88 28Q106 29 105 48Q103 71 79 69Z"/><path fill="#fff" d="M25 61Q5 59 5 41Q8 24 24 25Q30 5 51 10Q71 1 83 22Q102 21 105 41Q106 61 80 61Z"/><path fill="#eaf5ff" d="M9 44Q20 55 34 47Q55 57 73 47Q92 54 101 43Q98 60 79 60H26Q13 59 9 44"/></svg>';
 const rock='<svg viewBox="0 0 110 76" aria-hidden="true"><path fill="#383858" d="M7 48L32 17 65 9 96 25 105 53 75 70 33 67Z"/><path fill="#757694" d="M7 48L32 17 65 9 96 25 62 50 37 57Z"/><path fill="#bbbada" d="M7 48L32 17 65 9 33 40Z"/><path fill="#565677" d="M62 50L96 25 105 53 75 70Z"/></svg>';
 function sky(){
- let timer,level,map,plan,edit=-1,pin=-1,running=false,helped=false,miss=0,lastSketch=null;
+ let timer,level,map,plan,edit=-1,pin=-1,running=false,helped=false,miss=0,lastSketch=null,reveal=false;
  function cancel(){clearTimeout(timer);running=false}
  function stop(){if(running){cancel();render();message('ひとやすみ。やじるしは のこっているよ')}}
  function visibility(){if(document.hidden)stop()}
@@ -70,7 +70,7 @@ function sky(){
  document.addEventListener('visibilitychange',visibility);
  function save(){record.level=level;record.plans[level]=plan;store(key,record)}
  function change(n){
-   cancel();lastSketch=null;level=n;map=maps[n];plan=record.plans[n];edit=pin=-1;helped=false;miss=0;render();
+   cancel();lastSketch=null;level=n;map=maps[n];plan=record.plans[n];edit=pin=-1;helped=false;miss=0;reveal=PlayLevel.value('spark')<0;render();
    message((map.need?'ばんごうの じゅんに よって、':'')+'はたへ いこう！　やじるしを ならべてね');
  }
  function coords(at){return [(at%map.w+.5)*100/map.w,(Math.floor(at/map.w)+.5)*100/map.h]}
@@ -78,17 +78,28 @@ function sky(){
  function render(){
    q('nav').innerHTML=maps.map((m,i)=>b('map'+i,(record.passed>>i&1?'✓ ':'')+(i+1),'aria-label="'+(i+1)+' '+m.name+'" aria-pressed="'+(i===level)+'"')).join('');
    const field=q('section');
-   field.innerHTML=TravelWorld.view(map.world).replaceAll('trip-sky','ds-trip')+'<strong>'+map.name+' ・ '+(map.need?'①②③'.slice(0,map.need)+' → ':'')+'⚑</strong><div class="ds-grid"></div><span class="ds-caption">★ みちを なぞる　◎ タッチで よそう</span>';
+   field.innerHTML=TravelWorld.view(map.world).replaceAll('trip-sky','ds-trip')+'<strong>'+map.name+' ・ '+(map.need?'①②③'.slice(0,map.need)+' → ':'')+'⚑</strong><div class="ds-grid"></div><span class="ds-caption">★ から なぞる　◎ タッチで よそう</span>';
    const grid=q('.ds-grid');grid.style.setProperty('--w',map.w);grid.style.setProperty('--h',map.h);
    grid.innerHTML=[...map.tiles].map((v,i)=>b('tile'+i,v==='#'?rock:cloud+(v==='F'?'<i class="ds-flag"></i>':Number(v)?'<b>'+v+'</b>':''),'aria-label="'+(Math.floor(i/map.w)+1)+'だんめ '+(1+i%map.w)+'ばん '+({F:'はた',S:'はじめ','#':'いわ','.':'くも'}[v]||v)+'" '+(v==='#'?'disabled':'aria-pressed="'+(pin===i)+'"'))).join('')+'<div class="ds-player">'+TravelArt.star+'</div>';
    place(q('.ds-player'),map.start);
    grid.children[map.start].classList.add('launch-pad164');
-   q('aside').innerHTML='<div class="ds-line">'+(lastSketch!==null?b('restore','まえの みち'):'<strong>すすむ じゅん</strong>')+b('undo','↶ １つ','aria-label="ひとつ もどす"')+'</div><div class="ds-seq"></div><div class="ds-arrows">'+Object.keys(arrows).map(k=>b(k,arrows[k],'aria-label="'+words[k]+'"')).join('')+'</div><div class="ds-line">'+b('hint','ヒント')+b('run','▶ うごかす','class="ds-primary"')+'</div>';
+   q('aside').innerHTML='<div class="ds-line">'+(lastSketch!==null?b('restore','まえの みち'):'<strong>じゅんばん</strong>')+b('peek','みち','aria-label="みちを みる" aria-pressed="'+reveal+'"')+b('undo',ButtonArt.svg('undo'),'aria-label="ひとつ もどす"')+'</div><div class="ds-seq"></div><div class="ds-arrows">'+Object.keys(arrows).map(k=>b(k,arrows[k],'aria-label="'+words[k]+'"')).join('')+'</div><div class="ds-line">'+b('hint','ヒント')+b('run','▶ うごかす','class="ds-primary"')+'</div>';
    slots();
+   if(running)q('aside').querySelectorAll('button:not([data-d=run])').forEach(el=>el.disabled=true);
+ }
+ function sketchPlan(){
+   const grid=q('.ds-grid'),peek=q('[data-d=peek]');
+   grid.querySelector('.draft164')?.remove();
+   grid.querySelector('.end164')?.classList.remove('end164');
+   peek.setAttribute('aria-pressed',reveal);peek.innerHTML=ButtonArt.svg(reveal?'check':'hand')+'みち';
+   if(!reveal||!plan||running)return;
+   const {steps}=walk(map,plan);
+   trail(grid,steps.map(s=>s.at))()
  }
  function slots(){
    q('.ds-seq').innerHTML=Array.from({length:map.max},(_,i)=>b('edit'+i,arrows[plan[i]]||i+1,'aria-label="'+(i+1)+'ばん '+(words[plan[i]]||'から')+'" aria-pressed="'+(edit===i)+'" '+(plan[i]?'':'disabled'))).join('');
    q('[data-d=undo]').disabled=!plan.length;q('[data-d=run]').disabled=!plan.length;
+   sketchPlan()
  }
  // Sketch a plan, not a solution. The star never advances until ▶ is pressed.
  // Encode every crossed cell of an aligned stroke, even on sparsely sampled touches.
@@ -157,8 +168,7 @@ function sky(){
      const valid=tile(e)>=0;
      if(valid)extend(e);
      if(valid&&touched&&plan!==draft){
-       lastSketch=plan;plan=draft;edit=-1;save();render();
-       if(plan)trail(q('.ds-grid'),cells)();
+       lastSketch=plan;plan=draft;edit=-1;reveal=true;save();render();
        message(plan?'やじるしを みて　▶ で ためそう':'ほしから もういちど なぞろう');Feel.playTouch('place')
      }else{
        grid.querySelector('.draft164')?.remove();grid.classList.remove('drawing164');grid.querySelector('.end164')?.classList.remove('end164');
@@ -183,12 +193,19 @@ function sky(){
      }
      if(++i<steps.length){if(still)tick();else timer=setTimeout(tick,390);return}
      timer=setTimeout(()=>{
-       cancel();const win=reason==='goal',predicted=pin<0?'':pin===at?'よそう ぴったり！　':'◎ と どこが ちがった？　';
+       cancel();for(const el of q('aside').querySelectorAll('button')){
+         const id=el.dataset.d;
+         el.disabled=id.startsWith('edit')&&!plan[+id.slice(4)]
+       }
+       const win=reason==='goal',predicted=pin<0?'':pin===at?'よそう ぴったり！　':'◎ と どこが ちがった？　';
        const why={edge:'そらの はし',rock:'いわ',order:'つぎは '+(count+1)+'ばん',short:'つづきは どっち？',missing:'まだ '+(count+1)+'ばんに よってないよ',goal:count?'じゅんばんに よって とうちゃく！':'はたに とうちゃく！'}[reason];
        let extra='';
        if(!win){
          miss++;
-         if(i<=plan.length){edit=i-1;q('[data-d=edit'+edit+']').setAttribute('aria-pressed','true');extra='。'+i+'こめを かえてみる？'}
+         if(i<=plan.length){
+           const cell=grid.children[at];cell.classList.add('turn-here');
+           const tip=document.createElement('i');tip.className='ds-turn edge-'+plan[i-1];tip.textContent='!';cell.append(tip);
+           edit=i-1;q('[data-d=edit'+edit+']').setAttribute('aria-pressed','true');extra='。'+i+'こめを かえてみる？'}
          else if(plan.length===map.max)extra='　やじるしを さわって かえよう';
          if(miss>=2&&level)q('[data-d=hint]').textContent='ヒント ✦';
        }else{
@@ -208,6 +225,9 @@ function sky(){
    if(k.startsWith('map')||k==='next'){change(k==='next'?level+1:+k.slice(3));save();return}
    if(running){if(k==='run')stop();return}
    if(k==='run'){run();return}
+   if(k==='peek'){
+     reveal=!reveal;sketchPlan();message(reveal?'てんてんで みちを たしかめよう':'どの くもに つくかな？');return
+   }
    if(k==='restore'&&lastSketch!==null){[plan,lastSketch]=[lastSketch,plan];edit=-1;save();render();message('みちを とりかえたよ');return}
    if(k.startsWith('tile')){
      const i=+k.slice(4);pin=pin===i?-1:i;
@@ -228,7 +248,7 @@ function sky(){
      else {message('かえたい やじるしを さわろう');return}
    }else return;
    edit=-1;save();sfx('pop');
-   if(q('.ds-trace')||q('.focus-here')||q('[data-d=next]')||q('.draft164'))render();else slots();
+   if(q('.ds-trace')||q('.turn-here')||q('.focus-here')||q('[data-d=next]'))render();else slots();
    message(plan?'うごかして ためそう。やじるしを さわると かえられるよ':'どっちに すすむ？');
  });
  change(record.level);

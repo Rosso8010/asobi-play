@@ -1,0 +1,190 @@
+/* Art on controls has no separate tap target. */
+.button-art{width:1.35em;height:1.35em;flex:none;pointer-events:none;vertical-align:middle}
+.button-art *{pointer-events:none}
+button[data-art]{display:inline-flex;align-items:center;justify-content:center;gap:.34em}
+button[data-art][hidden]{display:none}
+
+#scr-home .ferry .quick-type{background:#e3f5ff;color:#104c79;padding:3px 12px}
+#scr-home .quick-type .emblem{width:50px;height:38px;display:grid;place-items:center}
+#scr-home .quick-type .emblem svg{width:100%;height:100%}
+body .screen .topbar button.type-invite{background:#e2f4ff!important;border-color:#b3d8ef!important;color:#164c77!important}
+@media(max-width:870px){
+ #scr-home[data-world=list] .ferry button{padding-inline:7px;font-size:clamp(13px,1.9vw,18px)}
+ #scr-home[data-world=list] .lastplay span{white-space:nowrap}
+ body .topbar .type-invite{padding-inline:6px!important;font-size:15px!important}
+}
+@media(max-width:700px){
+ #scr-home[data-world=list] .lastplay:not([data-start=romaji]){display:none}
+ #scr-home .quick-type .emblem{display:none}
+}
+
+.guide-book .guide-icons{grid-template-columns:repeat(7,minmax(0,1fr))}
+.guide-book .guide-icons button{height:clamp(52px,10.6vh,105px)}
+@media(orientation:portrait){
+ .guide-book .guide-icons{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .guide-book .guide-icons button{height:clamp(54px,8.8vh,93px)}
+ .guide-book .guide-icons [data-mode=romaji]{display:flex;align-items:center;justify-content:center;grid-column:span 4}
+ .guide-book .guide-icons [data-mode=romaji] svg{width:100px}
+ .guide-book .guide-icons [data-mode=romaji]:after{content:"ローマ字"}
+}
+
+/* Navigation buttons have a quiet edge and one distinct picture for each action.
+   Instrument keys, draggable objects and play surfaces keep their own geometry. */
+body .screen :is(.topbar,.quest-bar,.bk-bar) button[data-glyph],
+body .screen .topbar :is(.actbtn,.homebtn,.friend-tip,.pace-button,.stagechip,.mode-help,.more-tools),
+body #scr-home button.guide-launch,
+body :is(.topbar,.quest-bar,.bk-bar,.settings-box) button:not(.settings-toggle):not(.quizbtn):not(.studio-primary):not([data-post]):not([data-art]):not(.sel):not([aria-pressed=true]){
+ --surface:#fff;--edge:#c7dfe3;--shade:#bed2db;--letter:#21435c;
+ border:1.5px solid var(--edge)!important;border-radius:17px!important;
+ background:var(--surface)!important;color:var(--letter)!important;
+ box-shadow:0 3px 0 var(--shade)!important;
+ font-weight:800;white-space:nowrap;
+}
+body .screen .topbar button[data-glyph],body .screen .bk-bar button[data-glyph],body .screen .quest-bar button[data-glyph]{
+ min-height:46px!important;min-width:46px!important;padding:4px 10px!important;
+ line-height:1.15;font-size:clamp(15px,1.65vw,21px)!important
+}
+body .screen .topbar .button-art,body .screen :is(.quest-bar,.bk-bar) .button-art,body .guide-launch .button-art,
+body #settings-ovl .button-art{
+ display:inline-block;pointer-events:none;vertical-align:middle;flex:none;
+ width:1.38em;height:1.38em
+}
+body button[data-glyph]>.button-art:first-child:not(:last-child),
+body button[data-glyph]:not(.solo-icon)>.button-art:first-child{margin-right:5px}
+body button[data-glyph=open]>.button-art,body #abc-next>.button-art{margin-right:0!important;margin-left:5px}
+body .screen button[data-glyph=open]>.button-art{width:.85em;height:.85em}
+body :is(.screen,.settings-box) button[data-glyph=house]:not(:disabled),
+body .screen .topbar .homebtn:not(:disabled),
+body .screen :is(.quest-bar,.topbar) button[data-glyph=back]:not(:disabled){
+ --surface:#e4f8f4!important;--edge:#abdcd4!important;--shade:#93c2bd!important;--letter:#12595a!important;
+ border-radius:18px!important
+}
+body .screen .topbar button.solo-icon[data-glyph=house]{min-width:49px!important;padding:3px 7px!important}
+body .screen .topbar button.solo-icon[data-glyph=house] svg{width:30px;height:30px}
+body .screen .topbar button[data-glyph=hint]:not(:disabled),body .screen .topbar button.friend-tip:not(:disabled){
+ --surface:#fff1bd!important;--edge:#f2c461!important;--shade:#d2a551!important;--letter:#60411a!important;
+ border-radius:24px!important
+}
+body .screen .topbar button.pace-button:not(:disabled),body .screen .topbar button.bk-select:not(:disabled){
+ --surface:#e9f7f3!important;--edge:#b7dcd6!important;--shade:#99c7c2!important;--letter:#165a58!important
+}
+body .screen .topbar button[data-glyph=fold],body .screen .topbar button[data-glyph=paper],
+body .screen .topbar button[data-glyph=list],body .screen .topbar button[data-glyph=album]{
+ --surface:#eef7ff!important;--edge:#bcd5e9!important;--shade:#9fc1d8!important;--letter:#1c4c69!important
+}
+body .screen .topbar button:is(.sel,[aria-pressed=true]):not(:disabled){
+ --surface:#ffe9a4!important;--edge:#efbc50!important;--shade:#d8a541!important;--letter:#573916!important
+}
+body .screen .topbar button:is(.studio-primary,.quizbtn):not(:disabled){
+ --surface:#0d7069!important;--edge:#0d7069!important;--shade:#134f4c!important;--letter:white!important;
+ background:#0d7069!important;color:white!important;box-shadow:0 3px 0 #134f4c!important
+}
+body #scr-home .guide-launch{min-height:47px!important;font-size:clamp(16px,1.9vw,22px);color:#145369!important}
+body #scr-home #settings-open{border:2px solid #ccdee2!important;border-radius:18px!important;display:grid;place-items:center;padding:6px!important;width:50px;height:49px;background:white!important;box-shadow:0 3px 0 #a0bfca!important}
+#scr-home #settings-open .button-art{height:28px;width:28px}
+body .screen .topbar :is(button[disabled],button[data-glyph][disabled]){opacity:1;--edge:#d6e5e9!important;--shade:transparent!important;--surface:#eaf1f3!important;--letter:#627780!important}
+body .screen .topbar button[disabled] svg{opacity:.6}
+body .screen .topbar :is(.button-art,.button-art *){pointer-events:none}
+body .screen .topbar button[data-glyph=clear]{--letter:#854642!important;--surface:#fff7f3!important;--shade:#e6c7bd!important;--edge:#ebd4cf!important}
+body .screen .topbar button[data-glyph=song]{--surface:#f3efff!important;--edge:#dcd0f7!important;--letter:#514274!important;--shade:#c4bde1!important}
+body .screen .topbar button[data-glyph=question]{border-radius:23px!important}
+@media(max-width:960px){
+ body .screen :is(.topbar,.quest-bar,.bk-bar) button[data-glyph]{padding-inline:7px!important;font-size:15px!important}
+ body .screen button[data-glyph]>.button-art:not(.solo-icon){margin-right:3px;width:21px;height:21px}
+ body .screen .topbar button[data-glyph=open]>.button-art{width:12px;height:12px}
+ body .screen .topbar button[data-glyph=house].solo-icon{padding:2px 5px!important;min-width:46px!important}
+ body .screen .topbar button[data-glyph=house].solo-icon .button-art{margin:0;width:28px;height:28px}
+}
+@media(max-width:805px){
+ body .screen :is(.topbar,.quest-bar,.bk-bar) button[data-glyph]{padding-inline:6px!important;font-size:14px!important}
+ body .screen>.topbar{gap:6px}
+ body .screen .topbar button[data-glyph=question] svg{width:19px;height:19px}
+ body #scr-piano .topbar button:not(.homebtn) svg{width:17px;height:17px;margin-right:2px}
+}
+
+
+/* Parent panel. Keep paired labels and switches aligned even with longer text. */
+#settings-ovl .settings-box{width:min(94vw,730px);max-height:92vh;max-height:92dvh;padding:0 22px 25px!important;border:3px solid #fff;border-radius:27px;background:#f6fafc!important;color:#203e52;box-shadow:0 5px #a8c0ca}
+#settings-ovl .settings-head{position:sticky!important;top:0;z-index:4;margin:0 -22px 12px;padding:11px 20px;background:#fff;border-bottom:1px solid #cddfe6;width:auto;align-self:stretch}
+#settings-ovl .settings-head h2{color:#193e58;display:flex;gap:9px;align-items:center;flex-direction:row;line-height:1.25;white-space:nowrap}
+#settings-ovl .settings-head h2 .button-art{color:#0b7773}
+#settings-ovl .settings-lead{width:100%;color:#415f72;padding:6px 1px 2px;text-align:left;margin:0}
+#settings-ovl .settings-row{
+ width:100%!important;align-self:stretch;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(135px,30%)!important;
+ gap:10px;margin:0!important;border-bottom:1px solid #dce8ee;
+ padding:11px 0!important;text-align:left;align-items:center;background:none
+}
+#settings-ovl .settings-row strong{display:flex;align-items:center;gap:10px;font-size:17px;line-height:1.24;color:#1f435b}
+#settings-ovl .settings-row small{font-size:14px;line-height:1.42;text-align:left;color:#425d68;display:block;margin:2px 0 0 34px}
+#settings-ovl .settings-row .button-art{color:#216782}
+#settings-ovl .settings-row .settings-toggle{
+ width:100%;display:flex!important;align-items:center;justify-content:center;gap:7px;
+ padding:6px 9px!important;min-height:46px!important;line-height:1.2;
+ font-size:16px!important;color:#23516a!important;border:2px solid #c0d8e4!important;border-radius:16px;
+ background:#fff!important;box-shadow:0 3px 0 #aec9d6!important
+}
+#settings-ovl .settings-row .settings-toggle[aria-pressed]{border-radius:24px;justify-content:flex-start}
+#settings-ovl .settings-row .settings-toggle[aria-pressed]:before{
+ content:"";border-radius:16px;width:39px;height:24px;flex:none;
+ background:radial-gradient(circle at 12px 12px,#fff 0 8px,transparent 9px),#7792a3
+}
+#settings-ovl .settings-row .settings-toggle[aria-pressed=true]{color:#09594f!important;background:#d5f4e9!important;border-color:#78c9af!important;box-shadow:0 3px 0 #75b39d!important}
+#settings-ovl .settings-row .settings-toggle[aria-pressed=true]:before{background:radial-gradient(circle at 27px 12px,#fff 0 8px,transparent 9px),#0c7766}
+#settings-ovl #set-level{width:100%;margin:0}
+#settings-ovl :is(.reading-prefs,.settings-parent,.settings-actions){width:100%}
+#settings-ovl .reading-prefs{background:#e4f2f8;color:#254557;border-radius:18px;padding:14px;gap:12px}
+#settings-ovl .settings-toggle:disabled{opacity:.68}
+#settings-ovl #settings-back,#settings-ovl #reading-test{display:flex;align-items:center;justify-content:center;gap:4px;min-height:46px;padding:6px 12px!important;background:#e9f6f6!important;color:#07575a!important;border-radius:18px!important}
+@media(max-width:630px){
+ #settings-ovl .settings-row{grid-template-columns:1fr!important}
+ #settings-ovl .settings-head{padding-inline:13px}
+ #settings-ovl .settings-head h2{font-size:20px}
+ #settings-ovl .reading-prefs{grid-template-columns:1fr}
+}
+
+
+/* Apply a consistent depression while preserving button hit boxes. */
+body .screen .topbar button.homebtn[data-glyph]:not(.solo-icon){
+ width:auto!important;flex-direction:row!important;align-items:center;justify-content:center;gap:0
+}
+body .screen .topbar button.homebtn[data-glyph=house]:not(.solo-icon){min-width:81px!important;max-width:none}
+body .screen .topbar button.back-to-samples163{max-width:none!important}
+#settings-ovl .settings-box{gap:5px!important}
+#settings-ovl .settings-box .pinned157{margin:2px 0;align-self:stretch;width:100%;justify-content:space-between;padding:9px 14px;color:#07585b}
+#settings-ovl .settings-box .pinned157 select{border:1px solid #b1cdc9;min-width:30%}
+#settings-ovl .settings-row{border-top:0!important}
+body .screen .topbar button.homebtn.solo-icon svg{margin:0}
+@media(min-width:700px) and (max-width:850px){
+ #scr-calc .cl-topbar{flex-wrap:nowrap!important;gap:5px;padding-inline:7px}
+ #scr-calc .cl-topbar .shared-star-balance{display:none}
+ #scr-calc .cl-topbar button:not(.homebtn){font-size:14px!important;padding-inline:6px!important}
+}
+@media(max-width:805px){
+ #scr-calc .cl-topbar .ttl{font-size:16px}
+}
+@media(max-width:742px){
+ #scr-calc .cl-topbar .ttl{display:none}
+}
+body :is(.play-dialog .close-play,.pace-sheet .pace-close,.mode-tip>button,.guide-book header button,.fine-dialog header button,.letter-sheet header button){
+ min-width:44px;min-height:44px;border-radius:17px;color:#20596a;background:#f2f9fc;box-shadow:0 3px #bfd7de;border:1px solid #c4dce2
+}
+body .play-dialog .play-row>button:not([class]):not([aria-pressed]),body .settings-actions button,body .fine-dialog .dialog-actions button{
+ border-radius:17px;min-height:46px;box-shadow:0 3px #afd8cc
+}
+body :is(.pace-sheet,.guide-book) button[data-step],body .guide-book .guide-icons button{border-radius:19px}
+body :is(.pace-sheet,.guide-book) button[data-step]{min-height:62px}
+body .screen :is(.topbar,.mix-tools,.toolrow,.quest-bar,.bk-bar) button[data-contact]:not(:disabled),
+body #scr-home :is(#settings-open,.guide-launch)[data-contact],
+body #settings-ovl button[data-contact]:not(:disabled),
+body :is(.pace-sheet,.guide-book,.play-dialog) button[data-contact]:not(:disabled){
+ outline:2px solid #186774!important;outline-offset:-2px!important;
+ box-shadow:inset 0 3px 4px #0e414c2e,0 1px #b2c9d4!important;
+ transition:none!important
+}
+body:not(.motion-off) .screen :is(.topbar,.bk-bar,.quest-bar,.mix-tools,.toolrow) button[data-contact]:not(:disabled){translate:0 2px}
+body :is(.screen,.settings-box,.guide-book,.play-dialog,.pace-sheet) button:not([data-contact]):focus-visible{
+ outline:3px solid #194f97!important;outline-offset:1px!important;box-shadow:0 0 0 5px white!important
+}
+@media(prefers-reduced-motion:reduce){
+ body .screen button[data-contact]{translate:none!important;transition:none!important}
+}

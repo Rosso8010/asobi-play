@@ -217,13 +217,165 @@
     });
   }
   window.KanaPad={attach:addKanaKeys};
+  // One ink engine for free drawing and colouring. Neither caller can edit
+  // the other paper, its line art, layers or undo stack. All coordinates
+  // here are intrinsic pixels. No screen metrics or persistence live here.
+  const armAngles=Array.from({length:6},(_,i)=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]);
+  const StudioInk=window.StudioInk=(()=>{
+    function stroke(x,a,b,{size,inkCopies,width:WIDTH,height:HEIGHT}){
+      const tap=a.x===b.x&&a.y===b.y;
+      x.beginPath();
+      const path=(ax,ay,bx,by)=>{
+        if(tap){x.moveTo(bx+size/2,by);x.arc(bx,by,size/2,0,Math.PI*2)}
+        else{x.moveTo(ax,ay);x.lineTo(bx,by)}
+      };
+      path(a.x,a.y,b.x,b.y);
+      if(inkCopies===2)path(WIDTH-a.x,a.y,WIDTH-b.x,b.y);
+      else if(inkCopies===6){
+        const mx=WIDTH/2,my=HEIGHT/2,ax=a.x-mx,ay=a.y-my,bx=b.x-mx,by=b.y-my;
+        for(let i=1;i<6;i++){
+          const [co,si]=armAngles[i];
+          path(mx+ax*co-ay*si,my+ax*si+ay*co,mx+bx*co-by*si,my+bx*si+by*co)
+        }
+      }
+      if(tap)x.fill();else x.stroke()
+    }
+    function shape(ctx,kind,a,b,{size,color,opacity}){
+      var r=Math.max(6,size*1.35);
+      ctx.save();ctx.beginPath();ctx.globalAlpha=opacity;ctx.lineWidth=size;ctx.lineCap='round';ctx.strokeStyle=color;ctx.fillStyle=color;
+      if(kind==='line'){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+      else if(kind==='circle'){ctx.arc(a.x,a.y,Math.hypot(b.x-a.x,b.y-a.y),0,Math.PI*2);ctx.stroke();}
+      else{
+        ctx.translate(b.x,b.y);
+        if(kind==='dot')ctx.arc(0,0,r,0,Math.PI*2);
+        else if(kind==='square')ctx.rect(-r,-r,r*2,r*2);
+        else if(kind==='heart'){
+          ctx.moveTo(0,r);ctx.bezierCurveTo(-r*2,-r*.4,-r*.75,-r*1.5,0,-r*.45);
+          ctx.bezierCurveTo(r*.75,-r*1.5,r*2,-r*.4,0,r);
+        }else{
+          var star=kind==='star',count=star?10:3;
+          for(var i=0;i<count;i++){
+            var angle=i*Math.PI*2/count-Math.PI/2,reach=star&&i%2?r*.45:r;
+            if(i)ctx.lineTo(Math.cos(angle)*reach,Math.sin(angle)*reach);
+            else ctx.moveTo(Math.cos(angle)*reach,Math.sin(angle)*reach);
+          }
+        }
+        ctx.closePath();ctx.fill();
+      }
+      ctx.restore();
+    }
+    // One pair of small sampling surfaces per active stroke. Keep the CPU paint
+    // surface in its original colour pipeline when it is sampled by another
+    // canvas. Reusing the patches also avoids allocating a canvas on every move.
+    function samplePatch(ink,name,side){
+      const owner=ink.strokeOwner||ink;
+      let sample=owner[name];
+      if(!sample||sample.canvas.width!==side){
+        sample=owner[name]=canvas(side,side).getContext('2d',{willReadFrequently:true});
+      }else sample.clearRect(0,0,side,side);
+      return sample;
+    }
+    function brush(a,b,ink){
+      const {size,color,opacity,tool,stamp,lastStamp,editPixels}=ink;
+      if(tool==='mix'){
+        const radius=Math.max(18,Math.round(size)),distance=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.max(1,Math.ceil(distance/Math.max(2,radius*.5)));
+        for(let step=1;step<=steps;step++)mixAt(a.x+(b.x-a.x)*step/steps,a.y+(b.y-a.y)*step/steps,radius,ink);
+        return;
+      }
+      var x=editPixels();x.save();if(tool==='stamp'){if(lastStamp&&Math.hypot(b.x-lastStamp.x,b.y-lastStamp.y)<Math.max(30,size*2)){x.restore();return;}x.globalAlpha=opacity;x.font=Math.max(32,size*3)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(stamp,b.x,b.y);ink.lastStamp=b;x.restore();return;}x.lineCap='round';x.lineJoin='round';x.lineWidth=size;x.globalAlpha=opacity;x.strokeStyle=color;x.fillStyle=color;if(tool==='rainbow'){x.strokeStyle=x.fillStyle='hsl('+((Date.now()/8)%360)+',80%,60%)';}if(tool==='eraser')x.globalCompositeOperation='destination-out';
+
+      if(tool==='blur'||tool==='smudge'){
+        var rad=Math.max(6,Math.round(size/2));
+        if(tool==='smudge'&&a.x===b.x&&a.y===b.y){x.restore();return;}
+        x.beginPath();x.arc(b.x,b.y,rad,0,Math.PI*2);x.clip();
+        if(tool==='blur'){
+          const patch=samplePatch(ink,'blurSource',rad*2);
+          const side=Math.max(2,Math.round(rad/4)),small=samplePatch(ink,'blurTile',side);
+          patch.drawImage(x.canvas,rad-b.x,rad-b.y);
+          small.drawImage(patch.canvas,0,0,side,side);
+          x.globalAlpha=opacity*.8;
+          x.drawImage(small.canvas,b.x-rad,b.y-rad,rad*2,rad*2);
+        }else{
+          const pulled=samplePatch(ink,'smudgeTile',rad*2);
+          pulled.drawImage(x.canvas,rad-a.x,rad-a.y);
+          x.globalAlpha=opacity*.75;
+          x.drawImage(pulled.canvas,b.x-rad,b.y-rad);
+        }
+      }
+      else stroke(x,a,b,ink);x.restore();}
+    function mixAt(cx,cy,r,{mixSource,width:WIDTH,height:HEIGHT,opacity,editPixels,allow}){
+      if(!mixSource)return;
+      const left=Math.max(0,Math.floor(cx-r)),top=Math.max(0,Math.floor(cy-r));
+      const w=Math.min(WIDTH,Math.ceil(cx+r))-left,h=Math.min(HEIGHT,Math.ceil(cy+r))-top;
+      if(w<1||h<1)return;
+      const src=mixSource.data,stride=Math.max(1,Math.floor(r/9));
+      const samples=new Map(),rr=r*r;
+      let first=-1;
+      for(let y=top;y<top+h;y+=stride)for(let x=left;x<left+w;x+=stride){
+        const d2=((x+.5-cx)**2+(y+.5-cy)**2)/rr,i=(y*WIDTH+x)*4;
+        if(d2>=1||src[i+3]<10||(allow&&!allow(i/4)))continue;
+        const key=(src[i]<<16)|(src[i+1]<<8)|src[i+2];
+        samples.set(key,(samples.get(key)||0)+src[i+3]*(1-d2));
+      }
+      // Carry the first pigment across a gap. Do not mark bare paper.
+      if(!samples.size)return;
+      const m=mixSource;
+      // Ignore low-coverage fringe colours created by canvas antialiasing.
+      let mass=0,dominant=first,big=0;
+      for(const [key,w] of samples){mass+=w;if(w>big){dominant=key;big=w}}
+      first=dominant;
+      const apart=(a,b)=>Math.max(Math.abs((a>>16)-(b>>16)),Math.abs((a>>8&255)-(b>>8&255)),Math.abs((a&255)-(b&255)))>14;
+      let secondary=0,weight=0,nearby;
+      for(const [key,w] of samples)if(apart(key,first)){secondary+=w;if(w>weight){weight=w;nearby=key}}
+      // A grazing contact shouldn't replace a strong mix with nearly pure paint.
+      let varied=secondary>mass*.12;
+      if(!varied&&m.pick!=null){
+        if(apart(first,m.pick)&&(m.second==null||apart(first,m.second)||m.carry<.08)){
+          samples.clear();samples.set(first,1);samples.set(m.pick,1);m.second=first;
+          varied=true;
+        }
+      }
+      if(m.pick==null)m.pick=first;
+      if(varied){
+        m.partner=first!==m.pick?first:nearby??m.second;
+        const fresh=Atelier.blendPixels(samples);
+        const alpha=Math.min(.72,secondary/mass||.72);
+        m.ink=m.ink?fresh.map((v,k)=>v*alpha+m.ink[k]*(1-alpha)):fresh;
+        mixSource.carry=1;
+      }else{
+        mixSource.carry*=.93;
+        if(!mixSource.ink||mixSource.carry<.08)return;
+      }
+      // Leave the source layer shared with undo until two different pigments have actually met.
+      if(!m.ctx)m.ctx=editPixels();
+      const ctx=m.ctx;
+      const patch=ctx.getImageData(left,top,w,h),dst=patch.data;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const i=((top+y)*WIDTH+left+x)*4,j=(y*w+x)*4;
+        if(!src[i+3]||(allow&&!allow(i/4)))continue;
+        const d2=((left+x+.5-cx)**2+(top+y+.5-cy)**2)/rr;
+        if(d2>=1)continue;
+        const edge=Math.min(1,(1-d2)*1.55);
+        const strength=edge*edge*(3-2*edge)*opacity*mixSource.carry;
+        const empty=!dst[j+3];
+        if(strength<=0)continue;
+        for(let k=0;k<3;k++){
+          const base=empty?src[i+k]:dst[j+k];
+          dst[j+k]=base+(mixSource.ink[k]-base)*(empty?1:strength);
+        }
+        if(dst[j+3]<src[i+3])dst[j+3]+=Math.round((src[i+3]-dst[j+3])*strength);
+      }
+      ctx.putImageData(patch,left,top);
+      mixSource.changed=true;mixSource.lastInk=m.ink;
+    }
+    return Object.freeze({shape,brush})
+  })();
   window.createStudio=function(){
     var screen=document.getElementById('scr-oekaki'),stage=document.getElementById('oe-stage'),view=document.getElementById('oe-cv'),vctx=view.getContext('2d');
     var mixSource=null;
     // Reflections and rotations exist only for the pen path. Never transform imported pictures.
     let inkCopies=1;
     const inkModes=[];
-    const armAngles=Array.from({length:6},(_,i)=>[Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]);
     function inkMode(n){
       inkCopies=n;
       inkModes.forEach((b,i)=>{
@@ -245,24 +397,6 @@
       vctx.stroke();
       vctx.setLineDash([]);vctx.beginPath();vctx.arc(0,0,4.5/s,0,Math.PI*2);
       vctx.stroke();vctx.restore()
-    }
-    function stroke(x,a,b){
-      const tap=a.x===b.x&&a.y===b.y;
-      x.beginPath();
-      const path=(ax,ay,bx,by)=>{
-        if(tap){x.moveTo(bx+size/2,by);x.arc(bx,by,size/2,0,Math.PI*2)}
-        else{x.moveTo(ax,ay);x.lineTo(bx,by)}
-      };
-      path(a.x,a.y,b.x,b.y);
-      if(inkCopies===2)path(WIDTH-a.x,a.y,WIDTH-b.x,b.y);
-      else if(inkCopies===6){
-        const mx=WIDTH/2,my=HEIGHT/2,ax=a.x-mx,ay=a.y-my,bx=b.x-mx,by=b.y-my;
-        for(let i=1;i<6;i++){
-          const [co,si]=armAngles[i];
-          path(mx+ax*co-ay*si,my+ax*si+ay*co,mx+bx*co-by*si,my+bx*si+by*co)
-        }
-      }
-      if(tap)x.fill();else x.stroke()
     }
     var layers=[],active=1,tool='pen',stamp='🐶',lastStamp=null,color='#ee6677',size=14,opacity=1,zoom=1,angle=0,pan={x:0,y:0},history=[],future=[],pointer=null,selection=null,floating=null,pointers={},gesture=null,ready=false,busy=false,revision=0,savedRevision=-1,saveTimer=null,saveChain=Promise.resolve(),workChain=Promise.resolve(),artId=null,cardMeta=null,editingCard=false;
     var toolbar=document.getElementById('oe-tools');toolbar.innerHTML='';
@@ -355,56 +489,11 @@
     function inside(p){return p.x>=0&&p.y>=0&&p.x<WIDTH&&p.y<HEIGHT;}
     function commitSelection(){if(!floating)return;var x=editPixels();x.save();x.translate(floating.x+floating.w/2,floating.y+floating.h/2);x.rotate(floating.angle);x.drawImage(floating.canvas,-floating.w/2,-floating.h/2,floating.w,floating.h);x.restore();floating=null;selection=null;render();}
     function lift(){if(!selection||floating)return;var r=selection;if(r.w<2||r.h<2)return;var c=canvas(Math.ceil(r.w),Math.ceil(r.h));c.getContext('2d').drawImage(current().canvas,r.x,r.y,r.w,r.h,0,0,c.width,c.height);editPixels().clearRect(r.x,r.y,r.w,r.h);floating={canvas:c,x:r.x,y:r.y,w:r.w,h:r.h,angle:0};}
-    function drawGeometry(ctx,kind,a,b){
-      var r=Math.max(6,size*1.35);
-      ctx.save();ctx.beginPath();ctx.globalAlpha=opacity;ctx.lineWidth=size;ctx.lineCap='round';ctx.strokeStyle=color;ctx.fillStyle=color;
-      if(kind==='line'){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
-      else if(kind==='circle'){ctx.arc(a.x,a.y,Math.hypot(b.x-a.x,b.y-a.y),0,Math.PI*2);ctx.stroke();}
-      else{
-        ctx.translate(b.x,b.y);
-        if(kind==='dot')ctx.arc(0,0,r,0,Math.PI*2);
-        else if(kind==='square')ctx.rect(-r,-r,r*2,r*2);
-        else if(kind==='heart'){
-          ctx.moveTo(0,r);ctx.bezierCurveTo(-r*2,-r*.4,-r*.75,-r*1.5,0,-r*.45);
-          ctx.bezierCurveTo(r*.75,-r*1.5,r*2,-r*.4,0,r);
-        }else{
-          var star=kind==='star',count=star?10:3;
-          for(var i=0;i<count;i++){
-            var angle=i*Math.PI*2/count-Math.PI/2,reach=star&&i%2?r*.45:r;
-            if(i)ctx.lineTo(Math.cos(angle)*reach,Math.sin(angle)*reach);
-            else ctx.moveTo(Math.cos(angle)*reach,Math.sin(angle)*reach);
-          }
-        }
-        ctx.closePath();ctx.fill();
-      }
-      ctx.restore();
-    }
+    function drawGeometry(ctx,kind,a,b){StudioInk.shape(ctx,kind,a,b,{color,size,opacity})}
     function brush(a,b){
-      if(tool==='mix'){
-        const radius=Math.max(18,Math.round(size)),distance=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.max(1,Math.ceil(distance/Math.max(2,radius*.5)));
-        for(let step=1;step<=steps;step++)mixAt(a.x+(b.x-a.x)*step/steps,a.y+(b.y-a.y)*step/steps,radius);
-        return;
-      }
-      var x=editPixels();x.save();if(tool==='stamp'){if(lastStamp&&Math.hypot(b.x-lastStamp.x,b.y-lastStamp.y)<Math.max(30,size*2)){x.restore();return;}x.globalAlpha=opacity;x.font=Math.max(32,size*3)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(stamp,b.x,b.y);lastStamp=b;x.restore();return;}x.lineCap='round';x.lineJoin='round';x.lineWidth=size;x.globalAlpha=opacity;x.strokeStyle=color;x.fillStyle=color;if(tool==='rainbow'){x.strokeStyle=x.fillStyle='hsl('+((Date.now()/8)%360)+',80%,60%)';}if(tool==='eraser')x.globalCompositeOperation='destination-out';
-
-      if(tool==='blur'||tool==='smudge'){
-        var rad=Math.max(6,Math.round(size/2));
-        if(tool==='smudge'&&a.x===b.x&&a.y===b.y){x.restore();return;}
-        x.beginPath();x.arc(b.x,b.y,rad,0,Math.PI*2);x.clip();
-        if(tool==='blur'){
-          var patch=canvas(rad*2,rad*2),small=canvas(Math.max(2,Math.round(rad/4)),Math.max(2,Math.round(rad/4)));
-          patch.getContext('2d').drawImage(current().canvas,rad-b.x,rad-b.y);
-          small.getContext('2d').drawImage(patch,0,0,small.width,small.height);
-          x.globalAlpha=opacity*.8;
-          x.drawImage(small,b.x-rad,b.y-rad,rad*2,rad*2);
-        }else{
-          var pulled=canvas(rad*2,rad*2);
-          pulled.getContext('2d').drawImage(current().canvas,rad-a.x,rad-a.y);
-          x.globalAlpha=opacity*.75;
-          x.drawImage(pulled,b.x-rad,b.y-rad);
-        }
-      }
-      else stroke(x,a,b);x.restore();}
+      const ink={width:WIDTH,height:HEIGHT,inkCopies,color,size,opacity,tool,stamp,lastStamp,mixSource,editPixels,strokeOwner:pointer};
+      StudioInk.brush(a,b,ink);lastStamp=ink.lastStamp
+    }
     // Read one transparent composite per gesture, never the white paper.
     // A new layer can pick up colour from below without modifying those layers.
     // A small travelling paint sample is a sibling of the canvas: exporting, stamping, saving and undo never capture it.
@@ -442,71 +531,6 @@
       });
       try{return {data:ctx.getImageData(0,0,WIDTH,HEIGHT).data,ink:null,carry:0,changed:false}}
       finally{ctx.canvas.width=1;ctx.canvas.height=1}
-    }
-    function mixAt(cx,cy,r){
-      if(!mixSource)return;
-      const left=Math.max(0,Math.floor(cx-r)),top=Math.max(0,Math.floor(cy-r));
-      const w=Math.min(WIDTH,Math.ceil(cx+r))-left,h=Math.min(HEIGHT,Math.ceil(cy+r))-top;
-      if(w<1||h<1)return;
-      const src=mixSource.data,stride=Math.max(1,Math.floor(r/9));
-      const samples=new Map(),rr=r*r;
-      let first=-1;
-      for(let y=top;y<top+h;y+=stride)for(let x=left;x<left+w;x+=stride){
-        const d2=((x+.5-cx)**2+(y+.5-cy)**2)/rr,i=(y*WIDTH+x)*4;
-        if(d2>=1||src[i+3]<10)continue;
-        const key=(src[i]<<16)|(src[i+1]<<8)|src[i+2];
-        samples.set(key,(samples.get(key)||0)+src[i+3]*(1-d2));
-      }
-      // Carry the first pigment across a gap. Do not mark bare paper.
-      if(!samples.size)return;
-      const m=mixSource;
-      // Ignore low-coverage fringe colours created by canvas antialiasing.
-      let mass=0,dominant=first,big=0;
-      for(const [key,w] of samples){mass+=w;if(w>big){dominant=key;big=w}}
-      first=dominant;
-      const apart=(a,b)=>Math.max(Math.abs((a>>16)-(b>>16)),Math.abs((a>>8&255)-(b>>8&255)),Math.abs((a&255)-(b&255)))>14;
-      let secondary=0,weight=0,nearby;
-      for(const [key,w] of samples)if(apart(key,first)){secondary+=w;if(w>weight){weight=w;nearby=key}}
-      // A grazing contact shouldn't replace a strong mix with nearly pure paint.
-      let varied=secondary>mass*.12;
-      if(!varied&&m.pick!=null){
-        if(apart(first,m.pick)&&(m.second==null||apart(first,m.second)||m.carry<.08)){
-          samples.clear();samples.set(first,1);samples.set(m.pick,1);m.second=first;
-          varied=true;
-        }
-      }
-      if(m.pick==null)m.pick=first;
-      if(varied){
-        m.partner=first!==m.pick?first:nearby??m.second;
-        const fresh=Atelier.blendPixels(samples);
-        const alpha=Math.min(.72,secondary/mass||.72);
-        m.ink=m.ink?fresh.map((v,k)=>v*alpha+m.ink[k]*(1-alpha)):fresh;
-        mixSource.carry=1;
-      }else{
-        mixSource.carry*=.93;
-        if(!mixSource.ink||mixSource.carry<.08)return;
-      }
-      // Leave the source layer shared with undo until two different pigments have actually met.
-      if(!m.ctx)m.ctx=editPixels();
-      const ctx=m.ctx;
-      const patch=ctx.getImageData(left,top,w,h),dst=patch.data;
-      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-        const i=((top+y)*WIDTH+left+x)*4,j=(y*w+x)*4;
-        if(!src[i+3])continue;
-        const d2=((left+x+.5-cx)**2+(top+y+.5-cy)**2)/rr;
-        if(d2>=1)continue;
-        const edge=Math.min(1,(1-d2)*1.55);
-        const strength=edge*edge*(3-2*edge)*opacity*mixSource.carry;
-        const empty=!dst[j+3];
-        if(strength<=0)continue;
-        for(let k=0;k<3;k++){
-          const base=empty?src[i+k]:dst[j+k];
-          dst[j+k]=base+(mixSource.ink[k]-base)*(empty?1:strength);
-        }
-        if(dst[j+3]<src[i+3])dst[j+3]+=Math.round((src[i+3]-dst[j+3])*strength);
-      }
-      ctx.putImageData(patch,left,top);
-      mixSource.changed=true;mixSource.lastInk=m.ink;
     }
     function bucket(p){var src=composite().getContext('2d').getImageData(0,0,WIDTH,HEIGHT).data,x=editPixels(),dest=x.getImageData(0,0,WIDTH,HEIGHT),data=dest.data,seed=Math.floor(p.y)*WIDTH+Math.floor(p.x),base=Array.prototype.slice.call(src,seed*4,seed*4+4),seen=new Uint8Array(WIDTH*HEIGHT),queue=new Int32Array(WIDTH*HEIGHT),head=0,tail=1,n=parseInt(color.slice(1),16),rgb=[n>>16,(n>>8)&255,n&255];queue[0]=seed;seen[seed]=1;
       function visit(i){if(seen[i])return;seen[i]=1;var j=i*4;if(Math.abs(src[j]-base[0])+Math.abs(src[j+1]-base[1])+Math.abs(src[j+2]-base[2])<80)queue[tail++]=i;}

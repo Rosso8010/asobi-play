@@ -1,8 +1,8 @@
 /* Shared control surface. No layout shifts during touch or capture. */
 :root{--press:#095d63;--paper:#fffef8;--lift:0 3px 0 #18375130,0 6px 12px #25465510}
 body [data-contact]:not(:disabled){
-  outline:3px solid var(--press)!important;outline-offset:2px!important;
-  box-shadow:0 0 0 7px #fffdfaeb,inset 0 3px 5px #173d6136!important;
+  outline:2px solid var(--press)!important;outline-offset:-2px!important;
+  box-shadow:0 0 0 3px #fffeffbf,inset 0 3px 4px #173d612d!important;
 }
 body:not(.motion-off) :is(.topbar,.settings-box,dialog) button[data-contact]{translate:0 2px}
 body :is(.topbar,.settings-box) button,body .homebtn,body #scr-koro button[aria-pressed],#scr-coloring .actbtn,#scr-draw3d .actbtn{min-width:44px!important;min-height:44px!important}

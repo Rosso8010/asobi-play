@@ -111,3 +111,25 @@ dialog.discovery[open]{display:grid;grid-template-rows:auto minmax(465px,1fr) au
 .ds-print .ds-options button[data-d^=copies]{display:flex;align-items:center;justify-content:center;gap:clamp(2px,.55vw,8px);font-size:18px;font-variant-numeric:tabular-nums}
 .ds-print button[data-d^=copies] svg{width:min(32px,54%);height:32px;fill:#116e68;pointer-events:none}
 .ds-print button[data-d^=copies][aria-pressed=true] svg{fill:#ffe09a}
+
+.ds-sky .ds-line:first-child{gap:6px}
+.ds-sky .ds-line:first-child>*{flex-shrink:0;white-space:nowrap}
+.ds-sky .ds-line:first-child strong{font-size:clamp(14px,1.8vw,21px)}
+.ds-sky .ds-line:first-child button{font-size:clamp(14px,1.8vw,21px);min-height:46px;padding-inline:9px;min-width:46px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.ds-sky .ds-line:first-child button .button-art{width:1.25em;height:1.25em}
+.ds-sky .ds-seq button[aria-pressed=true]{outline:2px solid #a9531e;outline-offset:1px}
+.ds-sky .ds-seq button:not(.passed):not([aria-pressed=true]):disabled{opacity:1;color:#567081;background:#ecf2fa}
+.ds-sky .ds-grid .ds-turn{
+ display:grid;place-items:center;position:absolute;background:#ffe584;border:3px solid #fff;
+ box-shadow:0 0 0 3px #b25d20;color:#703305;z-index:6;font-size:24px;font-weight:900;font-style:normal;pointer-events:none;
+ width:36px;height:36px;border-radius:50%
+}
+.ds-sky .edge-l{left:3%}.ds-sky .edge-r{right:3%}.ds-sky .edge-u{top:3%}.ds-sky .edge-d{bottom:3%}
+.ds-sky .ds-grid .draft164{z-index:1}
+.ds-sky .ds-grid .ds-player{z-index:3}
+.ds-sky .ds-grid .ds-flag,.ds-sky .ds-grid b{z-index:2}
+.ds-sky .ds-grid .end164:before{bottom:16%}
+@media(max-width:850px) and (orientation:landscape){
+ .ds-sky .ds-line:first-child button{padding-inline:5px}
+ .ds-sky .ds-line:first-child strong{font-size:13px}
+}

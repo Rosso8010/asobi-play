@@ -301,7 +301,9 @@ window.PaintLab=(()=>{
     for(const [selector,label,icon] of tabIcons){
       const tab=document.querySelector('#scr-oekaki .studio-mode-tabs '+selector);
       if(!tab)continue;
+      const draft=tab.querySelector('img.draft-thumb');
       tab.innerHTML='<svg viewBox="0 0 42 42" fill="none" stroke="#274153" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span>'+label+'</span>'
+      if(draft)tab.prepend(draft)
     }
     const input=b.querySelector('input[aria-label=いろ]');
     if(input&&input.type!=='color'){

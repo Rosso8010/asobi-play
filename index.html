@@ -715,6 +715,16 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <div class="home-title"><img src="icon-180.png" alt="">あそびのくに</div>
     <div class="home-sub">きょうは なにして あそぶ?</div>
   </div>
+  <button hidden id="shortcut-romaji" data-go="romaji" style="--paper:#b8e3f4">
+    <span class="big"><svg viewBox="0 0 180 120" aria-hidden="true" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(-5 86 69)">
+     <rect x="27" y="43" width="126" height="67" rx="14" fill="#266599"/><rect x="27" y="35" width="126" height="67" rx="14" fill="#419adc"/>
+     <path d="M44 55H132M52 68H129" stroke-width="9" stroke-dasharray="2 16"/><path d="M62 85H112" stroke-width="9"/>
+    </g>
+    <path d="M95 26Q92 21 98 20L118 18 128 4Q131 0 134 5L142 21 160 26Q165 27 162 32L148 44 149 63Q150 69 144 66L126 57 110 64Q104 65 105 60L109 41Z" fill="#ffca47"/>
+    <path d="M119 35h.3M137 37h.3M123 43Q127 48 132 44" stroke="#293b54"/>
+    <circle cx="48" cy="19" r="5" fill="#fff"/><path d="M14 55h12m-6-6v12"/></svg></span>
+    <span class="card-name">ローマ字</span></button>
   <div class="home-grid">
     <button class="home-card" data-go="spark"><span class="big"></span><span class="card-name">ひらめきラボ</span></button>
     <button class="home-card" data-go="journey"><span class="big"></span><span class="card-name">冒険</span></button>
@@ -884,6 +894,8 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
   <div id="pn-rotate"><div class="turn">📱</div><div>ピアノは よこむきで あそぼう!</div><small>iPadを くるっと よこにしてね</small></div>
 </div>
 
+<div id="scr-romaji" class="screen"></div>
+
 <div id="scr-abc" class="screen">
   <div class="topbar" style="background:#e0f2f1">
     <button class="homebtn" data-go="home">🏠</button>
@@ -892,6 +904,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <button id="abc-tab-game" class="stagechip">🫧 おとしてポン</button>
     <button id="abc-map" class="actbtn">🔤 ABCパネル</button>
     <span class="spacer"></span>
+    <button type="button" class="actbtn type-invite" data-go="romaji" data-art="keyboard">ローマ字</button>
     <button id="abc-prev" class="actbtn">◀ まえ</button>
     <button id="abc-next" class="actbtn">つぎ ▶</button>
     <button id="abc-say" class="actbtn">🔊 よむ</button>
@@ -909,6 +922,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <button id="hg-tab-game" class="stagechip">🫧 おとしてポン</button>
     <button id="hg-map" class="actbtn">🗺 もじマップ</button>
     <span class="spacer"></span>
+    <button type="button" class="actbtn type-invite" data-go="romaji" data-art="keyboard">ローマ字</button>
     <button id="hg-prev" class="actbtn">◀ まえ</button>
     <button id="hg-say" class="actbtn">🔊 よむ</button>
   </div>
@@ -918,19 +932,78 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 </div>
 
 <div id="scr-coloring" class="screen art-screen">
-  <div class="topbar" style="background:#fff2cc">
-    <button class="homebtn" data-go="oekaki">◀</button><span class="ttl">🎨 ぬりえアトリエ</span>
-    <button id="co-undo" class="actbtn">↩️</button><button id="co-clear" class="actbtn">🧽 けす</button><button id="co-idea" class="friend-tip">★ ヒント</button>
-    <button id="co-save" class="quizbtn">💾 さくひんに</button>
+  <div class="topbar">
+    <button class="homebtn" data-go="oekaki" data-art="back">おえかき</button>
+    <span class="ttl">ぬりえ</span>
+    <button id="co-undo" class="actbtn" data-art="undo" disabled>もどす</button>
+    <button id="co-redo" class="actbtn" data-art="redo" disabled>やりなおす</button>
+    <span class="spacer"></span>
+    <button id="co-idea" class="friend-tip" data-art="hint">ヒント</button>
+    <button id="co-save" class="quizbtn" data-art="save">さくひんに</button>
   </div>
-  <div class="art-layout">
-    <div class="art-side">
-      <button class="coloring-template sel" data-template="0">🦕 はなぞの</button><button class="coloring-template" data-template="1">🚀 うちゅうねこ</button><button class="coloring-template" data-template="2">🐠 うみのおしろ</button><button class="coloring-template" data-template="3">🧁 おかしのまち</button>
-      <div id="co-palette" class="art-palette"></div>
-
+  <div class="co-layout">
+    <div class="art-side co-colours">
+      <div class="co-templates" role="group" aria-label="えを えらぶ">
+        <button class="coloring-template" data-template="0">はなぞの</button>
+        <button class="coloring-template" data-template="1">うちゅうねこ</button>
+        <button class="coloring-template" data-template="2">うみのおしろ</button>
+        <button class="coloring-template" data-template="3">おかしのまち</button>
+      </div>
+      <div id="co-palette" role="group" aria-label="いろを えらぶ"></div>
     </div>
-    <div class="co-sheet"><div class="paper-tools"><button id="co-small">ほそい</button><button id="co-big" class="sel">ふとい</button><button id="co-eraser">けしごむ</button></div><div id="co-box" class="art-canvasbox"><canvas id="co-cv"></canvas><div class="art-hint">すきな いろで ぬってね!</div></div></div>
+    <div class="co-sheet">
+      <div id="co-box" class="art-canvasbox">
+        <div id="co-page">
+          <canvas width="1" height="1" id="co-cv" aria-label="ぬりえの かみ" aria-describedby="co-hint"></canvas>
+          <canvas width="1" height="1" id="co-lines" aria-hidden="true"></canvas>
+          <i id="co-drop" aria-hidden="true"></i>
+        </div>
+      </div>
+      <div class="co-feedback"><span id="co-feedback-color"></span><span class="art-hint" id="co-hint" role="status"></span></div>
+    </div>
+    <div class="co-kit" role="group" aria-label="どうぐ">
+      <div class="co-primary">
+        <button id="co-bucket" data-tool="bucket" data-art="bucket">バケツ</button>
+        <button id="co-pen" data-tool="pen" data-art="pen">ペン</button>
+        <button id="co-eraser" data-tool="eraser" data-art="eraser">けしごむ</button>
+        <button id="co-mix" data-tool="mix" data-art="mix">まぜる</button>
+        <button id="co-more" data-art="shapes" aria-haspopup="dialog">もっと</button>
+      </div>
+      <div class="co-options">
+        <button id="co-guard" data-art="border" aria-pressed="true">わくのなか</button>
+        <div class="co-size" role="group" aria-label="ペンの ふとさ">
+          <button id="co-small"><i></i>ほそい</button><button id="co-big"><i></i>ふとい</button>
+          <input type="range" id="co-width" min="2" max="132" value="38" step="2" aria-label="ふとさ">
+        </div>
+        <div class="co-zoom">
+          <button id="co-out" aria-label="ちいさく" data-art="minus"></button>
+          <button id="co-fit" aria-label="ぜんたいを みる" data-art="fit"></button>
+          <button id="co-in" aria-label="おおきく" data-art="plus"></button>
+        </div>
+        <button id="co-pan" data-tool="pan" data-art="hand">うごかす</button>
+      </div>
+    </div>
   </div>
+  <dialog id="co-drawer" aria-labelledby="co-drawer-title">
+    <div class="co-drawer-title"><h2 id="co-drawer-title">ほかの どうぐ</h2><button data-dismiss data-art="close">とじる</button></div>
+    <div class="co-toys">
+      <button data-tool="line" data-art="line">ちょくせん</button><button data-tool="circle" data-art="circle">まる</button>
+      <button data-tool="rainbow" data-art="rainbow">にじいろ</button><button data-tool="pipette" data-art="picker">いろを とる</button>
+      <button data-tool="blur" data-art="blur">ぼかす</button><button data-tool="smudge" data-art="smudge">のばす</button>
+    </div>
+    <h3>かたちの スタンプ</h3>
+    <div class="co-toys co-stamps">
+      <button data-tool="star" data-art="star" aria-label="ほし"></button>
+      <button data-tool="heart" data-art="heart" aria-label="ハート"></button>
+      <button data-tool="triangle" data-art="triangle" aria-label="さんかく"></button>
+      <button data-tool="square" data-art="square" aria-label="しかく"></button>
+      <button data-tool="dot" data-art="dot" aria-label="まるい はんこ"></button>
+    </div>
+    <div class="co-drawer-foot">
+      <label>こさ <input type="range" id="co-opacity" min="10" max="100" value="100" step="5" aria-label="ペンの こさ"><output for="co-opacity">100%</output></label>
+      <button id="co-clear" data-art="clear">ぜんぶ けす</button>
+    </div>
+  </dialog>
 </div>
 
 <div id="scr-draw3d" class="screen art-screen">
@@ -1154,7 +1227,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <a href="classic/" id="edition-link" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:12px 0;padding:12px 16px;border:2px solid #91cfc1;border-radius:16px;background:#effcf6;color:#115d59;text-decoration:none;text-align:left"><strong style="font-size:17px">旧版で遊ぶ　↗</strong><span style="font-size:13px;line-height:1.5;color:#385661">11月9日版を開きます。星や作品は別々に保存されます。</span></a>
     <details id="discovery-notes"><summary>✦ 遊びの記録と 次のヒント</summary><div></div></details>
     <div class="settings-actions"><button id="set-update" class="actbtn">🔄 更新を確認</button><button id="settings-close" class="quizbtn">できた</button></div>
-    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.30-v164.3</div>
+    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.30-v165</div>
   </div>
 </div>
 <div id="app-update" hidden role="status"><strong>✨ あたらしい「あそびのくに」が じゅんびできたよ</strong><button id="app-update-now">いま きりかえる</button></div>
@@ -1215,6 +1288,8 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
    spark:['spark.css','spark.js','tinker.css','tinker.js'],koro:['koro.css','koro.js','footprints.css','footprints.js'],
    bakery:['bakery.css','bakery-counter.js'],
    journey:['fieldbook.css','fieldbook.js'],
+   coloring:['coloring.css','coloring.js'],
+   romaji:['romaji.css','romaji.js'],
    mix:['paint-lab.css','paint-lab.js'],oekaki:['paint-lab.css','paint-lab.js'],
    ear:['pitch-room.css','pitch-room.js'],
    piano:['key-stage.css','key-stage.js'],
@@ -1281,7 +1356,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
    if(rooms[name]){
      const ready=()=>rooms[name].every(src=>prepared.has(src))&&
        (name!=='uta'||window.StudioBeat)&&(name!=='sampler'||window.PadTable)&&(name!=='ear'||window.PitchRoom)&&(name!=='piano'||window.KeyStage)&&(name!=='calc'||window.StarCounter)&&(name!=='keisan'||window.NumberWalk)&&(name!=='kazu'||window.TileTrace)&&
-       (name!=='spark'||window.Spark&&window.Tinker)&&(name!=='koro'||window.RollBook&&window.createKoro)&&
+       (name!=='coloring'||window.COLORING)&&(name!=='spark'||window.Spark&&window.Tinker)&&(name!=='koro'||window.RollBook&&window.createKoro)&&
        (name!=='journey'||window.FieldBook)&&(name!=='bakery'||typeof Bakery!=='undefined')&&
        (!rooms[name].includes('paint-lab.js')||window.PaintLab)&&
        (!rooms[name].includes('letters.js')||window.LetterDesk&&window.Workshop)&&
@@ -1352,6 +1427,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <script src="travel-world.js"></script>
 <script src="journey.js"></script>
 <script src="touch.js"></script>
+<link rel="stylesheet" href="controls.css"><script src="controls.js"></script>
 <script src="discovery.js"></script>
 <link rel="stylesheet" href="play-lab.css">
 <link rel="stylesheet" href="play-next.css"><link rel="stylesheet" href="studio158.css">
@@ -1375,7 +1451,7 @@ function rr(ctx,x,y,w,h,r){ // rounded rect path (Safari15 has no ctx.roundRect)
 }
 
 /* ================= global comfort settings ================= */
-var APP_VERSION='2026.12.30-v164.3';
+var APP_VERSION='2026.12.30-v165';
 function musicEnabled(){return PREF.music!==false&&PREF.volume>0}
 function earAudio(){return musicEnabled()&&!!(window.AudioContext||window.webkitAudioContext)}
 var PREF={music:true,sound:true,speech:true,calm:false,still:false,volume:1};
@@ -1532,6 +1608,7 @@ var cur='home';
 var hooks={};
 hooks.bakery={enter(){Bakery.enter()},leave(){Bakery.leave()}};
 hooks.journey=Journey;
+hooks.romaji={enter(){Romaji.enter()},leave(){Romaji.leave()}};
 hooks.spark={enter(){Spark.enter()},leave(){Spark.leave()}};
 hooks.mix=Atelier.mix;
 hooks.ear=Atelier.ear;
@@ -1585,15 +1662,24 @@ $$('[data-go]').forEach(function(b){
       if(r.width)Feel.launch(r);
     }
     if(cur==='oekaki'&&b.querySelector('.draft-thumb')){
-      const kind=b.dataset.go,flat=kind==='coloring',art=flat?COLORING:DRAW3D;
+      const kind=b.dataset.go,flat=kind==='coloring';
       const {d,row,msg}=Fine.panel(flat?'ぬりえの したがき':'３Dの したがき');
       const image=b.querySelector('img').cloneNode();image.className='draft-view';row.before(image);
       msg.textContent='あたらしく するときは、いまの えを さくひんに のこすよ';
-      Playroom.btn(row,'つづきから',()=>{d.close();show(kind);art.resume()});
-      const fresh=Playroom.btn(row,flat?'あたらしい かみ':'あたらしい かたちに かく',async()=>{
-        fresh.disabled=true;d.close();show(kind);art.resume();
-        try{await art.fresh()}catch{artSaved(document.querySelector('#scr-'+kind+' .art-canvasbox'),'ほぞん できなかったので そのまま のこしたよ')}
-      });
+      function openDraft(startFresh){
+        d.close();
+        function start(){
+          if(cur!=='oekaki')return;
+          show(kind);
+          if(cur!==kind)return;
+          const art=flat?COLORING:DRAW3D;
+          art.resume();
+          if(startFresh)art.fresh().catch(()=>artSaved(document.querySelector('#scr-'+kind+' .art-canvasbox'),'ほぞん できなかったので そのまま のこしたよ'));
+        }
+        if(checkPlayParts(kind,start))start()
+      }
+      Playroom.btn(row,'つづきから',()=>openDraft(false));
+      Playroom.btn(row,flat?'あたらしい かみ':'あたらしい かたちに かく',()=>openDraft(true));
       return;
     }
     show(b.dataset.go);
@@ -1613,7 +1699,7 @@ $('#set-calm').addEventListener('click',function(){PREF.calm=!PREF.calm;savePref
 
 /* ================= home progress / continue ================= */
 var HOME=(function(){
-  var allowed={bakery:1,journey:1,spark:1,sampler:1,mix:1,ear:1,quest:1,collection:1,shop:1,kazu:1,keisan:1,calc:1,koro:1,abc:1,hiragana:1,katakana:1,kanji:1,oekaki:1,uta:1,piano:1,brain:1,adventure:1,rush:1};
+  var allowed={romaji:1,bakery:1,journey:1,spark:1,sampler:1,mix:1,ear:1,quest:1,collection:1,shop:1,kazu:1,keisan:1,calc:1,koro:1,abc:1,hiragana:1,katakana:1,kanji:1,oekaki:1,uta:1,piano:1,brain:1,adventure:1,rush:1};
   function read(key,fallback){try{var v=localStorage.getItem(key);return v==null?fallback:JSON.parse(v);}catch(e){return fallback;}}
   function count(v){var n=0,k;if(Array.isArray(v)){for(k=0;k<v.length;k++)if(v[k])n++;}else if(v&&typeof v==='object'){for(k in v)if(v[k])n++;}return n;}
   function badge(name){
@@ -7581,125 +7667,9 @@ var BRAIN=(function(){
 [['co','color'],['d3','space']].forEach(function([prefix,group]){
   let i=0;
   document.getElementById(prefix+'-idea').onclick=function(){
-    ModeCoach.tip(group,i++%3,t=>document.querySelector('#'+prefix+'-box .art-hint').textContent=t);
+    ModeCoach.tip(group,i++%3,t=>document.querySelector(prefix==='co'?'#co-hint':'#d3-box .art-hint').textContent=t);
   };
 });
-var COLORING=(function(){
-  var box=$('#co-box'),cv=$('#co-cv'),ctx=cv.getContext('2d'),paint=document.createElement('canvas'),pctx=paint.getContext('2d'),img=new Image();
-  var W=0,H=0,d=1,template=0,color='#ff5f83',width=42,eraser=false,active={},undo=[],clearConfirm=0,hasPaint=false;img.onload=function(){render();};
-  var colors=['#ff5f83','#ff9f43','#ffe05c','#68d391','#43c7e8','#5578e8','#9b6de3','#7b5545','#ffffff','#333333'];
-  const paper=600;
-  paint.width=paint.height=1200;pctx.scale(2,2);
-  let side=1,token=0;
-  function resize(){
-    if(!img.getAttribute('src'))img.src='coloring-atlas-v1.png';
-    W=box.clientWidth;H=box.clientHeight;if(!W||!H)return;
-    side=Math.min(W,H);d=Math.min(window.devicePixelRatio||1,2);
-    cv.width=W*d;cv.height=H*d;render();
-  }
-  function render(){
-    if(!W)return;
-    ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#f6f3eb';ctx.fillRect(0,0,W,H);
-    const x=(W-side)/2,y=(H-side)/2;
-    ctx.fillStyle='#fff';ctx.fillRect(x,y,side,side);
-    ctx.drawImage(paint,x,y,side,side);
-    if(img.naturalWidth){
-      const s=img.naturalWidth/2;
-      ctx.globalCompositeOperation='multiply';
-      ctx.drawImage(img,template%2*s,Math.floor(template/2)*s,s,s,x,y,side,side);
-      ctx.globalCompositeOperation='source-over';
-    }
-  }
-  function pos(e){
-    const r=cv.getBoundingClientRect();
-    return {x:((e.clientX-r.left)*W/r.width-(W-side)/2)*paper/side,y:((e.clientY-r.top)*H/r.height-(H-side)/2)*paper/side};
-  }
-  // Keep PNG and the existing DB schema. Resolve the previous stroke before
-  // undo, a new gesture, leaving or hiding. A late encoder cannot win.
-  let encoding=0;
-  function flushPaper(){
-    if(!encoding&&!Object.keys(active).length)return;
-    active={};encoding=0;++token;
-    NextPlay.save('coloring',template,hasPaint?paint.toDataURL():null,cv,box);
-  }
-  function commitPaper(){
-    const id=encoding=++token;
-    if(!hasPaint||!paint.toBlob){flushPaper();return}
-    paint.toBlob(blob=>{
-      if(encoding!==id)return;
-      if(!blob){flushPaper();return}
-      const reader=new FileReader();
-      reader.onerror=()=>{if(encoding===id)flushPaper()};
-      reader.onload=()=>{
-        if(encoding!==id)return;
-        encoding=0;NextPlay.save('coloring',template,reader.result,cv,box);
-      };
-      reader.readAsDataURL(blob);
-    },'image/png');
-  }
-  window.addEventListener('pagehide',flushPaper);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPaper()});
-  function restorePaper(src,renew=false){
-    const id=++token;cv.style.pointerEvents=src?'none':'';active={};clearConfirm=0;coClear.textContent='🧽 けす';
-    pctx.clearRect(0,0,paper,paper);hasPaint=false;render();
-    if(!src)return;
-    const im=new Image();
-    im.onerror=()=>{if(id===token)cv.style.pointerEvents=''};
-    im.onload=()=>{if(id===token){cv.style.pointerEvents='';pctx.globalCompositeOperation='source-over';pctx.drawImage(im,0,0,paper,paper);hasPaint=true;render();if(renew)commitPaper()}};
-    im.src=src;
-  }
-  function snapshot(){try{undo.push(hasPaint?(NextPlay.get("coloring",template)||paint.toDataURL()):null);if(undo.length>8)undo.shift();}catch(e){}}
-  function down(e){var p=pos(e);if(p.x<0||p.y<0||p.x>paper||p.y>paper)return;
-    if(encoding)flushPaper();++token;if(!Object.keys(active).length)snapshot();hasPaint=true;active[e.pointerId]=p;pctx.fillStyle=eraser?'rgba(0,0,0,1)':color;pctx.globalCompositeOperation=eraser?'destination-out':'source-over';pctx.beginPath();pctx.arc(p.x,p.y,width/2,0,6.29);pctx.fill();render();}
-  function move(e){var a=active[e.pointerId];if(!a)return;var p=pos(e);pctx.globalCompositeOperation=eraser?'destination-out':'source-over';pctx.strokeStyle=eraser?'rgba(0,0,0,1)':color;pctx.lineWidth=width;pctx.lineCap='round';pctx.lineJoin='round';pctx.beginPath();pctx.moveTo(a.x,a.y);pctx.lineTo(p.x,p.y);pctx.stroke();active[e.pointerId]=p;render();}
-  function up(e){if(!active[e.pointerId])return;delete active[e.pointerId];pctx.globalCompositeOperation='source-over';if(!Object.keys(active).length)commitPaper()}
-  cv.addEventListener('pointerdown',down);window.addEventListener('pointermove',function(e){if(cur==='coloring')move(e);});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
-  var pal=$('#co-palette');
-  const mixed=Playroom.btn(pal,'',()=>{color=mixed.dataset.hex;eraser=false;selectColor(mixed);sfx('click')});
-  mixed.hidden=true;mixed.className='art-color mixed-dot';mixed.setAttribute('aria-label','まぜた いろ');
-  function recent(hex){if(/^#[0-9a-f]{6}$/i.test(hex)){mixed.hidden=false;mixed.dataset.hex=hex;mixed.style.setProperty('--chip',hex);mixed.style.background=hex}}
-  document.addEventListener('paintChip',e=>recent(e.detail));try{recent(localStorage.getItem('asobi-last-mixed'))}catch{}
-  function selectColor(btn){if(!eraser&&width===48)width=42;
-    for(const b of pal.children)b.setAttribute('aria-pressed',String(b===btn));
-    $('#co-eraser').classList.toggle('sel',eraser);
-    $('#co-small').classList.toggle('sel',!eraser&&width===18);
-    $('#co-big').classList.toggle('sel',!eraser&&width!==18);
-  }
-  colors.forEach((c,i)=>{
-    const b=Playroom.btn(pal,'',()=>{color=c;eraser=false;selectColor(b);sfx('click')});
-    b.className='art-color';b.style.background=c;b.setAttribute('aria-label',NextPlay.names[i]);
-  });
-  selectColor(pal.children[1]);
-  function openPaper(n){
-    flushPaper();template=n;undo=[];restorePaper(NextPlay.get('coloring',n));
-    $$('.coloring-template').forEach(x=>x.classList.toggle('sel',+x.dataset.template===template));
-  }
-  $$('.coloring-template').forEach(b=>b.onclick=()=>{if(+b.dataset.template!==template){openPaper(+b.dataset.template);sfx('pop')}});
-  for(const [id,w] of [['small',18],['big',42],['eraser',48]])$('#co-'+id).onclick=()=>{
-    eraser=id==='eraser';width=w;selectColor(eraser?null:Array.from(pal.children).find(b=>b.dataset.hex===color||colors[Array.from(pal.children).indexOf(b)-1]===color));sfx('click')
-  };
-  var coClear=$('#co-clear');coClear.addEventListener('click',function(){var now=Date.now();if(now-clearConfirm<2500){flushPaper();snapshot();restorePaper(null);commitPaper();sfx('pop');clearConfirm=0;coClear.textContent='🧽 けす';}else{clearConfirm=now;coClear.textContent='もういちど おして';sfx('tak');setTimeout(function(){if(Date.now()-clearConfirm>=2400){clearConfirm=0;coClear.textContent='🧽 けす';}},2500);}});$('#co-undo').addEventListener('click',function(){if(!undo.length){sfx('tak');return}flushPaper();const u=undo.pop();restorePaper(u,true);if(!u)commitPaper();});
-  NextPlay.ready.then(()=>{if(!token)openPaper(NextPlay.last('coloring')||0)});
-  $('#co-save').addEventListener('click',function(){render();var data=cv.toDataURL('image/jpeg',.9);ARTSAVE.add('coloring',data,['きょうりゅう','うちゅうねこ','うみのおしろ','おかしのまち'][template]).then(function(){artSaved(box);sfx('yay');if(cur==='coloring'){ModeCoach.praise('yayArt');showSavedImage(data,false);}}).catch(function(){artSaved(box,'ほぞん できなかったよ\nもういちど ためしてね');sfx('tak');});});
-  return{enter:resize,resize:resize,leave:flushPaper,
-    resume(){const n=NextPlay.last('coloring');if(n!==undefined&&n!==template)openPaper(n)},
-    async fresh(){
-      flushPaper();const n=template,src=NextPlay.get('coloring',n);
-      if(!src)return;
-      const [outline,ink]=[new Image(),new Image()];outline.src=img.src;ink.src=src;
-      await Promise.all([outline.decode(),ink.decode()]);
-      const out=document.createElement('canvas');out.width=out.height=1200;
-      const o=out.getContext('2d'),s=outline.naturalWidth/2;
-      o.fillStyle='white';o.fillRect(0,0,1200,1200);o.drawImage(ink,0,0);
-      o.globalCompositeOperation='multiply';o.drawImage(outline,n%2*s,Math.floor(n/2)*s,s,s,0,0,1200,1200);
-      await ARTSAVE.add('coloring',out.toDataURL('image/jpeg',.92),'ぬりえ');
-      if(cur==='coloring'&&template===n&&NextPlay.get('coloring',n)===src&&!Object.keys(active).length){
-        undo=[src];restorePaper(null);commitPaper();artSaved(box)
-      }
-    }
-  };
-})();
-
 /* ================= 3Dおえかき / カメラ重ね合わせ ================= */
 var DRAW3D=(function(){
   var box=$('#d3-box'),cv=$('#d3-cv'),ctx=cv.getContext('2d'),video=$('#d3-video');
@@ -7995,7 +7965,7 @@ var GP=(function(){
 hooks.kazu={enter:KZ.enter,leave:KZ.leave};
 hooks.koro={enter(){if(!KR)KR=createKoro();KR.resize()},leave(){KR?.leave()}};
 hooks.oekaki={enter:OE.resize,leave:OE.leave};
-hooks.coloring={enter:COLORING.enter,leave:COLORING.leave};
+hooks.coloring={enter(){COLORING.enter()},leave(){COLORING.leave()}};
 hooks.draw3d={enter:DRAW3D.enter,leave:DRAW3D.leave};
 hooks.gallery={enter:GALLERY.enter,leave:GALLERY.leave};
 hooks.brain={enter:BRAIN.enter,leave:BRAIN.leave};

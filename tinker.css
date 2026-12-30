@@ -1,7 +1,23 @@
-#scr-spark .spark-body nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:stretch;gap:7px;width:100%}
-#scr-spark .spark-body nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:clamp(13px,1.55vw,18px);min-width:0;min-height:62px;white-space:nowrap;padding:6px 2px;line-height:1.15;border-radius:18px}
-#scr-spark .spark-body nav button svg{width:33px;height:29px}
-#scr-spark .spark-body nav button[aria-pressed=true] svg{background:#fff9eb;border-radius:12px;padding:1px}
+/* Eight illustrated tabs, always accessible without horizontal scrolling. */
+#scr-spark .spark-body nav.lab-isles{width:100%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(5px,.92vw,13px);align-items:stretch}
+#scr-spark .lab-isles button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ font-size:clamp(14px,1.55vw,19px);line-height:1.16;white-space:nowrap;min-height:55px;min-width:0;
+ background:#fff;color:#214457;font-weight:800;border:2px solid white;border-radius:18px;
+ padding:1px 1px 4px;gap:4px;box-shadow:0 2px 0 #bfd7dc,0 3px 5px #31566c16;position:relative;
+}
+#scr-spark .lab-isles button svg{width:100%;height:clamp(32px,5.9vh,64px);border-radius:14px 14px 7px 7px;pointer-events:none}
+#scr-spark .lab-isles button[aria-pressed=true]{box-shadow:0 3px 0 #0e4f55;background:#086b67;border-color:#086b67;color:white}
+#scr-spark .lab-isles button[aria-pressed=true]:after{content:"✓";display:grid;place-items:center;position:absolute;right:1px;top:1px;font-size:14px;line-height:1;width:21px;height:21px;background:#096863;border:2px solid #fff;color:#fff;border-radius:50%}
+#scr-spark .lab-isles button:active{box-shadow:none}
+@media(max-width:940px) and (orientation:landscape){
+ #scr-spark .lab-isles button{font-size:clamp(12px,1.54vw,15px)}
+}
+@media(orientation:portrait),(max-width:739px){
+ #scr-spark .spark-body nav.lab-isles{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:10px}
+ #scr-spark .lab-isles button{font-size:clamp(13px,2.25vw,23px)}
+ #scr-spark .lab-isles button svg{height:clamp(30px,5vh,70px)}
+}
 #scr-spark .glow-progress{position:absolute;left:50%;top:4%;transform:translateX(-50%);display:flex;gap:6px;font-size:23px;color:#efffff;z-index:5;pointer-events:none}
 #scr-spark .glow-progress i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#182443;border:2px solid white;line-height:1;font-style:normal}
 #scr-spark .glow-progress .glowing{background:#fff0a4;border-color:#ffc445;color:#824812}
@@ -32,4 +48,67 @@ dialog.tinker161 .wire-kit:not([hidden]){display:grid;grid-template-columns:repe
 dialog.tinker161 .wire-kit button{background:#f6f2ea;color:#4e5756;border:1px dashed #827960}
 dialog.tinker161 .wire-kit button[aria-pressed=true]{color:#175650;background:#e5fbeb;border:1px solid #23645b}
 @media(max-height:730px){dialog.tinker161 .tinker-pic svg{max-height:23dvh}dialog.tinker161:has(.wire-kit:not([hidden])) .tinker-pic svg{max-height:20dvh}}
-@media(max-width:729px){#scr-spark .spark-body nav{grid-template-columns:repeat(4,minmax(0,1fr))}#scr-spark .spark-body nav button{white-space:normal}dialog.tinker161 .labTabs158{grid-template-columns:1fr 1fr}dialog.tinker161 .play-row{display:grid;grid-template-columns:1fr 1fr}dialog.tinker161 .tinker-result:not(:empty){position:static;justify-content:center}dialog.tinker161 h2{padding-right:75px;font-size:18px}}
+@media(max-width:729px){dialog.tinker161 .labTabs158{grid-template-columns:1fr 1fr}dialog.tinker161 .play-row{display:grid;grid-template-columns:1fr 1fr}dialog.tinker161 .tinker-result:not(:empty){position:static;justify-content:center}dialog.tinker161 h2{padding-right:75px;font-size:18px}}
+
+/* Switch bench • the object and the experiment record stay in view together. */
+dialog.lab158.tinker161[open]{
+ width:min(96vw,1170px);max-width:none;max-height:96vh;max-height:96dvh;
+ border:3px solid white;box-shadow:0 6px 0 #84aebe,0 14px 35px #07294b36;
+ padding:12px clamp(13px,2.3vw,32px);background:#f0f9fe;color:#193f55
+}
+dialog.tinker161 .labTabs158 button{
+ display:flex;align-items:center;justify-content:center;gap:7px;font-size:clamp(14px,1.83vw,23px);
+ min-height:54px;background:#fff;color:#254860;box-shadow:0 3px #bdd4dd;border:2px solid #fff
+}
+dialog.tinker161 .labTabs158 button svg{width:31%;max-height:40px;pointer-events:none;border-radius:10px}
+dialog.tinker161 .labTabs158 button .button-art{height:34px;width:31px}
+dialog.tinker161 .labTabs158 button[aria-pressed=true]{background:#096b6d;color:#fff;border-color:#096b6d;box-shadow:0 3px #104a5b}
+dialog.tinker161 .labTabs158 button:active{transform:translateY(2px)}
+dialog.tinker161 .tinker-pic svg{max-height:min(40vh,390px);margin:12px auto 0}
+dialog.tinker161.wire-mode .tinker-pic svg{max-height:min(33vh,340px)}
+dialog.tinker161 .log158 .lab-record{
+ display:flex;justify-content:space-evenly;align-items:center;gap:6px;min-height:68px;
+ padding:5px;background:#f9fdff;border:2px dashed #a8c4d3;border-radius:18px
+}
+dialog.tinker161 .log158 .tried{background:white;border-style:solid}
+dialog.tinker161 .log158 .observed160{background:#fff5c8;border-color:#dc9b3b;box-shadow:0 2px 0 #efbc60}
+dialog.tinker161 .lab-record em{font-style:normal}
+dialog.tinker161 .lab-record svg{margin:0;max-width:54%;height:auto}
+dialog.tinker161 .lab-record .trial-hole{display:none}
+dialog.tinker161 .lab-record span{font-size:clamp(15px,1.9vw,21px)}
+dialog.tinker161 .lab-record.tried span{font-size:clamp(14px,1.7vw,19px)}
+dialog.tinker161 .lab-record em{padding-left:4px}
+dialog.tinker161 .lab-record.tried em{display:block;line-height:1.2;padding-left:0}
+dialog.tinker161 .play-row button:not(.switch158){border:2px solid #bbd9e1;background:white;color:#19495f;box-shadow:0 3px #bbd9e1}
+dialog.tinker161 .play-row button:not(.switch158)[aria-pressed=true]{color:white;background:#166480;border-color:#166480;box-shadow:0 3px #0e4e65}
+dialog.tinker161 .play-row .switch158{font-size:clamp(21px,2.7vw,32px);border:3px solid white;min-width:26%}
+dialog.tinker161 .play-row .switch158[aria-pressed=true]{outline:3px solid #164c78;outline-offset:0;box-shadow:inset 1px 3px 4px #35174541}
+dialog.tinker161 .wire-kit button{background:#fff;border:2px solid #c9d9e6;box-shadow:0 3px #bacfdd}
+dialog.tinker161 .wire-kit button[aria-pressed=true]{border:2px solid #288584;box-shadow:0 3px #287373}
+@media(orientation:portrait) and (min-width:730px){
+ dialog.lab158.tinker161[open]{padding-block:22px}
+ dialog.tinker161 .labTabs158 button{flex-direction:column;font-size:18px;gap:6px}
+ dialog.tinker161 .labTabs158 button svg{width:85%;max-height:54px}
+ dialog.tinker161 .labTabs158 button .button-art{width:54px;height:54px}
+ dialog.tinker161 .lab-record.tried em{display:inline}
+ dialog.tinker161 .log158 .lab-record{min-height:113px;flex-direction:column;font-size:20px}
+ dialog.tinker161 .lab-record svg{max-width:80%}
+ dialog.tinker161 .play-row .switch158{min-height:82px}
+ dialog.tinker161 .play-row,.lab158.tinker161 .log158,.lab158.tinker161 .tinker-pic svg{margin-top:19px}
+}
+@media(max-height:730px){
+ dialog.tinker161 .tinker-pic svg{max-height:33vh}
+ dialog.tinker161.wire-mode .tinker-pic svg{max-height:24vh}
+ dialog.tinker161 .log158 .lab-record{min-height:57px}
+ dialog.tinker161 .play-row .switch158{min-height:56px}
+}
+
+dialog.tinker161 .labTabs158 button span{white-space:nowrap}
+dialog.tinker161 .tinker-pic{overflow:hidden;border-radius:22px}
+dialog.tinker161 .tinker-pic>svg{border-radius:22px;display:block;width:auto;max-width:100%}
+dialog.tinker161 .labTabs158 button:nth-child(4) .button-art{max-width:18%}
+dialog.tinker161 .play-row .switch158:is(.a,.b){border:none}
+dialog.tinker161 .wire-kit:not([hidden]){margin-top:9px}
+@media(min-width:730px) and (max-width:860px) and (orientation:landscape){
+ dialog.tinker161 .labTabs158 button{font-size:14px}
+}

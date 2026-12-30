@@ -18,7 +18,7 @@ window.Feel=(()=>{
   function apply(){
     const s=still(),b=document.getElementById('set-still'),c=document.getElementById('set-calm');
     document.body.classList.toggle('motion-off',s);
-    b.textContent=s?'停止中':'動きあり';b.setAttribute('aria-pressed',String(s));
+    b.textContent=s?'停止中':'動きあり';b.setAttribute('aria-pressed',String(!s));
     b.disabled=os.matches;if(os.matches)b.textContent='端末で停止';
     if(s&&!quiet){PREF.gentle=PREF.calm;PREF.calm=true}
     if(!s&&quiet){PREF.calm=PREF.gentle;delete PREF.gentle}
@@ -72,11 +72,11 @@ window.Feel=(()=>{
       const b=e.target.closest('button,[role=button],[data-zone]');
       if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return;
       down.set(e.pointerId,b);b.setAttribute('data-contact','');
-      if(b.matches('.isle,.pilot,.routes button,.ferry button,.port-close,#kz-stencil,.railAlbum button'))click();
+      if(b.matches('.isle,.pilot,.routes button,.ferry button,.port-close,.topbar .more-tools,.topbar .mode-help,.topbar .pace-button,.guide-launch,#settings-open,#settings-back,#kz-stencil,.railAlbum button'))click();
       // Keep the finger clear of the symbol, without changing the hit area.
-      if(!still()&&!light()&&b.matches('.mode-help,.topbar button,.picks button,.feature button,.stencil-grid button,.ds-print button,.ks-compare-choices button,#ks-answers button,#kr-tools button')){
+      if(!still()&&!light()&&!PREF.calm&&b.matches('.mode-help,.topbar button,.picks button,.feature button,.stencil-grid button,.ds-print button,.ks-compare-choices button,#ks-answers button,#kr-tools button')){
         const art=b.querySelector('.emblem,svg,canvas,img');
-        if(art&&art.animate)art.animate([{translate:'0 0'},{translate:'0 -5px',offset:.4},{translate:'0 0'}],{duration:180,easing:'ease-out'});
+        if(art&&art.animate)art.animate([{translate:'0 0'},{translate:'0 -3px',offset:.4},{translate:'0 0'}],{duration:145,easing:'ease-out'});
       }
     },true);
     for(const n of ['pointercancel','pointerup','lostpointercapture'])window.addEventListener(n,release,true);

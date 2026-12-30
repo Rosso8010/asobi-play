@@ -1,6 +1,7 @@
 /* Keep regular home taps instant. Instructions are opt-in and work offline. */
 window.addEventListener('DOMContentLoaded',()=>{
   const tips={
+
   "journey": "きょうの 10もんに ちょうせん！ だいぼうけんは つづきから あそべるよ。",
   "spark": "スイッチを ひとつずつ おして、どこが かわるか みてみよう。",
   "mix": "えのぐを ひとしずく。ゆびで くるくる まぜて、おてほんの いろに ちかづけよう。",
@@ -22,6 +23,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   "kanji": "かんじを ひとかくずつ なぞろう。よみかたも きけるよ。",
   "collection": "ガチャポンの なかまを みてみよう。どんな おたからが あるかな？"
 };
+  // The original twenty narration IDs are positional. Keep their order stable.
+  tips.romaji='ほしのこと てがみを おくろう！ ひかる キーを じゅんに おそう。キーボードでも できるよ。';
   const launch=document.createElement('button');
   launch.className='guide-launch';launch.type='button';launch.textContent='？ あそびかた';
   launch.setAttribute('aria-haspopup','dialog');
@@ -36,7 +39,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   const grid=panel.querySelector('.guide-icons'),[again,play]=panel.querySelectorAll('.guide-do button');
   document.body.append(panel);
   let current;
-  const tell=()=>RushStudio.say(tips[current],'ja-JP',.95,{keys:['?guide'+Object.keys(tips).indexOf(current)]});
+  const tell=()=>RushStudio.say(tips[current],'ja-JP',.95,current==='romaji'?{}:{keys:['?guide'+Object.keys(tips).indexOf(current)]});
   function pick(b){
     current=b.dataset.mode;
     for(const t of grid.children)t.setAttribute('aria-pressed',String(t===b));
@@ -45,7 +48,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     panel.querySelector('p').textContent=tips[current];
     panel.scrollTop=0;tell();
   }
-  for(const card of document.querySelectorAll('.home-grid .home-card')){
+  for(const card of [...document.querySelectorAll('.home-grid .home-card'),document.querySelector('#shortcut-romaji')]){
     const b=document.createElement('button');
     b.dataset.mode=card.dataset.go;
     b.setAttribute('aria-label',card.querySelector('.card-name').textContent);
@@ -59,7 +62,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   panel.onclose=()=>{if(cur==='home')RushStudio.stop()};
   play.onclick=()=>{panel.close();show(current)};
   launch.onclick=()=>{
-    const last=document.querySelector('.home-card.recent')?.dataset.go;
+    let last=document.querySelector('.home-card.recent')?.dataset.go;
+    if(!last)try{last=localStorage.getItem('asobi-last-mode-v1')}catch{}
     again.hidden=!PREF.speech;
     panel.showModal();pick([...grid.children].find(b=>b.dataset.mode===last)||grid.firstElementChild);
   };

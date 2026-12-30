@@ -5,9 +5,9 @@ const zones=[
  ['かずと しかけ','kazu koro bakery keisan calc','かたちに はめよう|レールを ひこう|パンを ふくろに|こたえを みつけよう|すうじで あそぼう',50,40,'#167b70'],
  ['アトリエ','mix oekaki','くるくる まぜよう|じゆうに かこう',83,40,'#c04072'],
  ['おとのもり','ear piano uta sampler','おとを まねっこ|けんばんを ひこう|うたと てびょうし|リズムを つくろう',26,88,'#8051ac'],
- ['ことばのおか','abc hiragana katakana kanji','ABCを かこう|あ を なぞろう|ア を なぞろう|かんじに ちょうせん',73,88,'#2a65aa']
+ ['ことばのおか','abc hiragana katakana kanji romaji','ABCを かこう|あ を なぞろう|ア を なぞろう|かんじに ちょうせん|キーで てがみを おくろう',73,88,'#2a65aa']
 ].map(([name,ids,hints,x,y,color])=>({name,ids:ids.split(' '),hints:hints.split('|'),x,y,color}));
-const card=id=>grid.querySelector('[data-go="'+id+'"]'),name=id=>card(id).querySelector('.card-name').textContent;
+const card=id=>id==='romaji'?q('#shortcut-romaji'):grid.querySelector('[data-go="'+id+'"]'),name=id=>card(id).querySelector('.card-name').textContent;
 const artCache=new Map();
 function art(id){
  const prefix='art'+(++serial)+'-';
@@ -167,6 +167,7 @@ function render(){
  if(key!==ferryKey){
  ferryKey=key;
  bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+slots.map(pair=>shortcut(...pair)).join('')+'<button class="pinGame158" aria-label="ちかみちを えらぶ">⚑<small>ちかみち</small></button></div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>もういちど</small>'+name(last)+'</span>›</button>':'');
+ if(view==='list'&&last!=='romaji')bar.insertAdjacentHTML('beforeend','<button class="quick-type" data-start="romaji">'+art('romaji')+'ローマ字</button>');
  const action=bar.querySelector('.quickgame');if(action&&last)bar.querySelector('.quickgame[data-start="'+last+'"]')?.classList.add('lastplay');
  }
  if(view==='list'){stage.replaceChildren();lastScene='';return}
