@@ -54,7 +54,7 @@
         // The pad edits the same value with setRangeText, including selections.
         field.readOnly=!device;
       });
-      box.querySelectorAll('.studio-device').forEach(function(b){b.setAttribute('aria-pressed',String(device));});
+
       box.querySelectorAll('.studio-kana').forEach(function(panel){panel.open=!device&&panel===keys;});
       box.querySelectorAll('.studio-kana-actions[aria-label]').forEach(function(c){c.replaceChildren();});
     }
@@ -76,16 +76,37 @@
       box.querySelectorAll('.studio-kana').forEach(function(other){other.open=other===keys;});
       loadKanaDictionary();
     }
+    // Never rely on a scripted focus to raise iPad's software keyboard.
+    // A direct tap on either field stays native. The explicit button opens a
+    // separate, browser-owned text entry dialog in that same trusted click.
+    function fieldLabel(){
+      if(fields.length>1)return name===fields[0]?'なまえ':'せつめい';
+      return name.closest('label')?.firstChild?.nodeValue?.trim()||'なまえ';
+    }
     var deviceButton=button('端末キーボード',function(){
       capture();
+      var before=name.value,from=0,to=before.length;
+      // prompt is single-line. Keep the other lines of an existing caption.
+      if(before.includes('\n')){
+        from=before.slice(0,position).lastIndexOf('\n')+1;
+        to=before.indexOf('\n',position);if(to<0)to=before.length;
+      }
+      var value=null;
+      try{value=window.prompt(fieldLabel()+(to-from<before.length?'（この ぎょう）':''),before.slice(from,to));}catch(_){}
+      if(value===null){
+        // Cancel (or blocked system dialog) must leave the existing text intact.
+        if(!keys.open){setMode(false);openKeys()}
+        return;
+      }
+      if(name.maxLength>=0&&before.length-(to-from)+value.length>name.maxLength){
+        setMode(true);tip.textContent=name.maxLength+'もじ まで。もとの ことばを のこしたよ';return;
+      }
       setMode(true);
-      // Keep the native focus in the tap handler. No timer or promise before focus.
-      name.focus();
-      if(name.selectionStart!==position||name.selectionEnd!==end)name.setSelectionRange(position,end);
-      // Native selection and scrolling belong to the OS when its keyboard opens.
+      if(value!==before.slice(from,to))replace(value,from,to);
+      tip.textContent='かきたい ところを タップしてね';
     });
     deviceButton.className='studio-device';
-    deviceButton.setAttribute('aria-pressed',String(usingDevice()));
+    deviceButton.setAttribute('aria-haspopup','dialog');
     holder.append(keys,deviceButton);
     var tip=document.createElement('small');
     tip.textContent='かきたい ところを タップしてね';
@@ -124,6 +145,15 @@
     }
     function showKeys(){
       grid.replaceChildren();
+      if(alphabet){
+        var rows=['1234567890','ABCDEFGHIJ','KLMNOPQRST','UVWXYZ-+!?'];
+        if(alphabet===2)rows=rows.map(function(row){return row.toLowerCase()});
+        rows.forEach(function(row,y){Array.from(row).forEach(function(ch,x){
+          var key=button(ch,function(){replace(ch,position,end)});
+          key.dataset.kana=ch;key.style.gridColumn=x+1;key.style.gridRow=y+1;grid.appendChild(key);
+        })});
+        return;
+      }
       var columns=extra?['がぎぐげご','ざじずぜぞ','だぢづでど','ばびぶべぼ','ぱぴぷぺぽ','ぁぃぅぇぉ','ゃ ゅ ょ','っー   ']:['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','や ゆ よ','らりるれろ','わ を ん'];
       columns.forEach(function(column,index){
         Array.from(column).forEach(function(ch,row){
@@ -160,7 +190,16 @@
       });
       return true;
     }
-    actions.appendChild(button('が・ゃ・っ',function(){extra=!extra;showKeys();this.textContent=extra?'あ・い・う':'が・ゃ・っ';}));
+    var alphabet=0;
+    var kanaToggle=button('が・ゃ・っ',function(){
+      if(alphabet){alphabet=0;extra=false}else extra=!extra;
+      this.textContent=extra?'あ・い・う':'が・ゃ・っ';abcToggle.textContent='ABC 123';showKeys()
+    });
+    var abcToggle=button('ABC 123',function(){
+      alphabet=alphabet===1?2:1;
+      kanaToggle.textContent='あいうえお';this.textContent=alphabet===1?'abc 123':'ABC 123';showKeys()
+    });
+    actions.append(kanaToggle,abcToggle);
     actions.appendChild(button('⌫ けす',function(){
       var start=position;
       if(position===end&&position>0){

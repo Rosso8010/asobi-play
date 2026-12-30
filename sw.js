@@ -1,5 +1,5 @@
 /* あそびのくに offline cache */
-var CACHE = 'asobi-v164.1-play-r1' + self.registration.scope;
+var CACHE = 'asobi-v164.2-play-r1' + self.registration.scope;
 var ASSETS = [
   './fieldbook.css','./fieldbook.js','./footprints.css','./footprints.js', './tinker.css','./tinker.js', './curator.css', './curator.js', './paint-lab.css', './paint-lab.js', './tile-trace.js','./tile-trace.css', './number-walk.js','./number-walk.css', './star-counter.js','./star-counter.css', './key-stage.css', './key-stage.js', './pitch-room.js', './pitch-room.css', './music-room.css', './pad-table.js', './pad-table.css',
   './numbers160.css','./workshop.css','./workshop.js','./letters.css','./letters.js',
@@ -288,7 +288,7 @@ self.addEventListener('message',function(e){
   e.waitUntil(caches.open(CACHE).then(c=>c.keys()).then(keys=>{
     const urls=new Set(keys.map(k=>k.url));
     const ready=ASSETS.every(u=>urls.has(new URL(encodeURI(u),self.registration.scope).href));
-    e.ports[0].postMessage({ready,version:'2026.12.30-v164.1'});
+    e.ports[0].postMessage({ready,version:'2026.12.30-v164.2'});
   }).catch(()=>e.ports[0].postMessage({ready:false})));
 
 });
