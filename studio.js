@@ -25,6 +25,7 @@
     }).then(function(data){kanaDictionary=data;return data;}).catch(function(){kanaDictionaryRequest=null;return null;});
     return kanaDictionaryRequest;
   }
+  var entryID=0;
   function addKanaKeys(name,box,options){
     options=options||{};
     box=box||name.closest('.studio-dialog');
@@ -39,17 +40,17 @@
     holder.className='studio-keyboard';
     (options.after||name.parentNode).after(holder);
     if(box.classList.contains('studio-dialog'))box.parentNode.classList.add('studio-writing');
-    // Let the very first tap land on an ordinary editable field. Never prime
-    // iPad's text session with inputmode=none or focus the field on open.
+    // A direct tap starts a normal browser edit. Only the optional kana pad
+    // ever makes a field read-only. No programmatic focusing on open.
     box.dataset.keyboard='device';
-    fields.forEach(function(field){field.inputMode='text';});
+    fields.forEach(function(field){if(!field.id)field.id='studio-entry-'+(++entryID);field.dataset.textEntry='';});
     function usingDevice(){return box.dataset.keyboard==='device';}
     function setMode(device){
       // Only fields in the same editor share the selected input mode.
       var active=document.activeElement;
       if(box.contains(active)&&active.matches('input,textarea')&&(!device||active.readOnly))active.blur();
       box.dataset.keyboard=device?'device':'kana';
-      box.querySelectorAll('input,textarea').forEach(function(field){
+      box.querySelectorAll('[data-text-entry]').forEach(function(field){
         // Read-only only while the child explicitly uses the kana panel.
         // The pad edits the same value with setRangeText, including selections.
         field.readOnly=!device;
@@ -59,6 +60,7 @@
       box.querySelectorAll('.studio-kana-actions[aria-label]').forEach(function(c){c.replaceChildren();});
     }
     function showRecipient(field){
+      deviceButton.htmlFor=field.id;
       if(fields.length===1)return;
       fields.forEach(function(f){f.parentNode.classList.toggle('is-writing164',f===field)});
       deviceButton.setAttribute('aria-controls',field.id);
@@ -76,43 +78,34 @@
       box.querySelectorAll('.studio-kana').forEach(function(other){other.open=other===keys;});
       loadKanaDictionary();
     }
-    // Never rely on a scripted focus to raise iPad's software keyboard.
-    // A direct tap on either field stays native. The explicit button opens a
-    // separate, browser-owned text entry dialog in that same trusted click.
-    function fieldLabel(){
-      if(fields.length>1)return name===fields[0]?'なまえ':'せつめい';
-      return name.closest('label')?.firstChild?.nodeValue?.trim()||'なまえ';
-    }
-    var deviceButton=button('端末キーボード',function(){
-      capture();
-      var before=name.value,from=0,to=before.length;
-      // prompt is single-line. Keep the other lines of an existing caption.
-      if(before.includes('\n')){
-        from=before.slice(0,position).lastIndexOf('\n')+1;
-        to=before.indexOf('\n',position);if(to<0)to=before.length;
-      }
-      var value=null;
-      try{value=window.prompt(fieldLabel()+(to-from<before.length?'（この ぎょう）':''),before.slice(from,to));}catch(_){}
-      if(value===null){
-        // Cancel (or blocked system dialog) must leave the existing text intact.
-        if(!keys.open){setMode(false);openKeys()}
-        return;
-      }
-      if(name.maxLength>=0&&before.length-(to-from)+value.length>name.maxLength){
-        setMode(true);tip.textContent=name.maxLength+'もじ まで。もとの ことばを のこしたよ';return;
-      }
-      setMode(true);
-      if(value!==before.slice(from,to))replace(value,from,to);
-      tip.textContent='かきたい ところを タップしてね';
-    });
+    // The keyboard control is a real label for the original editable field.
+    // Leave focus to the browser's own label activation. In particular, never
+    // open another input window, rewrite the field or defer focus to a timer.
+    var deviceButton=document.createElement('label');
     deviceButton.className='studio-device';
-    deviceButton.setAttribute('aria-haspopup','dialog');
-    holder.append(keys,deviceButton);
+    deviceButton.textContent='端末キーボード';
+    deviceButton.tabIndex=0;
+    deviceButton.setAttribute('role','button');
+    deviceButton.addEventListener('click',function(){
+      capture();
+      if(!usingDevice())setMode(true);
+    });
+    deviceButton.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();deviceButton.click();}
+    });
+    var fastLetters=button('ABC 123',function(){
+      capture();setMode(false);alphabet=1;
+      showKeys();openKeys();
+    });
+    fastLetters.className='studio-letters';
+    fastLetters.setAttribute('aria-label','えいごと すうじ');
+    holder.append(keys,fastLetters,deviceButton);
     var tip=document.createElement('small');
-    tip.textContent='かきたい ところを タップしてね';
+    tip.textContent='かきたい ところを タップ。キーが でないときは「あいうえお」か「ABC 123」';
     holder.appendChild(tip);
     summary.addEventListener('click',function(e){
-      if(keys.open){e.preventDefault();capture();setMode(true);return;}
+      if(keys.open&&!alphabet){e.preventDefault();capture();setMode(true);return;}
+      if(alphabet){alphabet=0;extra=false;kanaToggle.textContent='が・ゃ・っ';abcToggle.textContent='ABC 123';showKeys()}
       e.preventDefault();
       capture();
       setMode(false);
@@ -145,8 +138,12 @@
     }
     function showKeys(){
       grid.replaceChildren();
+      holder.dataset.letters=String(!!alphabet);
+      kanaToggle.hidden=!!alphabet;abcToggle.hidden=!alphabet;
+      abcToggle.textContent=alphabet===1?'こもじ abc':'おおもじ ABC';
+
       if(alphabet){
-        var rows=['1234567890','ABCDEFGHIJ','KLMNOPQRST','UVWXYZ-+!?'];
+        var rows=['1234567890','QWERTYUIOP','ASDFGHJKL-','ZXCVBNM+!?'];
         if(alphabet===2)rows=rows.map(function(row){return row.toLowerCase()});
         rows.forEach(function(row,y){Array.from(row).forEach(function(ch,x){
           var key=button(ch,function(){replace(ch,position,end)});
@@ -197,7 +194,7 @@
     });
     var abcToggle=button('ABC 123',function(){
       alphabet=alphabet===1?2:1;
-      kanaToggle.textContent='あいうえお';this.textContent=alphabet===1?'abc 123':'ABC 123';showKeys()
+      showKeys()
     });
     actions.append(kanaToggle,abcToggle);
     actions.appendChild(button('⌫ けす',function(){

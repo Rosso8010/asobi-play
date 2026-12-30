@@ -106,7 +106,14 @@
 .studio-keyboard summary:before{content:'▸'}
 .studio-keyboard details[open] summary:before{content:'▾'}
 .kana-host .studio-keyboard .studio-device{position:absolute;top:0;right:0}
-.studio-keyboard details[open] summary,.kana-host .studio-keyboard .studio-device{background:#106f66;border-color:#106f66;color:white}
+.kana-host .studio-keyboard .studio-device{width:39%;font-family:inherit;border-radius:13px;text-decoration:none;user-select:none;-webkit-user-select:none}
+.kana-host .studio-keyboard summary{width:30%}
+.kana-host .studio-keyboard button.studio-letters{position:absolute;left:31%;top:0;width:29%;border:1px solid #96b9ad;border-radius:13px;min-height:46px;padding:3px 0;margin:0;font:inherit;font-weight:700;line-height:1.2;color:#24574e;background:#edf5ee;box-shadow:none}
+.kana-host .studio-keyboard:not([data-letters=true]) details[open] summary,
+.kana-host .studio-keyboard[data-letters=true] details[open]+button.studio-letters,
+.kana-host[data-keyboard=device] .studio-keyboard .studio-device{background:#106f66;border-color:#106f66;color:white}
+.kana-host .studio-device:focus-visible{outline:3px solid #174992;outline-offset:2px}
+@media(max-width:550px){.kana-host .studio-keyboard :is(summary,button.studio-letters,.studio-device){font-size:13px}.kana-host .studio-keyboard .studio-device:before{display:none}}
 .kana-host .studio-keyboard .studio-device:before{content:'⌨';font-size:1.15em}
 .studio-keyboard .studio-kana-grid{margin-top:9px}
 .studio-keyboard small{display:none}
