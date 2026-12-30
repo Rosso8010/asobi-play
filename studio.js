@@ -39,17 +39,20 @@
     holder.className='studio-keyboard';
     (options.after||name.parentNode).after(holder);
     if(box.classList.contains('studio-dialog'))box.parentNode.classList.add('studio-writing');
-    if(options.nativeFirst)box.dataset.keyboard='device';
-    if(!usingDevice())fields.forEach(function(field){field.inputMode='none';});
+    // Let the very first tap land on an ordinary editable field. Never prime
+    // iPad's text session with inputmode=none or focus the field on open.
+    box.dataset.keyboard='device';
+    fields.forEach(function(field){field.inputMode='text';});
     function usingDevice(){return box.dataset.keyboard==='device';}
     function setMode(device){
       // Only fields in the same editor share the selected input mode.
       var active=document.activeElement;
-      if(box.contains(active)&&active.matches('input,textarea'))active.blur();
+      if(box.contains(active)&&active.matches('input,textarea')&&(!device||active.readOnly))active.blur();
       box.dataset.keyboard=device?'device':'kana';
       box.querySelectorAll('input,textarea').forEach(function(field){
-        if(device)field.removeAttribute('inputmode');
-        else field.inputMode='none';
+        // Read-only only while the child explicitly uses the kana panel.
+        // The pad edits the same value with setRangeText, including selections.
+        field.readOnly=!device;
       });
       box.querySelectorAll('.studio-device').forEach(function(b){b.setAttribute('aria-pressed',String(device));});
       box.querySelectorAll('.studio-kana').forEach(function(panel){panel.open=!device&&panel===keys;});
@@ -79,16 +82,16 @@
       // Keep the native focus in the tap handler. No timer or promise before focus.
       name.focus();
       if(name.selectionStart!==position||name.selectionEnd!==end)name.setSelectionRange(position,end);
-      name.scrollIntoView({block:'nearest'});
+      // Native selection and scrolling belong to the OS when its keyboard opens.
     });
     deviceButton.className='studio-device';
     deviceButton.setAttribute('aria-pressed',String(usingDevice()));
     holder.append(keys,deviceButton);
     var tip=document.createElement('small');
-    tip.textContent='キーが でないときは「あいうえお」を おしてね';
+    tip.textContent='かきたい ところを タップしてね';
     holder.appendChild(tip);
     summary.addEventListener('click',function(e){
-      if(keys.open)return; // The built-in disclosure can still collapse the kana pad.
+      if(keys.open){e.preventDefault();capture();setMode(true);return;}
       e.preventDefault();
       capture();
       setMode(false);
