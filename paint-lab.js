@@ -106,28 +106,112 @@ window.PaintLab=(()=>{
     if(k===3){g.strokeStyle='#ffffffa3';g.lineWidth=2;g.beginPath();g.moveTo(-12,13);g.lineTo(5,-5);g.stroke()}
     g.restore()
   }
+  // Keep only the motif, never a full canvas or drawing. Leave saved artwork untouched.
+  let pending=null;
   function fabric({d,row,color,last,place,use,swap}){
     const read=(key,alt)=>{try{return JSON.parse(localStorage.getItem(key))||alt}catch{return alt}};
     const inks=key=>{const a=read(key,[]);return Array.isArray(a)?a.filter(c=>/^#[0-9a-f]{6}$/i.test(c)):[]};
     const {names,pigments,hex,keepSwatch}=Atelier.kit;
     d.classList.add('shelf161');row.classList.add('studio-shelf157');
     const msg=d.querySelector('p');
-    row.innerHTML=`<div class="fabric-desk"><div class="fabric-paper"><canvas class="paint-swatch157" width="512" height="328" aria-label="もようの みほん"></canvas></div>
+    row.innerHTML=`<div class="fabric-desk"><div class="fabric-paper"><canvas class="paint-swatch157" width="512" height="328" aria-label="もようの みほん"></canvas><div class="loom162" role="group" aria-label="１こずつ いろを かえる"></div></div>
     <div class="fabric-items"><div class="fabric-inks"></div><div class="fabric-chips"></div><div class="fabric-recipe"></div></div></div>
     <div class="fabric-tools"></div><div class="fabric-tools last"></div>`;
     const board=row.querySelector('canvas'),ctx=board.getContext('2d'),sides=row.querySelector('.fabric-inks'),chips=row.querySelector('.fabric-chips'),
       recipe=row.querySelector('.fabric-recipe'),options=row.querySelector('.fabric-tools'),actions=row.querySelector('.last');
     const colors=[...new Set([last,color,...inks('asobi-color-pin-v1').slice(0,6),...inks('asobi-mix-book-v1').slice(0,12),'#e94756','#f7bf25','#007c8c','#414bb8',...pigments.map(hex)])].filter(c=>/^#[0-9a-f]{6}$/i.test(c));
-    const palette=[color,colors.find(c=>c!==color)];
-    let side=0,shape=0,layout=0;
+    // A distinct second thread makes the first tap visible even when recent paints are similar.
+    const contrast=c=>[1,3,5].reduce((d,i)=>d+(parseInt(c.slice(i,i+2),16)-parseInt(color.slice(i,i+2),16))**2,0);
+    const palette=[color,colors.find(c=>contrast(c)>19000)||colors.find(c=>c!==color)];
+    const initial=palette.slice();
+    let side=0,shape=0,layout=0,stroke=null,twin=!!pending?.twin;
+    if(pending){
+      ({side,shape,layout}=pending);palette.splice(0,2,...pending.palette);
+      for(const c of palette)if(!colors.includes(c))colors.unshift(c)
+    }
+    // Keep changes local to the stamp. The transparent print canvas never includes controls.
+    const edits=new Set(pending?.edits),undo=[],loom=row.querySelector('.loom162');
+    function snapshot(){return {side,shape,layout,twin,edits:[...edits],palette:palette.slice()}}
+    function before(){if(undo.length>=32)undo.shift();undo.push(snapshot())}
+    function restore(s){
+      if(!s)return;
+      ({side,shape,layout}=s);twin=!!s.twin;palette.splice(0,2,...s.palette);
+      edits.clear();for(const n of s.edits)edits.add(n);
+      paint()
+    }
+    const thread=(x,y)=>[0,(x+y)%2,y%2,x%2][layout]^Number(edits.has(y*5+x));
+    // A paired stroke changes thread colours only. The centre column is
+    // its own partner. Switching the tool on never rewrites an existing design.
+    function stitch(n,value=1-thread(n%5,Math.floor(n/5))){
+      const y=Math.floor(n/5),other=y*5+4-n%5,changed=[];
+      for(const id of twin&&n!==other?[n,other]:[n]){
+        if(thread(id%5,y)===value)continue;
+        if(edits.has(id))edits.delete(id);else edits.add(id);
+        changed.push(id)
+      }
+      if(changed.length)paint(changed);
+    }
+    const cells=Array.from({length:15},(_,i)=>{
+      const b=Playroom.btn(loom,'',()=>{if(!stroke){before();stitch(i);window.StudioSound?.sound?.('drop',i%5)}});b.dataset.stitch=i;
+      b.setAttribute('aria-label',(1+Math.floor(i/5))+'だんめ '+(i%5+1)+'こめの いろ');return b
+    });
+    const spool=document.createElement('div');spool.className='thread162';loom.parentNode.after(spool);
+    const mend=Playroom.btn(spool,'↶ ひとつ',()=>{if(!stroke)restore(undo.pop())});
+    const reset=Playroom.btn(spool,'はじめから',()=>{
+      if(stroke)return;before();restore({side:0,shape:0,layout:0,edits:[],palette:initial})
+    });
+    // Paint one continuous swath in the opposite colour of its first cell.
+    // The whole swipe is one undo step, including skipped cells on a fast move.
+    function visit(x,y){
+      const {rect,slot}=stroke;
+      const col=Math.floor((x-rect.left)*5/rect.width),line=Math.floor((y-rect.top)*3/rect.height);
+      if(col<0||line<0||col>4||line>2)return;
+      const id=col+line*5;
+      if(id===stroke.last)return;
+      stroke.last=id;
+      stitch(id,slot)
+    }
+    function glide(e){
+      if(!stroke||stroke.id!==e.pointerId)return;
+      const {x,y,rect}=stroke,dx=e.clientX-x,dy=e.clientY-y;
+      const count=Math.min(40,Math.max(1,Math.ceil(Math.hypot(dx,dy)*12/rect.width)));
+      for(let i=1;i<=count;i++)visit(x+dx*i/count,y+dy*i/count);
+      stroke.x=e.clientX;stroke.y=e.clientY
+    }
+    loom.onpointerdown=e=>{
+      if(stroke||e.button!==0||e.isPrimary===false)return;
+      const n=Number(e.target.dataset.stitch);if(!Number.isInteger(n))return;
+      before();stroke={id:e.pointerId,x:e.clientX,y:e.clientY,rect:loom.getBoundingClientRect(),slot:1-thread(n%5,Math.floor(n/5))};
+      loom.setPointerCapture(e.pointerId);visit(e.clientX,e.clientY);
+      window.StudioSound?.sound?.('drop',n%5)
+    };
+    loom.onpointermove=glide;
+    loom.onpointerup=e=>{if(stroke?.id===e.pointerId){glide(e);stroke=null}};
+    loom.onpointercancel=loom.onlostpointercapture=e=>{if(stroke?.id===e.pointerId){stroke=null;restore(undo.pop())}};
+    loom.addEventListener('click',e=>{if(e.detail>0)e.stopPropagation()},true);
+    d.addEventListener('close',()=>{if(stroke)pending=undo.at(-1)||null},{once:true});
+    const mirror=Playroom.btn(spool,'',()=>{
+      if(stroke)return;
+      twin=!twin;updateMirror();pending=snapshot();
+      reset.disabled=!shape&&!layout&&!edits.size&&!twin&&palette.join()===initial.join();
+      msg.textContent=twin?'いろの かがみ。ひだりと みぎに ぬれるよ':'また ひとつずつ ぬれるよ';
+      Feel.playTouch('tick')
+    });
+    mirror.className='sym164';
+    mirror.innerHTML='<svg viewBox="0 0 64 42" aria-hidden="true"><path d="M32 2V40" stroke="currentColor" stroke-width="3" stroke-dasharray="4 3"/><path fill="#f77982" stroke="#73304b" stroke-width="2" d="M24 33Q-4 32 6 7Q26 5 24 33Z M40 33Q68 32 58 7Q38 5 40 33Z"/></svg>かがみ';
+    function updateMirror(){
+      loom.classList.toggle('mirror164',twin);
+      mirror.setAttribute('aria-pressed',String(twin));
+      mirror.setAttribute('aria-label','いろの かがみ。さゆう いっしょに ぬる')
+    }
     const inksButtons=['①','②'].map((n,i)=>{
-      const b=Playroom.btn(sides,n+' の いろ',()=>{side=i;if(!layout&&side)layout=1;paint()});
+      const b=Playroom.btn(sides,n+' の いろ',()=>{if(stroke)return;if(!layout&&i&&!edits.size){before();layout=1}side=i;paint()});
       b.dataset.side=i;return b
     });
     function refreshColors(){
       chips.replaceChildren();
       colors.forEach((c,i)=>{
-        const b=Playroom.btn(chips,'',()=>{palette[side]=c;paint()});
+        const b=Playroom.btn(chips,'',()=>{if(!stroke&&palette[side]!==c){before();palette[side]=c;paint()}});
         b.className='dot157';b.style.backgroundColor=c;b.dataset.ink=c;
         b.setAttribute('aria-label',(i+1)+'ばんの いろ '+c)
       })
@@ -142,24 +226,37 @@ window.PaintLab=(()=>{
       const btn=Playroom.btn(recipe,'いろを ためす',()=>compare(c,info,(ink,values,shade,now)=>{
         if(!keepSwatch(ink,values,shade))return false;
         if(now){d.close();use(ink)}else{
-          palette[side]=ink;if(!colors.includes(ink))colors.unshift(ink);
+          before();palette[side]=ink;if(!colors.includes(ink))colors.unshift(ink);
           refreshColors();paint()
         }
         return true
       }));btn.className='fabric-vary'
     }
     const shapes=['● まる','★ ほし','✿ はな','◒ はっぱ'].map((name,i)=>{
-      const b=Playroom.btn(options,name,()=>{shape=i;paint()});b.dataset.shape=i;return b
+      const b=Playroom.btn(options,name,()=>{if(!stroke&&shape!==i){before();shape=i;paint()}});b.dataset.shape=i;return b
     });
-    const flip=Playroom.btn(options,'',()=>{layout=(layout+1)%4;if(!layout)side=0;paint()});flip.className='ink-layout';
+    const flip=Playroom.btn(options,'',()=>{if(stroke)return;before();layout=(layout+1)%4;if(!layout)side=0;paint()});flip.className='ink-layout';
     const hand=Playroom.btn(actions,'⇄ ききて',swap);
     const draw=Playroom.btn(actions,'このいろで かく',()=>{d.close();use(palette[side])});
     const apply=Playroom.btn(actions,'もようを おす →',()=>place(board));apply.className='primary';
-    function paint(){
-      ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,256,164);
-      for(let y=0;y<3;y++)for(let x=0;x<5;x++){
-        const slot=[0,(x+y)%2,y%2,x%2][layout];
+    function paint(changed=null){
+      ctx.setTransform(2,0,0,2,0,0);
+      if(!changed){ctx.clearRect(0,0,256,164);updateMirror()}
+      for(let index=0;index<(changed?changed.length:15);index++){
+        const id=changed?changed[index]:index,x=id%5,y=Math.floor(id/5);
+        if(changed)ctx.clearRect(4+x*50,8+y*50,48,48);
+        const slot=thread(x,y),cell=cells[id];
+        cell.setAttribute('aria-pressed',String(slot===1));cell.setAttribute('aria-label',(y+1)+'だんめ '+(x+1)+'こめ　'+(slot+1)+'の いろ');
         motif(ctx,28+x*50,32+y*50,shape,palette[slot])
+      }
+      mend.disabled=!undo.length;
+      flip.textContent=(edits.size?'□ じゆう':['□ １いろ','▦ こうご','☰ よこじま','Ⅲ たてじま'][layout])+' ↻';
+      pending=snapshot();
+      reset.disabled=!shape&&!layout&&!edits.size&&!twin&&palette.join()===initial.join();
+      if(changed){
+        const help=palette[0]===palette[1]?'① と ② を ちがう いろに してみよう':twin?'まんなかは １つ。はしは ２つ！':'おなじ ところを おすと もどるよ';
+        if(msg.textContent!==help)msg.textContent=help;
+        return
       }
       inksButtons.forEach((b,i)=>{
         b.style.setProperty('--ink',palette[i]);b.setAttribute('aria-pressed',i===side);
@@ -171,9 +268,8 @@ window.PaintLab=(()=>{
       }
       shapes.forEach((b,i)=>b.setAttribute('aria-pressed',i===shape));
       draw.style.setProperty('--ink',palette[side]);
-      flip.textContent=['□ １いろ','▦ こうご','☰ よこじま','Ⅲ たてじま'][layout]+' ↻';
       updateRecipe();
-      msg.textContent=layout?'① と ② を ぬりわけよう。もようを おすと ばしょを えらべるよ':'② を おすと ２いろの もように なるよ'
+      msg.textContent=twin?'いろの かがみ。なぞってみよう':layout||edits.size?'① と ② を ぬりわけよう。もようを おすと ばしょを えらべるよ':'② を おすと ２いろの もように なるよ'
     }
     refreshColors();paint()
   }

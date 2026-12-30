@@ -31,7 +31,8 @@ window.Feel=(()=>{
   function release(e){
     const b=down.get(e.pointerId);if(!b)return;
     down.delete(e.pointerId);
-    if(!Array.from(down.values()).includes(b))b.removeAttribute('data-contact');
+    for(const active of down.values())if(active===b)return;
+    b.removeAttribute('data-contact');
   }
   function clear(){for(const b of down.values())b.removeAttribute('data-contact');down.clear()}
   // Only sample short bursts. Never lower drawing resolution or sound quality.
@@ -47,7 +48,17 @@ window.Feel=(()=>{
     }
     requestAnimationFrame(step);
   }
+  // Browser scroll setters can force layout of the entire newly opened screen.
+  // Track only which scroll containers have moved, without reading geometry.
+  const scrolled=new WeakSet();
+  function rewind(el,horizontal=false){
+    if(!el||!scrolled.delete(el))return;
+    if(horizontal)el.scrollLeft=0;else el.scrollTop=0
+  }
   function bind(){
+    document.addEventListener('scroll',e=>{
+      if(e.target.nodeType===1)scrolled.add(e.target)
+    },{capture:true,passive:true});
     if(savedPref?.gentle!=null)PREF.calm=!!savedPref.gentle;
     if(navigator.hardwareConcurrency<=2)document.body.classList.add('light-effects');
     document.getElementById('set-still').onclick=()=>{PREF.still=!PREF.still;applyPrefs();savePrefs();if(still())CONF.clear()};
@@ -70,6 +81,11 @@ window.Feel=(()=>{
     },true);
     for(const n of ['pointercancel','pointerup','lostpointercapture'])window.addEventListener(n,release,true);
     window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
+    window.addEventListener('pagehide',clear);
+    document.addEventListener('asobi-enter',clear);
+    // Avoid orphaned rings when an iPadOS system gesture interrupts a pointer.
+    document.addEventListener('pointerout',e=>{if(!e.relatedTarget&&!e.target.hasPointerCapture?.(e.pointerId))release(e)},true);
+    document.addEventListener('pointerleave',e=>{if(down.get(e.pointerId)===e.target&&!e.target.hasPointerCapture?.(e.pointerId))release(e)},true);
     document.addEventListener('click',e=>{
       if(e.target.closest('.topbar button:not([data-go]),.settings-toggle,#settings-close,.home-settings,.kz-view button,.pace-sheet button'))click();
     });
@@ -84,5 +100,66 @@ window.Feel=(()=>{
     const pulse=halo.animate([{opacity:.95,scale:.62},{opacity:0,scale:1.55}],{duration:210,easing:'ease-out'});
     pulse.oncancel=pulse.onfinish=()=>halo.remove()
   }
-  return {apply,bind,still,light,click,output,media,launch};
+  // Keep taps native. Only commit a drag that ends at its destination.
+  // No window listeners survive the gesture, even if a dialog goes away.
+  function carry(surface,selector,pickup){
+    let active=null,suppress=false,ignored=null;
+    const end=(e,canceled=false)=>{
+      const a=active;
+      if(!a||e?.pointerId!=null&&a.id!==e.pointerId)return;
+      active=null;a.cleanups.forEach(fn=>fn());
+      if(a.b.hasPointerCapture?.(a.id))a.b.releasePointerCapture(a.id);
+      suppress=a.moving||canceled;
+      if(a.moving)a.job.stop(canceled?null:e);
+    };
+    function move(e){
+      const a=active;
+      if(!a||e.pointerId!==a.id)return;
+      if(!a.moving){
+        if((e.clientX-a.x)**2+(e.clientY-a.y)**2<100)return;
+        a.moving=true;
+        a.job=pickup(a.b,a.x,a.y);
+        if(!a.job){a.moving=false;end(null,true);return}
+      }
+      a.job.move(e);
+    }
+    const cancel=e=>end(e,true);
+    surface.addEventListener('pointerdown',e=>{
+      // A later tap may target a sibling (e.g. a ship after moving one star).
+      if(!active&&e.isPrimary&&e.button===0){suppress=false;ignored=null}
+      const b=e.target.closest(selector);
+      if(!b||b.disabled||e.button!==0)return;
+      if(active||!e.isPrimary){ignored=e.pointerId;e.preventDefault();return}
+      suppress=false;ignored=null;
+      const a=active={b,x:e.clientX,y:e.clientY,id:e.pointerId,moving:false,cleanups:[]};
+      const on=(node,type,listener)=>{
+        node.addEventListener(type,listener,true);
+        a.cleanups.push(()=>node.removeEventListener(type,listener,true))
+      };
+      try{b.setPointerCapture(a.id)}catch{}
+      on(window,'pointermove',move);on(window,'pointerup',end);
+      on(window,'pointercancel',cancel);on(b,'lostpointercapture',cancel);
+      on(window,'resize',cancel);on(window,'blur',ev=>{if(ev.target===window)cancel(ev)});
+      on(document,'visibilitychange',cancel);on(document,'asobi-enter',cancel);
+      const dialog=b.closest('dialog');if(dialog)on(dialog,'close',cancel);
+      on(document,'keydown',ev=>{if(ev.key==='Escape'&&a.moving){ev.preventDefault();cancel(ev)}})
+    });
+    surface.addEventListener('click',e=>{
+      if((active||suppress||ignored!=null&&e.pointerId===ignored)&&e.detail){
+        e.preventDefault();e.stopImmediatePropagation()
+      }
+    },true);
+    return ()=>cancel(null)
+  }
+  function playTouch(kind){
+    if(!PREF.volume||!PREF.sound)return;
+    const t=performance.now();
+    if(t-last<48&&kind!=='place')return;
+    last=t;
+    if(kind==='place')tone(460,230,.083,'sine',.116);
+    else if(kind==='lift')tone(310,470,.048,'sine',.065);
+    else if(kind==='tick')tone(570,655,.036,'sine',.048);
+    else tone(335,265,.062,'sine',.054)
+  }
+  return {apply,bind,still,light,click,output,media,launch,carry,playTouch,rewind};
 })();

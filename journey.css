@@ -163,10 +163,13 @@ dialog.hero-picker.with-gallery{height:min(85vh,570px)}
 
 
 [data-mood] .buddy-body,[data-mood] .buddy-marks{transform-box:fill-box;transform-origin:center}
-[data-mood="watch"] .buddy-body{animation:buddy-breathe 3.2s ease-in-out infinite}
+/* Keep breathing at the outer SVG layer. Transforming even an empty inner
+   group made the browser lay out the whole vector illustration on every tick.
+   The lab already sways its outer star, so it needs no second animation. */
+[data-mood="watch"]:not(.spark-player,.still)>svg{animation:buddy-breathe 3.2s ease-in-out infinite}
 [data-mood="listen"] .buddy-body{animation:buddy-nod .66s ease-in-out 3}
 [data-mood="think"] :is(.buddy-body,img){animation:buddy-lean 1.4s ease-in-out 2}
-[data-mood="idea"] :is(.buddy-body,img),[data-mood] .buddy-marks{animation:buddy-flash .56s ease-out}
+[data-mood="idea"] :is(.buddy-body,img),[data-mood] .buddy-marks:not(:empty){animation:buddy-flash .56s ease-out}
 [data-mood="joy"] :is(.buddy-body,img){animation:buddy-leap .68s ease-in-out 2}
 [data-mood].still :is(.buddy-body,.buddy-marks,img){animation:none}
 .topbar .trip-hero svg,.traveler .trip-hero svg{overflow:visible}
@@ -176,7 +179,7 @@ dialog.hero-picker.with-gallery{height:min(85vh,570px)}
 @keyframes buddy-lean{50%{transform:translateY(3%) rotate(9deg)}}
 @keyframes buddy-flash{0%{transform:scale(.72)}70%{transform:scale(1.1)}}
 @keyframes buddy-breathe{50%{transform:translateY(-3%) rotate(4deg)}}
-@media(prefers-reduced-motion:reduce){[data-mood] :is(.buddy-body,.buddy-marks,img){animation:none!important}}
+@media(prefers-reduced-motion:reduce){[data-mood]>svg,[data-mood] :is(.buddy-body,.buddy-marks,img){animation:none!important}}
 
 
 #scr-journey button.book-link,#scr-journey button.souvenir{background:#ffedb1;color:#674016;border:2px solid #f2be50;box-shadow:0 4px 0 #c78329}
@@ -330,3 +333,12 @@ dialog.hero-picker.kana-host{max-height:min(92vh,calc(var(--app-height,100vh) - 
 .sound-tiles>span{display:grid;align-content:center;justify-items:center;width:1.28em;line-height:1.15;background:#f1f6fa;border-radius:.22em;padding:.09em 0}
 .sound-tiles .sound-gap{background:#fff3c0;outline:3px dashed #ba680d;outline-offset:-2px;color:#92460a}
 .sound-tiles b{font-size:.58em;line-height:1.2;color:#116650;border-bottom:2px solid #a8c6be;padding-bottom:.06em}
+
+/* Fit the shared kana pad and suggested names together on a landscape tablet. */
+dialog.hero-picker.with-gallery.kana-host{height:min(700px,92vh,calc(var(--app-height,100vh) - 18px))}
+@media(min-width:560px) and (max-height:740px){
+ dialog.hero-picker.with-gallery.kana-host{padding-block:12px}
+ dialog.hero-picker.with-gallery.kana-host .star-form{top:-12px;padding-block:5px}
+ dialog.hero-picker.with-gallery.kana-host .studio-keyboard{margin-bottom:7px}
+ dialog.hero-picker.with-gallery.kana-host .name-options{margin:5px auto 10px}
+}

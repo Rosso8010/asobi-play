@@ -150,7 +150,7 @@
     document.querySelector('.hero-picker:not([open])')?.remove();
     const dialog=document.createElement('dialog');dialog.className='hero-picker';
     dialog.setAttribute('aria-label','大冒険の主人公');
-    dialog.innerHTML='<header><h2>だれと 冒険する？</h2><button aria-label="とじる">×</button></header>'+
+    dialog.innerHTML='<header><h2><span class="name-guide164" aria-hidden="true">'+hero()+'</span>だれと 冒険する？</h2><button aria-label="とじる">×</button></header>'+
       '<form class="star-form"><label>なまえ <input type="text" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="ほしのこ"></label><button>きめる</button></form>'+
       '<div class="name-options"><button>きらり</button><button>そら</button><button>ぽぽ</button><button>ほしのこ</button></div>'+
       '<button class="hero-default">'+TravelArt.star+'<span>すがたを 星の子に もどす</span></button>'+
@@ -581,7 +581,9 @@
     render(0);dlg.showModal();
   }
   let trailOwl;
+  let putBack;
   function stop(){
+    putBack?.();putBack=null;
     screen.ownerDocument.querySelector('dialog.field161[open]')?.close();
     trailOwl?.rest();trailOwl=null;
     stopDiscovery();
@@ -599,8 +601,11 @@
     rememberTab();route=plan(date,grade,page);
     if(grade<0){tripMap(celebration);return;}
     const now=completed().findIndex(v=>!v);
-    const ship=hero();
+    const ship=make('mover',hero()+'<span aria-hidden="true">↗</span>','class="mover164" aria-label="つぎへ。すきな あそびに はこんでも いいよ"');
     const clear=count();
+    const task=route[now],steps=['いろを まぜる','おとを きく','かずを かんがえる','ABCを えらぶ','ひらがなを えらぶ','カタカナを えらぶ','かんじを えらぶ'];
+    const cardFor=(i,prefix)=>icon(route[i].kind)+'<span><small>'+prefix+'</small>'+steps[kinds.indexOf(route[i].kind)]+'</span>';
+    const nextStop=task?make('mover',cardFor(now,'つぎの あそび'),'class="next-stop163"'):'';
     const group=i=>i<3?0:i<6?1:2;
     const focus=grade===3&&!flat157;
     const routeHTML=route.map(({kind,d},i)=>{
@@ -616,12 +621,42 @@
        <svg class="hills" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><circle cx="860" cy="42" r="69" fill="#ffe897"/><path d="M0 200Q130 15 280 140T590 125T910 130L1000 76V400H0" fill="#fff" opacity=".52"/><path d="M0 224L165 85L380 285L590 75L742 219L878 98L1000 190V400H0" fill="#567a99" opacity=".24"/><path d="M0 240Q170 180 370 260T765 223T1000 221V400H0" fill="#8bcf9e"/><path d="M0 312Q170 225 355 325T732 288T1000 348V400H0" fill="#54ad96"/><path d="M110 105H870Q986 105 986 200T870 295H110" stroke="#fff5c9" fill="none" stroke-width="25" stroke-linecap="round" stroke-dasharray="3 33"/></svg>
        <div class="trail-nodes">${routeHTML.join('')}</div>
       </div>`}
-      <div class="trail-footer">${ship}<b>${clear===10?'この地図を クリア！':date.split('-').slice(1).join('/')+'　きょうの 10もん'}</b>
+      <div class="trail-footer">${ship}<b>${clear===10?'この地図を クリア！':date.split('-').slice(1).join('/')+'　きょうの 10もん'}</b>${nextStop}
       ${grade===3?make('layout157',flat157?'みち':'いちらん','class="layout157"'):''}
       ${make('resume',now<0?'もういちど':count()||Atelier.pendingTray(route[now].seed)?resumeLabel(route[now],now+1):depart(route[now]),'class="travel-go"')}</div>
       <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>
     </div>`;
-    find('.journey-body').scrollTop=0;
+    const body=find('.journey-body'),dock=find('.next-stop163');
+    Feel.rewind(body);
+    putBack=Feel.carry(body,'.mover164,.next-stop163',()=>{
+      const actor=find('.mover164 .trip-hero').cloneNode(true);
+      actor.classList.add('travel-flight');actor.setAttribute('aria-hidden','true');
+      body.classList.add('carrying164');body.append(actor);
+      const aim=e=>e&&document.elementFromPoint(e.clientX,e.clientY)?.closest('.journey-body .trail-node:not(:disabled)');
+      let marked;
+      Feel.playTouch('lift');
+      const preview=target=>{
+        if(marked===target)return;
+        marked?.classList.remove('stop164');marked=target;
+        if(marked){
+          const i=Number(marked.dataset.task);
+          marked.classList.add('stop164');
+          if(dock)dock.innerHTML=cardFor(i,(i+1)+'　'+grades[route[i].d]);
+          Feel.playTouch('tick')
+        }else if(dock)dock.innerHTML=cardFor(now,'つぎの あそび')
+      };
+      return {
+        move(e){
+          actor.style.transform='translate3d('+(e.clientX-31)+'px,'+(e.clientY-73)+'px,0)';
+          preview(aim(e))
+        },
+        stop(e){
+          const target=aim(e);
+          preview(null);actor.remove();body.classList.remove('carrying164');
+          if(target&&body.contains(target)){Feel.playTouch('place');target.click()}
+        }
+      }
+    });
   }
   function react(mood){
     TravelArt.react(find('.topbar .trip-hero'),mood);
@@ -1036,6 +1071,7 @@
       case 'back':page=Math.max(0,page-1);map();break;
       case 'forward':page=Math.min(99,page+1);map();break;
       case 'start':start(+b.dataset.task);break;
+      case 'mover':
       case 'resume':{
         const {next,frontier}=progress(state.trip,state.later);
         if(grade<0&&frontier<0&&next>=0){openFlags();break;}
@@ -1083,7 +1119,7 @@ if(typeof window!=="undefined")window.PlayLevel=(()=>{
     dialog.onclose=()=>{dialog.remove();if(id==='piano'&&window.PIANO?.resumePace)PIANO.resumePace(performance.now()-opened);};
     dialog.querySelector('.pace-close').onclick=()=>dialog.close();
     dialog.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
-      const v=Number(b.dataset.step);if(v!==value(id)&&id==='piano')dialog.onclose=()=>dialog.remove();dialog.close();if(v===value(id))return;
+      const v=Number(b.dataset.step);if(v!==value(id)&&id==='piano')dialog.onclose=()=>{dialog.remove();window.PIANO?.resumePace?.(0)};dialog.close();if(v===value(id))return;
       values[id]=v;
       document.querySelectorAll('[data-pace="'+id+'"]').forEach(el=>el.textContent=label(id));
       changes[id]?.(v);
@@ -1135,4 +1171,3 @@ if(typeof window!=="undefined")window.PlayLevel=(()=>{
   }
   return {value,button,attach,sync(id,n){values[id]=n;},paused:()=>!!activeSheet?.open,on(id,fn){changes[id]=fn;},reset(id){delete values[id];}};
 })();
-

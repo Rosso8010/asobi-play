@@ -45,11 +45,60 @@ window.RollBook=(()=>{
     panel.id='kr-journal';panel.setAttribute('aria-labelledby','kr-journal-title');
     panel.innerHTML='<header><b id="kr-journal-title">ボールの たび</b><output></output><button>とじる</button></header>'+
       '<canvas aria-label="ボールが とおった ばしょ" width="1" height="1"></canvas>'+
+      '<label class="journey164"><span>↔ みちを たどる</span><input type="range" min="0" step="1" aria-label="ボールの とおった みちを たどる"></label>'+
       '<div><button aria-label="まえの ばしょ">‹</button><strong role="status"></strong><button aria-label="つぎの ばしょ">›</button></div><nav aria-label="とおった じゅんばん"></nav>';
     document.body.append(panel);
     const one=s=>panel.querySelector(s),nav=one('nav'),board=one('canvas'),prev=one('div button'),next=one('div button:last-child');
-    let entries=[],buttons=[],at=0;
-    function choose(i){
+    const track=one('input');
+    let entries=[],buttons=[],at=0,samples=[],frame=0,initial=null;
+    function indexAt(n){
+      let lo=0,hi=samples.length-1;
+      while(lo<hi){
+        const mid=(hi+lo+1)>>1;
+        if(samples[mid].n<=n)lo=mid;else hi=mid-1
+      }
+      return lo
+    }
+    function placeHead(point){
+      track.value=String(point);
+      track.style.setProperty('--travel164',(point/Math.max(1,Number(track.max))*100)+'%');
+      track.setAttribute('aria-valuetext',one('strong').textContent+'　'+Math.round(point/Math.max(1,Number(track.max))*100)+'％')
+    }
+    function seek(){
+      frame=0;
+      const book=read();if(!panel.open||!book||!samples.length)return;
+      const index=+track.value,pt=samples[index];
+      if(!pt)return;
+      // Real vertices only: there is no motion through a portal or extrapolation
+      // across the gaps in long traces. Highlight the latest cause on this path.
+      let near=0;
+      for(let i=1;i<entries.length;i++){
+        const e=entries[i];
+        if(e.n<=pt.n&&e.n>=entries[near].n&&(e.key!=='miss'||e.n===pt.n))near=i
+      }
+      const item=entries[near];
+      if(at!==near)select(near);
+      const exact=pt.n===item.n;
+      if(!exact)one('strong').textContent=captions[item.key][0]+' から　'+(pt.warp?'ワープ！':index===samples.length-1?'ここまで':'ボールの みち');
+      else one('strong').textContent=item.caption||captions[item.key][1];
+      placeHead(index);
+      draw(board,book,exact?item:pt)
+    }
+    function flush(){
+      if(frame){cancelAnimationFrame(frame);frame=0;seek()}
+    }
+    track.onpointerdown=()=>{initial={at,value:+track.value}};
+    track.onpointercancel=()=>{
+      if(!initial)return;
+      cancelAnimationFrame(frame);frame=0;
+      const v=initial;initial=null;
+      if(v.value===indexAt(entries[v.at]?.n))choose(v.at);
+      else{track.value=v.value;seek()}
+    };
+    track.onchange=flush;
+    track.oninput=()=>{if(!frame)frame=requestAnimationFrame(seek)};
+    track.onpointerup=()=>{initial=null;flush()};
+    function select(i){
       at=Math.min(entries.length-1,Math.max(0,i));
       const e=entries[at];
       prev.disabled=!at;next.disabled=at===entries.length-1;
@@ -57,13 +106,21 @@ window.RollBook=(()=>{
       if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=buttons[at].offsetLeft-(nav.clientWidth-buttons[at].offsetWidth)/2;
       one('output').textContent=(at+1)+' / '+entries.length;
       one('strong').textContent=e.caption||captions[e.key][1];
-      draw(board,read(),e)
+    }
+    function choose(i){
+      if(!entries.length)return;
+      if(frame){cancelAnimationFrame(frame);frame=0}
+      initial=null;select(i);
+      const e=entries[at];placeHead(indexAt(e.n));draw(board,read(),e)
     }
     function show(){
       const book=read();if(!book||panel.open)return;
       entries=book.items.slice();
       if(book.gap)entries.push(book.gap);
       else if(entries.at(-1).key!=='goal')entries.push({key:'now',x:book.ball.x,y:book.ball.y,n:book.n});
+      samples=[book.items[0],...book.line];
+      if(samples.length>1&&samples[1].n===0)samples.shift();
+      track.max=String(Math.max(1,samples.length-1));track.disabled=samples.length<2;
       nav.replaceChildren();
       buttons=entries.map((e,i)=>{
         const b=document.createElement('button');
@@ -74,6 +131,8 @@ window.RollBook=(()=>{
       panel.showModal();choose(entries.length-1)
     }
     function clear(){
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;initial=null;samples=[];
       board.width=board.height=1;nav.replaceChildren();entries=[];buttons=[];invalidate()
     }
     function close(){if(panel.open)panel.close();clear()}
@@ -114,9 +173,9 @@ window.RollBook=(()=>{
       }
     }
     function draw(canvas,book,e){
-      canvas.width=1040;canvas.height=620;
+      if(canvas.width!==1040||canvas.height!==620){canvas.width=1040;canvas.height=620}
       const c=canvas.getContext('2d'),{line,parts}=book;
-      c.translate(40,40);c.lineCap='round';c.lineJoin='round';
+      c.setTransform(1,0,0,1,40,40);c.setLineDash([]);c.lineCap='round';c.lineJoin='round';
       const bg=c.createLinearGradient(0,-40,0,540);
       bg.addColorStop(0,'#c3ecfb');bg.addColorStop(1,'#fffbdf');c.fillStyle=bg;c.fillRect(-40,-40,1040,620);
       function path(pts,col,width=7,dash=[]){

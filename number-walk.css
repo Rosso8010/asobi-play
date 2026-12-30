@@ -59,3 +59,105 @@
 #scr-keisan #ks-hint.attention,#scr-keisan #ks-think.invite{animation:none!important;outline:3px solid #9a5136;outline-offset:1px}
 #scr-keisan .walk161 button.near:before{content:"";position:absolute;top:-12px;left:calc(50% - 6px);border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #804122}
 #scr-keisan .walk161 .walkRow161>.zero161{color:#3d2c22}
+
+/* Place-value desk. The contribution is shown outside the moving fingertip.
+   Keep the slots in place as the pieces move. */
+#scr-keisan #ks-visual:has(.bundleDesk164){
+ display:block;flex:none;width:min(96%,810px);max-width:none;padding:0;margin:0;
+ border:none;background:none;box-shadow:none;overflow:visible
+}
+#scr-keisan .bundleDesk164{
+ --tile:clamp(44px,5.2vw,53px);--space:clamp(3px,.55vw,6px);
+ display:grid;grid-template-columns:minmax(145px,1fr) minmax(0,2.8fr);
+ grid-template-areas:"bowl pieces" "undo guide";gap:9px 13px;padding:12px;
+ background:#fffcf5;border-radius:24px;box-shadow:0 4px 0 #85391920;
+ color:#234450;font-size:clamp(15px,1.86vw,19px);font-weight:800;
+ font-variant-numeric:tabular-nums;line-height:1.25
+}
+#scr-keisan .bundleDesk164 button{
+ margin:0;min-height:44px;padding:4px 10px;touch-action:manipulation;
+ border:0;border-radius:14px;font:inherit;color:#155c5a;background:#d7f1e9;
+ box-shadow:0 3px #99c6be;line-height:1.12
+}
+#scr-keisan .bundleDesk164 .undoPiece164{grid-area:undo}
+#scr-keisan .bundleDesk164 .group164{background:#116663;color:white;box-shadow:0 3px #094846;min-width:44%}
+#scr-keisan .bundleDesk164 button:disabled{opacity:1;color:#586a71;background:#e6e9e8;box-shadow:none}
+#scr-keisan .pieceGuide164{grid-area:guide;display:flex;align-items:center;justify-content:space-between;gap:4px}
+#scr-keisan .pieceGuide164 b{color:#354758;font-size:1.05em;margin:0 auto}
+#scr-keisan .countBowl164{
+ grid-area:bowl;display:grid;align-items:center;justify-items:center;position:relative;
+ border:3px solid #236274;background:#e0f4f8;color:#174865;border-radius:20px
+}
+#scr-keisan .countBowl164 output{display:grid;gap:3px;justify-items:center}
+#scr-keisan .countBowl164 output small{font-size:.96em;white-space:nowrap}
+#scr-keisan #ks-visual .countBowl164 output strong{font-size:clamp(32px,4.8vw,52px);color:inherit;line-height:1}
+#scr-keisan .countBowl164>span{
+ position:absolute;right:-13px;top:50%;transform:translateY(-50%);
+ width:26px;height:26px;display:grid;place-items:center;border-radius:50%;
+ color:white;background:#236274;font-size:19px
+}
+#scr-keisan .bundleDesk164[data-stage=predict] .countBowl164{background:#fff1c4;color:#714113;border-color:#be751c}
+#scr-keisan .bundleDesk164[data-stage=seen] .countBowl164{background:#daf6e3;color:#145744;border-color:#287755}
+#scr-keisan .bundleDesk164:not([data-stage=working]) .countBowl164>span{display:none}
+#scr-keisan .countBowl164.aim164{border-style:dashed}
+#scr-keisan .countBowl164.land164{border-style:solid;outline:4px solid #f0ac38;background:#fff6ca}
+#scr-keisan .pieces164{grid-area:pieces;display:grid;align-content:center;gap:9px;min-height:96px}
+#scr-keisan .pieces164>div:not([hidden]){display:flex;justify-content:center;flex-wrap:wrap;gap:var(--space)}
+#scr-keisan .pieces164 button[data-unit]{
+ touch-action:none;flex:0 0 var(--tile);height:var(--tile);position:relative;
+ display:grid;place-items:center;padding:0;min-width:44px;line-height:1;
+ font-size:clamp(19px,2.5vw,25px);border-radius:12px
+}
+#scr-keisan .pieces164 .ten-step:enabled{
+ padding-top:6px;color:white;background:#176d6b;box-shadow:0 3px #094844
+}
+#scr-keisan .pieces164 .ten-step:enabled::before{
+ content:"";position:absolute;left:10%;right:10%;top:6px;height:3px;
+ background:repeating-linear-gradient(90deg,#a7ebd3 0 7%,transparent 7% 10%)
+}
+#scr-keisan .pieces164 button.unit164{border-radius:50%}
+#scr-keisan .pieces164 .unit164:enabled{background:#ffcb70;color:#633217;box-shadow:inset 0 0 0 2px #e4993d,0 3px #b65c31}
+#scr-keisan #ks-visual .pieces164 button[data-unit]:disabled,#scr-keisan #ks-visual .pieces164 button[data-unit].held164{
+ color:#59666b;background:#fffdf9;border:2px dashed #829393;box-shadow:none
+}
+#scr-keisan .pieces164 button[data-unit]:disabled::after{
+ content:"✓";position:absolute;right:-2px;top:-2px;background:#176358;color:white;
+ display:grid;place-items:center;font-size:13px;width:17px;height:17px;border-radius:50%
+}
+#scr-keisan #ks-visual .cash164drag{
+ position:fixed;z-index:90;left:0;top:0;pointer-events:none;background:#1f566d;color:white;
+ border-radius:15px;border:2px solid white;box-shadow:0 3px 7px #16314640;
+ font-size:22px;padding:9px
+}
+@media (max-height:690px) and (orientation:landscape){
+ #scr-keisan .bundleDesk164{--tile:44px;padding:7px 9px 10px;gap:6px 12px}
+ #scr-keisan .pieces164{gap:6px;min-height:80px}
+ #scr-keisan .ks-body:has(.bundleDesk164){padding-block:4px 9px;gap:5px}
+}
+@media(max-width:720px){
+ #scr-keisan .bundleDesk164{--tile:44px;--space:3px;grid-template-columns:1fr 2fr;
+  grid-template-areas:"bowl bowl" "pieces pieces" "undo guide";padding:9px;gap:9px}
+ #scr-keisan .countBowl164 output{display:flex;align-items:center;gap:9px;padding:7px}
+ #scr-keisan .countBowl164>span{display:none}
+ #scr-keisan .pieceGuide164{flex-wrap:wrap;justify-content:center}
+ #scr-keisan .bundleDesk164 .group164{flex:auto}
+}
+@media(orientation:portrait) and (min-width:680px) and (min-height:920px){
+ #scr-keisan #ks-modes>.stagechip{width:clamp(65px,10vw,96px);min-height:50px}
+ #scr-keisan .ks-body{gap:clamp(15px,2.1vh,32px);padding-top:clamp(22px,3vh,50px)}
+ #scr-keisan #ks-problem{min-width:min(84vw,830px);font-size:clamp(53px,7.4vw,74px)}
+ #scr-keisan #ks-answers{width:min(95%,820px);gap:clamp(11px,2vw,20px)}
+ #scr-keisan #ks-answers button.ksbtn{width:clamp(108px,15vw,146px);height:clamp(89px,10vh,124px);font-size:clamp(38px,5.3vw,54px)}
+ #scr-keisan #ks-visual .bundles161{max-width:min(90vw,804px)}
+ #scr-keisan #ks-visual .openBundles161{min-height:clamp(154px,17vh,205px);padding:14px 19px;gap:15px}
+ #scr-keisan .wood161 em{font-size:clamp(20px,3vw,29px)}
+ #scr-keisan .abacus161{height:clamp(88px,10vh,117px)}
+ #scr-keisan #ks-visual .tenBar161{
+  height:100%;width:min(7%,19px);
+  background:repeating-linear-gradient(#76cbbb 0 8%,#196f71 8% 10%)
+ }
+ #scr-keisan .abacus161>span{grid-template-columns:repeat(2,14px);gap:4px}
+ #scr-keisan #ks-visual .bead161{width:14px;height:14px}
+ #scr-keisan .bundleDesk164{--tile:clamp(45px,6vw,56px);padding:16px 14px;gap:15px}
+ #scr-keisan .pieceGuide164 button,#scr-keisan .undoPiece164{min-height:54px}
+}

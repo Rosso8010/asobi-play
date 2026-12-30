@@ -418,6 +418,199 @@ html.mw-calm #s-battle *{animation:none!important;transition:none!important}
  .mw-sheet [data-select]{gap:5px}#planSheet [data-select] .deckSprite{width:50px;height:40px}.mw-races strong{width:6em}.mw-races .mw-val{width:5em}
  .mw-sheet footer{flex-wrap:wrap}#tagUnit{margin-left:auto}.mw-key{gap:6px}.mw-key span{font-size:12px}}
 </style>
+<style>
+/* Stage briefing. The atlas cells are square. The controls stay below the scroll area. */
+body.from-asobi .child-star-balance{right:160px;bottom:calc(17px + env(safe-area-inset-bottom));pointer-events:none}
+body.in-battle .child-star-balance,body:has(#ovSave.on) .child-star-balance{display:none}
+.kingdom-back,.hdr .btn,.unitFilters .btn{min-width:44px;min-height:44px}
+html.mw-calm #app *,html.mw-calm #shared-star-toast{animation:none!important;transition:none!important}
+#ovStage{width:min(832px,96vw);max-width:96vw;max-height:94dvh;padding:0;border:2px solid #a0c8e5;border-radius:26px;background:#182a46;color:#f6faff;overflow:hidden}
+#ovStage::backdrop{background:#101831c9}
+#ovStageBox{display:flex;flex-direction:column;max-height:calc(94dvh - 5px)}
+#ovStage .stageBody{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#ovStage .previewWorld{height:clamp(108px,22dvh,189px);background:#285771;border-radius:0;margin:0;padding:18px 24px;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate}
+#ovStage .previewWorld i{position:absolute;width:100%;aspect-ratio:1;left:0;top:50%;transform:translateY(-50%);background-size:200% 200%;z-index:-2}
+#ovStage .previewWorld:after{position:absolute;inset:0;z-index:-1;background:linear-gradient(75deg,#112445ec,transparent 88%)}
+#ovStage h2,#ovStage h3,#ovStage p{margin:0}
+#ovStage h2{font-size:clamp(24px,3.2vw,35px);line-height:1.24;text-shadow:0 2px 3px #182336}
+#ovStage p{font-size:clamp(16px,2vw,21px);margin-top:6px}
+#ovStage h3{font-size:17px;color:#a8f0df;margin-bottom:7px}
+#ovStage .stageLine{display:grid;grid-template-columns:1fr 1.12fr;gap:18px;padding:16px 20px 6px}
+#ovStage .previewEnemyGrid{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;overflow:visible}
+#ovStage .previewEnemy{background:#233b5d;padding:3px;border:none;border-radius:16px;height:auto;display:flex;align-items:center;flex-direction:column}
+#ovStage .previewEnemy .pic{width:min(100%,94px);height:auto;aspect-ratio:5/4}
+#ovStage .previewEnemy b{order:1;white-space:normal;text-align:center;font-size:15px}
+#ovStage .previewEnemy :is(em,.erole){position:static;order:2;font-size:13px;padding:1px 6px;line-height:1.4;border:0;background:none;color:#bedff8}
+#ovStage .previewEnemy em{color:#ffdb97}
+#ovStage .scout{display:flex;align-items:center;justify-content:space-between;font-size:clamp(14px,1.6vw,17px);line-height:1.5}
+#ovStage .scout b{font-size:.95em;color:#ffdd9c}
+#ovStage .scout :is(.deckSprite,.enemyThumb){flex:0 0 21%;height:auto;width:auto;aspect-ratio:5/4;margin:0}
+#ovStage .previewStats div{background:#11203a;font-size:14px;color:#c7d9f0;text-align:center}
+#ovStage .previewStats b{display:block;font-size:18px;color:white}
+#ovStage details{margin:0 20px 8px;color:#d1e4fc;line-height:1.65}
+#ovStage summary{cursor:pointer;min-height:44px;line-height:44px;font-size:16px;border-top:1px solid #476488}
+#ovStage details p{font-size:16px}
+#ovStage footer{padding:14px 20px 17px;display:flex;gap:10px;background:#13213c;flex-shrink:0}
+#ovStage [data-start-stage],#ovResultBox .btn[data-again]{background:#ffdb84!important;color:#312c36!important;box-shadow:0 3px #b17737!important}
+#ovStage [data-start-stage]{margin-left:auto;min-width:36%}
+#ovStage button:active,#ovResultBox .btn:active{box-shadow:none!important}
+#app button:focus-visible,#ovStage summary:focus-visible{outline:3px solid #fff7a4;outline-offset:2px}
+@media(max-width:730px),(orientation:portrait){
+  #ovStage{width:min(96vw,580px)}
+  #ovStage .stageLine{grid-template-columns:1fr;padding:12px 16px}
+  #ovStage .scout{justify-content:center;gap:4px;font-size:clamp(14px,2.5vw,20px)}
+  #ovStage .scout :is(.deckSprite,.enemyThumb){flex-basis:18%}
+}
+@media(max-width:580px){
+  #ovStage footer{padding:8px 7px 12px;gap:4px;flex-wrap:wrap}
+  #ovStage footer .btn{font-size:13px;min-width:0;padding:4px 6px}
+  #ovStage .previewWorld{padding:12px 16px}
+}
+</style>
+<style>
+/* A fixed practice course uses distance units, independent of combat collisions. */
+.mw-goal{display:flex;align-items:center;gap:14px;font-weight:800;color:#ffdc84;font-size:.92em}
+.mw-goal output{min-width:3.6em;text-align:center;font-variant-numeric:tabular-nums}
+#planGoal{height:44px;min-width:54px;flex:1;touch-action:pan-y;accent-color:#ffdb78;margin:0}
+#planGoal:focus-visible{outline:3px solid #92efe4;border-radius:10px}
+#goalResult{display:block;color:#a6ffdf;font-size:1.1em}
+#planTip{font-size:.87em}
+#planSheet .mw-test{margin-bottom:0}
+#planSheet .mw-flag{position:absolute;left:var(--goal);width:3px;height:21px;bottom:-3px;transform:translateX(-50%);background:#fff;box-shadow:0 0 0 1px #142042}
+#planSheet .mw-flag:after{content:"";position:absolute;left:-7px;top:-5px;width:13px;height:13px;transform:rotate(45deg);background:#ffb57d;border:2px solid #142042}
+#planSheet .reached .mw-flag:after{content:"✓";transform:none;top:-9px;left:-9px;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;color:#142042;background:#aaffdb;font-weight:950;font-size:14px}
+#planSheet .mw-steps{bottom:25px}
+#planSheet header,#planSheet footer{background:#1c2850;position:sticky;z-index:2}
+#planSheet header{top:-2px;padding-bottom:4px}
+#planSheet footer{bottom:-2px;padding-top:4px}
+@media(max-height:730px){
+ #planSheet{padding:10px 14px}
+ #planSheet .mw-board{margin:5px 0 7px}
+ #planSheet [data-select] .deckSprite{width:62px;height:50px}
+ #planSheet [data-select]{min-height:61px}
+ #planSheet .mw-key{margin:6px auto 4px}
+}
+@media(max-height:530px),(max-width:500px){#planSheet header,#planSheet footer{position:static}}
+</style>
+<style>
+#s-battle .bhdr,#s-battle .battleIntel,#s-battle .bfoot{background:#172a44;border-color:#405773;box-shadow:none}
+#s-battle .btop{gap:7px}
+#s-battle .btop .mini{border:1px solid #5f7790;background:#263e5c;color:#f7fbff;font-weight:700}
+#s-battle .btop .mini.on{color:#102f40;background:#87e4d8}
+#s-battle .btop .mini.brainReady{background:#ffdf96;color:#413646;box-shadow:none;animation:none}
+#btnBrain.brainReady:after{display:none}
+#s-battle .btop #stgName{display:flex;align-items:center;color:#dbe9f6;border-color:transparent!important;background:none!important}
+#s-battle .hprow{font-size:15px;color:#fff;font-weight:800;white-space:nowrap}
+#s-battle .hpbar{height:11px;border:0;background:#091934}
+.hpbar.me>i{background:#72e6d4}.hpbar.en>i{background:#ff9387}
+#s-battle .battleStatus{flex-basis:30%}
+#battleStatusMain{color:#f4faff}#battleStatusSub{color:#b4d6f4}
+#s-battle #battleCallout{top:calc(145px + env(safe-area-inset-top));font-size:clamp(15px,2vw,21px);text-align:center;letter-spacing:0;width:max-content;max-width:92%;background:#172a44ef;line-height:1.25;color:white;padding:8px 16px;border:2px solid #9beddb;text-shadow:none}
+#s-battle #battleCallout.enemy{border-color:#ffb593}
+#s-battle #battleCallout.cannon{border-color:#ffdf8c}
+#s-battle #leadUnit{background:#172f4eee;box-shadow:0 4px #13264642;gap:4px;border-width:2px;font-size:clamp(18px,2.5vw,27px)}
+#deckRow .ubtn{border-width:2px;border-color:#729dba;background:#284e73;box-shadow:0 3px #0d1d36}
+#deckRow .ubtn.role-rush{border-color:#d195ba;background:#684367}
+#deckRow .ubtn.cannon{border-color:#a77468;background:#663d42}
+#deckRow .ubtn.cannon.ready{background:#964a30;border-color:#ffda8c;animation:none}
+#deckRow .ubtn.no{background:#24364c;border-color:#55697f}
+#deckRow .ubtn.no .deckSprite{opacity:.8}
+#deckRow .ubtn.no .cost b{background:#425c78;color:#f4f9ff}
+#deckRow .ubtn.no .cool{background:#98c6fc;width:5px}
+#deckRow .ubtn.focusUnit,#deckRow .ubtn.marked161{border:3px solid #ffe08c;background:#10586b;box-shadow:inset 0 0 0 2px white,0 4px #0c1b2f}
+#deckRow .ubtn:active{background:#125660;border-color:#fff;translate:none;transform:translateY(2px)}
+#deckRow .ubtn:is(.marked161,.focusUnit)::after{left:5px;right:auto;top:1px;font-size:20px}
+#deckRow:not(.roomy) .ubtn:is(.marked161,.focusUnit):after{right:6px;left:auto}
+#deckRow .ubtn .cost b{font-size:14px;min-height:22px}
+#s-battle .moneyrow:before{content:"よぶ ポイント";color:#ffe39f}
+#s-battle .mbar{background:#0b1f39;border:1px solid #8d7c5a}
+#s-battle #mText{background:#0b1f39;color:#fff5ce;line-height:1;font-variant-numeric:tabular-nums;text-shadow:none}
+#deckRow .cannon .uname{margin:3px 0}
+@media(max-width:913px){
+ #deckRow.roomy .ubtn:is(.marked161,.focusUnit):after{right:6px;left:auto}
+ #deckRow.roomy .roleDot small{display:inline}
+ #deckRow.roomy .roleDot{position:static;font-size:14px}
+ #deckRow.roomy .roleDot small{font-size:14px}
+ #deckRow.roomy .deckSprite{height:44%;width:auto;aspect-ratio:5/4}
+}
+@media(max-width:680px),(max-height:550px){
+ #s-battle .btop{gap:3px}
+ #s-battle .hprow,#deckRow .ubtn .cost b{font-size:11px}
+ #deckRow.roomy .roleDot{display:none}
+ #s-battle #battleCallout{top:calc(137px + env(safe-area-inset-top))}
+ #s-battle .btop #stgName{display:none}
+}
+</style>
+<style>
+#ovResultBox{width:min(94vw,710px);background:#182947;border:2px solid #9ed9e4;padding:16px}
+#ovResultBox .rewards{margin:6px auto;line-height:1.6}
+#ovResultBox .formationWord{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:6px;background:#113a4a;border-radius:16px;font-size:16px;text-align:left}
+#ovResultBox .formationWord b{font-size:18px;color:#ffedbd}
+#ovResultBox .formationWord .deckSprite{width:74px;height:59px;flex:none;margin:0}
+#ovResultBox .btns{margin:12px 0 16px}
+#ovResultBox .compare158{background:#1e3655}
+#ovResultBox .compare158 b{font-size:15px}
+#ovResultBox .review157{margin-bottom:0}
+#ovResultBox .review157 span{background:#10213b;border-color:#435e80}
+#ovResultBox .btn{min-height:48px}
+body.in-battle #shared-star-toast{font-size:15px;padding:6px 15px;bottom:calc(8px + env(safe-area-inset-bottom))}
+body.in-battle:has(#shared-star-toast.show) #ovResult{padding-bottom:55px}
+@media(max-width:650px){
+ #ovResultBox .formationWord,#ovResultBox .formationWord b{font-size:14px}
+ #ovResultBox .formationWord .deckSprite{width:45px;height:36px}
+}
+/* Play the first turn by touching either the featured character or the deck. */
+#s-battle #leadUnit{pointer-events:auto;cursor:pointer;touch-action:manipulation;
+  font-family:inherit;line-height:1.3;padding:7px 17px 7px 4px;gap:8px;
+  border-color:#fff;border-radius:70px;box-shadow:0 5px 0 #103659,0 9px 13px #0b244531;
+  background:#113855;color:white;text-align:left}
+#s-battle #leadUnit b small{margin-top:4px;color:#ffedb7;font-weight:800;font-variant-numeric:tabular-nums}
+#leadUnit .leadArrow{display:grid;place-items:center;color:#16415a;background:#96f0d2;
+  width:2em;height:2em;border-radius:50%;border:2px solid white;text-align:center}
+#leadUnit .leadCoin{color:#ffc355}
+#s-battle #leadUnit:active{translate:0 3px;box-shadow:0 2px 0 #103659;background:#0a6467}
+#s-battle #leadUnit:focus-visible{outline:4px solid #ffd76d;outline-offset:4px}
+@media(max-width:540px){#s-battle #leadUnit{font-size:16px;padding-right:10px;gap:3px}#leadUnit .deckSprite{width:77px;height:62px}}
+/* In the paused experiment, one star marks the child's estimated reach. */
+#planSheet.predicting .mw-run{touch-action:none;cursor:crosshair;background:repeating-linear-gradient(90deg,#101d38 0 calc(10% - 2px),#6083a1 calc(10% - 2px) 10%)}
+#planSheet.predicting .mw-run:before{content:'↔  ★  ↔';white-space:nowrap;transform:translateX(-50%);pointer-events:none}
+#planSheet.predicting .mw-run.hasStar164:before{display:none}
+#planSheet.predicting .mw-run .seek164{position:absolute;inset:-36px -4px -8px;z-index:3;touch-action:none}
+#planSheet .estimate164{display:none;pointer-events:none;position:absolute;z-index:2;left:var(--predict164);transform:translateX(-50%);bottom:8px;width:27px;height:29px}
+#planSheet .hasStar164 .estimate164{display:block}
+#planSheet .estimate164 svg{display:block;width:100%;height:100%;overflow:visible}
+#planSheet .hasStar164 .gap164{height:4px;bottom:-6px;position:absolute;background:#c7a2ff;border-radius:4px;pointer-events:none}
+#planSheet.predicting .hasStar164 .gap164{display:none}
+#planSheet .mw-run.hasStar164 .mw-steps{bottom:29px;font-size:.79em}
+#planSheet .mw-run.hasStar164 .mw-flag{z-index:4}
+#planSheet .mw-run.hasStar164 .mw-flag:after{top:7px}
+#planSheet .mw-run.hasStar164 .estimate164{bottom:17px}
+#planSheet.predicting .mw-run.hasStar164 .estimate164{bottom:14px;width:36px;height:34px}
+#planSheet .matched164 .estimate164 path{fill:#84ffe1}
+#planSheet #planTip.trial164{color:#f0dcff;font-weight:800}
+#planSheet #planTip.trial164 b{color:#b0ffde}
+#planGuess{min-width:8.5em;background:#1d4564;border-color:#8ce5df;color:#cffff5;white-space:nowrap}
+#planSheet.predicting #planGuess{background:#a7efdf;border-color:white;color:#14324c}
+#planSheet.predicting .mw-run .mw-steps,
+#planSheet.predicting .mw-run :is(i,em){visibility:hidden}
+#planSheet.predicting .mw-run u{left:3%!important;transition:none}
+#planSheet.predicting .mw-run::before{
+  position:absolute;bottom:22px;left:50%;line-height:1;font-weight:900;font-size:1.1em;color:#fff2b5}
+#planSheet .mw-run{background:#101d38}
+#planSheet .mw-run:after{
+  content:"";position:absolute;left:var(--from,0%);width:var(--missing,0%);
+  top:50%;transform:translateY(-50%);height:3px;
+  background:repeating-linear-gradient(90deg,#ff906a 0 5px,transparent 5px 9px)}
+#planSheet.predicting .mw-run:after{display:none}
+#planSheet .mw-flag{height:23px;z-index:1}
+#planSheet .mw-flag:after{border-radius:2px 6px 6px 1px;left:2px;top:-1px;transform:none;
+  background:#ff9369;border:none;width:14px;height:10px;box-shadow:0 1px 2px #152240}
+#planSheet .reached .mw-flag:after{background:#ffe297}
+#planSheet .walked .mw-flag:after{background:#90f3d7}
+#planSheet .mw-races [data-select][aria-pressed=true]{border-color:#99ffe2;box-shadow:inset 3px 0 0 #90f3d7}
+@media(max-width:840px){#planSheet .mw-test>span{display:none}#planGuess{margin-left:auto}}
+@media(max-width:625px){#planSheet .mw-test{justify-content:space-between}#planSheet .mw-test nav{margin-left:auto}#planGuess{margin-left:0}}
+</style>
 </head>
 <body>
 <div id="app">
@@ -540,8 +733,8 @@ html.mw-calm #s-battle *{animation:none!important;transition:none!important}
         <div class="mini" id="stgName" style="border-color:#4b3d7a;background:#241c3f;"></div>
       </div>
       <div class="hprow">
-        <span>🏠</span><div class="hpbar me"><i id="hpMe"></i></div>
-        <div class="hpbar en"><i id="hpEn"></i></div><span>🏰</span>
+        <span id="allyHp">🏠 みかた 100%</span><div class="hpbar me"><i id="hpMe"></i></div>
+        <div class="hpbar en"><i id="hpEn"></i></div><span id="foeHp">てき 100% 🏰</span>
       </div>
     </div>
     <div class="battleIntel">
@@ -551,7 +744,7 @@ html.mw-calm #s-battle *{animation:none!important;transition:none!important}
     </div>
     <div class="battleCallout" id="battleCallout"></div>
     <canvas id="cv"></canvas>
-    <div id="leadUnit" hidden></div>
+    <button type="button" id="leadUnit" hidden></button>
     <div class="bfoot">
       <div class="moneyrow"><span aria-hidden="true">💰</span><div class="mbar"><i id="mFill"></i><b id="mText"></b></div></div>
       <div class="deckrow" id="deckRow"></div>
@@ -562,12 +755,17 @@ html.mw-calm #s-battle *{animation:none!important;transition:none!important}
         <div class="mw-horizon"><b>いまの みち</b><span id="planFront"></span><b id="planNext"></b></div>
         <div class="mw-now" role="img" id="planHere"></div>
       </section>
-      <div class="mw-test"><b>だれが どこまで すすむかな？</b><span>てきの いない みち</span>
+      <div class="mw-test"><b>はたに とどくかな？</b><span>てきの いない れんしゅう</span>
+        <button type="button" id="planGuess">？ よそうする</button>
         <nav aria-label="くらべる じかん"><button data-span="2">２秒</button><button data-span="5">５秒</button><button data-span="8">８秒</button></nav>
       </div>
+      <label class="mw-goal" for="planGoal"><span>⚑ はたを うごかす</span>
+        <input id="planGoal" type="range" min="50" max="650" step="10" value="300">
+        <output id="planDistance" for="planGoal">300</output>
+      </label>
       <section class="mw-races" id="planLanes" aria-label="よびたい なかまを えらぼう"></section>
       <div class="mw-key"><span><i></i>すすむ きょり</span><span><i></i>そこから とどく きょり</span></div>
-      <footer><p id="planTip" role="status"></p><button id="tagUnit">★ しるしを つける</button></footer>
+      <footer><div role="status" aria-atomic="true"><b id="goalResult"></b><p id="planTip"></p></div><button id="tagUnit">★ しるしを つける</button></footer>
     </dialog>
     <dialog id="askLeave" class="mw-sheet" aria-labelledby="askTitle">
       <h2 id="askTitle">ここで おしまいに する？</h2>
@@ -599,7 +797,7 @@ html.mw-calm #s-battle *{animation:none!important;transition:none!important}
     </div></div>
   </div>
 
-  <div class="ov" id="ovStage"><div class="ovbox" id="ovStageBox"></div></div>
+  <dialog id="ovStage" aria-labelledby="stageTitle"><div id="ovStageBox"></div></dialog>
   <div class="ov" id="ovSave"><div class="ovbox">
     <h3>💾 セーブあんしん</h3>
     <div class="savecare">端末内には「ひとつ前」と「その日の最初」の記録を自動保存。大切な記録はセーブコードをメモやメールにも残そう。</div>
@@ -1192,20 +1390,26 @@ function deckHas(role){
   }
   return false;
 }
-function stageTactic(s){
-  var needs=stageNeeds(s),tips=[],i;
-  for(i=0;i<needs.length;i++)tips.push(needs[i].text);
-  if(!tips.length)tips.push("🌈 3つ以上の役割で 資金速度アップ");
-  return '<div class="tacticPreview"><b>作戦メモ</b>'+tips.slice(0,3).map(function(x){return '<span class="tacticChip">'+x+'</span>';}).join("")+'</div>';
-}
 function deckDiagnosis(s){
-  var needs=stageNeeds(s),html="",i,ok,ready=0;
-  if(!needs.length)return '<div class="deckDiagnosis"><b>編成診断</b><br><span class="deckCheck ok">✓ 基本編成で対応できる敵だよ</span></div>';
-  for(i=0;i<needs.length;i++){
-    ok=deckHas(needs[i].role);if(ok)ready++;
-    html+='<span class="deckCheck '+(ok?"ok":"miss")+'">'+(ok?"✓ ":"＋ ")+needs[i].text+'</span>';
-  }
-  return '<div class="deckDiagnosis"><b>編成診断 '+ready+' / '+needs.length+'</b><br>'+html+'</div>';
+  return stageNeeds(s).map(function(need){
+    return '<div>'+(deckHas(need.role)?"✓ いまの チーム　":"＋ ほかの 作戦　")+need.text+'</div>';
+  }).join("");
+}
+function stageClue(s){
+  const first=s.waves.reduce((a,b)=>a.at<=b.at?a:b),role=enemyRole(first.t);
+  const tips={
+    rush:["guard","はやい てき","さきに まもりを よぼう"],
+    range:["rush","とおくから うつよ","はやい こで ちかづこう"],
+    splash:["range","まとめて ねらうよ","とおくから ねらおう"],
+    guard:["rush","かたい てき","つづけて こうげき"],
+    attack:["guard","こうげきが とくい","まもりを まえに"],
+    boss:["range","ボスが くるよ","うしろから えんご"]
+  };
+  const [roleId,trait,tip]=tips[role];
+  const id=S.deck.find(k=>ROLES[k]===roleId&&stats(k).cost<=moneyStart());
+  return '<div class="scout">'+stageEnemyMini(first.t)+'<div><b>'+ENEMIES[first.t].n+'　'+trait+'</b><br>'+
+    (id?tip:"よぶ じゅんばんを かえてみよう")+'</div>'+
+    (id?'<span>→</span><span class="deckSprite" role="img" aria-label="'+stats(id).n+'" style="background-image:url(mofu-sprite-'+id+'.webp)"></span>':'')+'</div>';
 }
 $("#chTabs").addEventListener("click",function(ev){
   var b=ev.target.closest("[data-ch]"); if(!b) return;
@@ -1225,22 +1429,24 @@ function showStagePreview(id){
   var s=STAGES[id], C=CHAPTERS[s.ch], es=stageEnemies(s,6), bg=(C.art%2)*100+"% "+(Math.floor(C.art/2)*100)+"%";
   var art=C.atlas===1?"battle-worlds-2.webp":"battle-worlds.webp";
   $("#ovStageBox").innerHTML=
-    '<div class="previewWorld" style="background-image:url('+art+');background-position:'+bg+'"></div>'+
-    '<h3>'+s.id+'　'+s.name+'</h3>'+
-    '<div class="previewEnemyGrid">'+es.map(previewEnemyCard).join("")+'</div>'+
-    '<div class="small">でてくる敵と特性</div>'+
-    '<div class="previewStats"><div>🛣️ 距離<br><b>'+s.field+'</b></div><div>🏰 敵の城<br><b>'+fmt(s.ebase)+'</b></div><div>✨ 報酬<br><b>'+fmt(s.reward)+'</b></div></div>'+
-    stageTactic(s)+
-    deckDiagnosis(s)+
-    '<div class="small">勲章：突破 ⭐　'+s.target+'秒以内 ⭐　城HP70%以上 ⭐</div>'+
-    '<div class="bonusbox" style="text-align:left"><b>チーム効果</b><br>'+bonusText()+'</div>'+
-    '<div class="btns"><button class="btn big" data-start-stage="'+id+'">⚔️ 出撃する！</button><button class="btn sub" data-close-stage>編成を見直す</button></div>';
-  $("#ovStage").classList.add("on"); chord([392,523,659],0.10);
+    '<div class="stageBody"><header class="previewWorld"><i style="background-image:url('+art+');background-position:'+bg+'"></i>'+
+    '<h2 id="stageTitle">'+s.id+'　'+s.name+'</h2><p>なかまを よんで　てきの おしろへ！</p></header>'+
+    '<section class="stageLine"><div><h3>でてくる てき</h3><div class="previewEnemyGrid">'+es.map(previewEnemyCard).join("")+'</div></div>'+
+    '<div><h3>はじめの さくせん</h3>'+stageClue(s)+
+    '<div class="previewStats"><div>みちの 長さ<b>'+fmt(s.field)+'</b></div><div>てきの おしろ<b>'+fmt(s.ebase)+'</b></div><div>キラキラ<b>✨ '+fmt(Math.round(s.reward*(S.clear[id]?0.4:1)))+'</b></div></div></div></section>'+
+    '<details><summary>チームの ちからと メダル</summary>'+deckDiagnosis(s)+
+    '<p>'+bonusText()+'</p><div>⭐ クリア　⭐ '+s.target+'秒以内　⭐ 城HP70%以上</div></details></div>'+
+    '<footer><button class="btn sub" data-map-back>‹ 地図へ</button><button class="btn sub" data-close-stage>なかまを かえる</button>'+
+    '<button class="btn big" autofocus data-start-stage="'+id+'">⚔️ しゅつげき！</button></footer>';
+  $("#ovStage").showModal(); chord([392,523,659],0.10);
 }
 $("#ovStage").addEventListener("click",function(ev){
   var st=ev.target.closest("[data-start-stage]");
-  if(st){ $("#ovStage").classList.remove("on"); startBattle(st.getAttribute("data-start-stage")); return; }
-  if(ev.target.closest("[data-close-stage]")){ $("#ovStage").classList.remove("on"); go("units"); }
+  if(!ev.target.closest("button"))return;
+  $("#ovStage").close();
+  $("#ovStageBox").replaceChildren();
+  if(st){ startBattle(st.getAttribute("data-start-stage")); return; }
+  if(ev.target.closest("[data-close-stage]"))go("units");
 });
 
 /* ---------------- もふもふ（編成・強化） ---------------- */
@@ -1467,8 +1673,7 @@ $("#btnGacha").addEventListener("click",function(){
 var cv=$("#cv"), ctx=cv.getContext("2d");
 var mapCv=$("#battleMap"),mapCtx=mapCv.getContext("2d");
 var battleWorldImg=new Image(),battleWorldImg2=new Image();
-var battleImpactImg=new Image(); battleImpactImg.src="battle-impact-v12.webp";
-var battleBasesImg=new Image(); battleBasesImg.src="battle-bases-v13.webp";
+var battleImpactImg=new Image(),battleBasesImg=new Image();
 var BATTLE_SPRITES={},BATTLE_SPRITE_FACING={};
 function registerBattleSprite(id,facing){BATTLE_SPRITE_FACING[id]=facing||1;}
 function ensureBattleSprite(id){
@@ -1477,6 +1682,8 @@ function ensureBattleSprite(id){
   BATTLE_SPRITES[id]={img:im,facing:BATTLE_SPRITE_FACING[id]||1};
 }
 function prepareBattleAssets(stage){
+  if(!battleImpactImg.src)battleImpactImg.src="battle-impact-v12.webp";
+  if(!battleBasesImg.src)battleBasesImg.src="battle-bases-v13.webp";
   var need={},i,k,id;
   for(i=0;i<S.deck.length;i++)need[S.deck[i]]=1;
   for(i=0;i<stage.waves.length;i++)need[stage.waves[i].t]=1;
@@ -1497,6 +1704,10 @@ function prepareBattleAssets(stage){
 function releaseBattleAssets(){
   for(var k in BATTLE_SPRITES){try{BATTLE_SPRITES[k].img.removeAttribute("src");}catch(ignore){}}
   BATTLE_SPRITES={};
+  for(const pic of [battleWorldImg,battleWorldImg2,battleBasesImg,battleImpactImg]){
+    pic.onload=null;
+    pic.removeAttribute("src");
+  }
 }
 registerBattleSprite("mofu",1);registerBattleSprite("tama",1);registerBattleSprite("usa",1);
 registerBattleSprite("hachi",-1);registerBattleSprite("doron",-1);
@@ -1535,6 +1746,7 @@ window.addEventListener("resize",function(){ if(B){ resizeCv(); applyZoom(); } }
 window.addEventListener("orientationchange",function(){ setTimeout(function(){ if(B){ resizeCv(); applyZoom(); } },300); });
 /* ホーム画面復帰時にiOS/AndroidがCanvas面を破棄していたら作り直す。 */
 document.addEventListener("visibilitychange",function(){
+  if(document.hidden){cancelAnimationFrame(raf);raf=0;lastT=0;return}
   if(!document.hidden&&B)setTimeout(function(){if(B){resizeCv();B.flash=0;B.shake=0;applyZoom();}},80);
 });
 window.addEventListener("pageshow",function(e){
@@ -1560,6 +1772,7 @@ function mkEnt(def,side,st){
 
 function startBattle(id){
   var s=STAGES[id];
+  clearTimeout(calloutTimer);$("#battleCallout").className="battleCallout";
   go("battle");
   prepareBattleAssets(s);
   for(var pic of [battleWorldImg,battleWorldImg2,battleImpactImg,battleBasesImg,...Object.values(BATTLE_SPRITES).map(x=>x.img)]){
@@ -1592,7 +1805,7 @@ function startBattle(id){
   $("#btnSpeed").textContent="▶ ×1";
   $("#btnSpeed").classList.remove("on");
   applyZoom();
-  $("#ovResult").classList.remove("on");
+  $("#ovResult").classList.remove("on");$("#ovResultBox").replaceChildren();
   $("#ovBrain").classList.remove("on");
   $("#btnBrain").textContent="🧠 ひらめき";$("#btnBrain").classList.add("brainReady");
   /* はじめての たたかい だけ せつめい */
@@ -1616,7 +1829,7 @@ function buildDeckRow(){
     html+='<button class="ubtn role-'+(ROLES[id]||"ace")+'" data-sp="'+id+'" aria-label="'+st.n+'を出撃。'+ri.n+'役"><span class="roleDot">'+ri.e+'<small>'+ri.n+'</small></span><span class="deckSprite" style="background-image:url(mofu-sprite-'+id+'.webp)"></span>'+
           '<span class="uname">'+st.n+'</span><span class="cost">💰'+st.cost+'<b></b></span><span class="cool" id="cool-'+id+'" style="height:0%"></span></button>';
   }
-  html+='<button class="ubtn cannon" id="btnCannon"><span class="em">💥</span>'+
+  html+='<button class="ubtn cannon" id="btnCannon"><span class="em">💥</span><span class="uname">たいほう</span>'+
         '<span class="cost" id="cannonTxt">ほう</span>'+
         '<span class="cool" id="cool-cannon" style="height:0%"></span></button>';
   $("#deckRow").innerHTML=html;
@@ -1631,7 +1844,13 @@ function buildDeckRow(){
 }
 // The planning board uses current stats only. It never spends resources or schedules a spawn.
 var planSheet=$("#planSheet"),askLeave=$("#askLeave"),planPick="",planSpan=5;
-function idleDirty(){if(B){B.lastIdleFrame=0;B.mapDrawAt=-1}}
+function idleDirty(){
+  if(!B||B.sim)return;
+  B.mapDrawAt=-1;
+  if(!raf&&!document.hidden&&!planSheet.open&&!askLeave.open){
+    lastT=0;raf=requestAnimationFrame(loop);
+  }
+}
 function refreshLead(id){
   var deck=$("#deckRow"),pick=deck.querySelector('[data-sp="'+id+'"]');
   if(!pick)return;
@@ -1639,9 +1858,20 @@ function refreshLead(id){
     button.classList.toggle("focusUnit",!!B.teach&&button===pick);
     button.classList.toggle("marked161",!!B.marked&&button===pick);
   }
-  if(B.teach)$("#leadUnit").innerHTML=pick.querySelector(".deckSprite").outerHTML+
-    '<b>なかまを よぼう！<small>'+(B.marked?'★ ':'▼ ')+stats(id).n+' を タッチ　→　おしろへ</small></b>';
+  if(B.teach){
+    const st=stats(id),lead=$("#leadUnit");
+    lead.dataset.unit=id;
+    lead.innerHTML=pick.querySelector(".deckSprite").outerHTML+
+      '<b>'+(B.marked?'★ ':'')+st.n+' を よぶ<small><span class="leadCoin" aria-hidden="true">●</span> '+Math.floor(B.money)+' − '+st.cost+' → '+Math.floor(B.money-st.cost)+'</small></b><span aria-hidden="true" class="leadArrow">▶</span>';
+    lead.setAttribute("aria-label",st.n+" を よぶ。"+st.cost+"ポイント つかう。のこり "+Math.floor(B.money-st.cost));
+  }
 }
+// The character above the path and its matching card are the same action.
+$("#leadUnit").addEventListener("click",function(){
+  if(!B||!B.teach||B.over||B.pendingResult||planSheet.open||askLeave.open||this.hidden)return;
+  const button=$("#deckRow").querySelector('[data-sp="'+this.dataset.unit+'"]');
+  if(button)button.click();
+});
 function resumeBoard(){
   if(B&&!planSheet.open&&!askLeave.open){
     lastT=0;idleDirty();if(!raf)raf=requestAnimationFrame(loop)
@@ -1651,28 +1881,125 @@ function pauseBoard(d){
   if(!B||B.over||B.pendingResult||d.open)return;
   cancelAnimationFrame(raf);raf=0;$("#battleCallout").className="battleCallout";d.showModal()
 }
+// A prediction is local to the exercise. Nothing is written into saves,
+ // combat stats, cooldowns, path finding or the simulation clock.
+let forecast164=null;
+const lanes164=$("#planLanes");
+function paintForecast(){
+  const waiting=planSheet.classList.contains("predicting");
+  let tip=$("#planTip"),unit=stats(planPick);
+  tip.classList.toggle("trial164",!!forecast164||waiting);
+  if(!forecast164){
+    labelIfChanged(tip,waiting?"みちに ★ を おいて　▶ ためす":unit.n+"　"+UMAP[planPick].desc);
+    return
+  }
+  const {row,value}=forecast164;
+  const st=row.raceStats,a=st.spd*planSpan+st.rng,diff=a-value;
+  const line=row.querySelector(".mw-run");
+  line.style.setProperty("--predict164",100*value/B.planLimit+"%");
+  line.classList.add("hasStar164");
+  line.classList.toggle("matched164",!waiting&&Math.abs(diff)<=5);
+  const gap=line.querySelector(".gap164");
+  gap.style.left=100*Math.min(a,value)/B.planLimit+"%";
+  gap.style.width=100*Math.abs(diff)/B.planLimit+"%";
+  const message=waiting?"★ "+value+" まで？　▶ ためす":
+    "★ "+value+"　→　"+a+"　"+(diff===0?"ぴったり！":Math.abs(diff)<=5?"おしい！":diff>0?diff+" とおくへ":-diff+" てまえ");
+  labelIfChanged(tip,message)
+}
+function forgetForecast(){
+  if(forecast164)forecast164.row.querySelector(".mw-run")?.classList.remove("hasStar164","matched164");
+  forecast164=null
+}
+function forecast(row,value){
+  if(!planSheet.open||!B)return;
+  const n=Math.min(B.planLimit,Math.max(0,Math.round(value/10)*10));
+  const changed=planPick!==row.dataset.select;
+  if(!changed&&forecast164?.value===n)return;
+  if(changed){forgetForecast();planPick=row.dataset.select}
+  forecast164={row,value:n};
+  if(changed)laneInfo();else paintForecast()
+}
+function hookForecast(row){
+  // Include the space above the line without overlapping the cost.
+  const lane=row.querySelector(".mw-run");
+  lane.insertAdjacentHTML("beforeend",'<span class="gap164" aria-hidden="true"></span><span class="estimate164" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M18 1 23 11 35 13 26 22 29 34 18 28 7 34 10 22 1 13 13 11Z" stroke="#251547" stroke-width="3" stroke-linejoin="round" fill="#ffdb60"/><circle cx="15" cy="17" r="1.6" fill="#352447"/><circle cx="21" cy="17" r="1.6" fill="#352447"/><path d="M15 21q3 3 6 0" stroke="#352447" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg></span><span class="seek164" aria-hidden="true"></span>');
+  let grab=null;
+  const shift=e=>{
+    if(!grab||grab.id!==e.pointerId||!B||!planSheet.open||!planSheet.classList.contains("predicting"))return;
+    forecast(row,(e.clientX-grab.rect.left)/grab.rect.width*B.planLimit)
+  };
+  lane.onpointerdown=e=>{
+    if(!e.isPrimary||e.button||!planSheet.classList.contains("predicting"))return;
+    e.preventDefault();lane.setPointerCapture(e.pointerId);
+    grab={id:e.pointerId,rect:lane.getBoundingClientRect(),pick:planPick,before:forecast164};
+    shift(e)
+  };
+  lane.onpointermove=shift;
+  lane.onpointerup=e=>{
+    if(grab?.id!==e.pointerId)return;shift(e);grab=null;beep(565,.045,"sine",.019)
+  };
+  lane.onpointercancel=lane.onlostpointercapture=e=>{
+    if(grab?.id!==e.pointerId)return;
+    if(B&&planSheet.open&&planSheet.classList.contains("predicting")){
+      forgetForecast();planPick=grab.pick;forecast164=grab.before;laneInfo()
+    }
+    grab=null
+  };
+  row.onkeydown=e=>{
+    if(!planSheet.classList.contains("predicting")||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+    e.preventDefault();const base=forecast164?.row===row?forecast164.value:+$("#planGoal").value;
+    forecast(row,base+(e.key==="ArrowLeft"?-10:10))
+  }
+}
 function laneInfo(){
   var ready=planPick&&stats(planPick),hasFunds=ready.cost<=B.money;
+  const waiting=planSheet.classList.contains("predicting");
+  $("#planGuess").textContent=waiting?"▶ ためす":"？ よそうする";
   for(var btn of planSheet.querySelectorAll("[data-span]"))
     btn.setAttribute("aria-pressed",String(+btn.dataset.span===planSpan));
-  var limit=Math.max(...S.deck.map(id=>stats(id).spd*8+stats(id).rng));
+  var limit=Math.max(350,...B.slots.map(slot=>slot.st.spd*8+slot.st.rng));
+  $("#planGoal").max=Math.floor(limit/10)*10;
+  B.planLimit=limit;
   for(var button of planSheet.querySelectorAll("[data-select]")){
-    var id=button.dataset.select,st=stats(id),a=st.spd*planSpan,b=st.rng;
+    var id=button.dataset.select,st=button.raceStats,a=st.spd*planSpan,b=st.rng;
     var dist=100*a/limit,range=100*b/limit;
     button.setAttribute("aria-pressed",String(planPick===id));
     button.querySelector("i").style.width=dist+"%";
     button.querySelector("em").style.left=dist+"%";
     button.querySelector("em").style.width=range+"%";
     var unit=button.querySelector('u');unit.style.left=Math.max(4,dist)+"%";
-    button.querySelector(".mw-steps").textContent=a+" ＋ "+b;
+    labelIfChanged(button.querySelector(".mw-steps"),a+" ＋ "+b);
     button.querySelector(".mw-steps").style.left=dist>47?"0%":"auto";
     button.querySelector(".mw-steps").style.right=dist>47?"auto":"0%";
-    button.setAttribute("aria-label",st.n+"、"+planSpan+"秒で "+a+" すすむ。そこから "+b+" とどく。"+button.querySelector(".mw-val").textContent)
   }
-  $("#planTip").textContent=ready.n+"　"+UMAP[planPick].desc;
+  updatePlanGoal();
+  paintForecast();
   $("#tagUnit").disabled=!!B.teach&&!hasFunds;
   $("#tagUnit").textContent=B.teach&&!hasFunds?"いまは よべないよ":"★ しるしを つける"
 }
+function updatePlanGoal(){
+  const flag=+$("#planGoal").value,lanes=$("#planLanes");
+  $("#planDistance").value=String(flag);
+  lanes.style.setProperty("--goal",100*flag/B.planLimit+"%");
+  for(const row of lanes.children){
+    const st=row.raceStats,walk=st.spd*planSpan,gap=flag-walk-st.rng;
+    if(planSheet.classList.contains("predicting")){
+      row.classList.remove("reached","walked");
+      row.setAttribute("aria-label",st.n+"、"+planSpan+"秒で はたに とどくかな？ 左右の矢印で予想の星を動かせます");
+      if(planPick===row.dataset.select)labelIfChanged($("#goalResult"),st.n+"　"+planSpan+"秒で とどくかな？");
+      continue;
+    }
+    const result=gap>0?"はたまで あと "+gap:walk>=flag?"✓ あるいて とどく":"✓ こうげきが とどく";
+    row.classList.toggle("reached",gap<=0);
+    row.classList.toggle("walked",walk>=flag);
+    const end=100*(walk+st.rng)/B.planLimit;
+    row.style.setProperty("--from",end+"%");
+    row.style.setProperty("--missing",Math.max(0,100*gap/B.planLimit)+"%");
+    row.setAttribute("aria-label",st.n+"、"+planSpan+"秒で "+walk+" すすむ。そこから "+st.rng+" とどく。"+result+"。"+row.querySelector(".mw-val").textContent);
+    if(planPick===row.dataset.select)labelIfChanged($("#goalResult"),planSpan+"秒で　"+result);
+  }
+}
+$("#planGoal").addEventListener("input",function(){if(B&&planSheet.open)updatePlanGoal()});
 $("#btnPlan").addEventListener("click",function(){
   if(!B||B.over||B.pendingResult||planSheet.open)return;
   planPick=B.marked||S.deck.find(id=>stats(id).cost<=B.money&&B.cool[id]<=0)||S.deck[0];
@@ -1684,48 +2011,61 @@ $("#btnPlan").addEventListener("click",function(){
   $("#planHere").innerHTML=a.concat(e).map(u=>'<i class="'+(u.side===1?'friend':'foe')+'" style="left:'+(100*u.x/B.field)+'%"></i>').join("");
   $("#planLanes").innerHTML=S.deck.map(function(id){
     var st=stats(id),role=ROLEINFO[ROLES[id]||"ace"],wait=B.cool[id]>0?Math.ceil(B.cool[id])+"秒":B.money<st.cost?"あと"+Math.ceil(st.cost-B.money):"よべる";
-    return '<button data-select="'+id+'"><span class="deckSprite" aria-hidden="true" style="background-image:url(mofu-sprite-'+id+'.webp)"></span><strong>'+st.n+'<small>'+role.e+' '+role.n+'</small></strong><span class="mw-run"><i></i><em></em><u aria-hidden="true" style="background-image:url(mofu-sprite-'+id+'.webp)"></u><small class="mw-steps"></small></span><span class="mw-val">💰 '+st.cost+'<small>'+wait+'</small></span></button>'
+    return '<button data-select="'+id+'"><span class="deckSprite" aria-hidden="true" style="background-image:url(mofu-sprite-'+id+'.webp)"></span><strong>'+st.n+'<small>'+role.e+' '+role.n+'</small></strong><span class="mw-run"><i></i><em></em><u aria-hidden="true" style="background-image:url(mofu-sprite-'+id+'.webp)"></u><small class="mw-steps"></small><span class="mw-flag" aria-hidden="true"></span></span><span class="mw-val">💰 '+st.cost+'<small>'+wait+'</small></span></button>'
   }).join("");
+  forgetForecast();
+  for(const row of lanes164.children){row.raceStats=stats(row.dataset.select);hookForecast(row)}
+  planSheet.classList.remove("predicting");
   laneInfo();pauseBoard(planSheet)
 });
 planSheet.addEventListener("click",function(e){
   var button=e.target.closest("button");if(!button||!B)return;
-  if(button.dataset.select)planPick=button.dataset.select;
-  else if(button.dataset.span)planSpan=+button.dataset.span;
+  if(button.id==="planGuess"){
+    // Comparing an unseen move is optional. This never touches money, cooldowns or the combat clock.
+    if(planSheet.classList.toggle("predicting"))forgetForecast();
+  }else if(button.dataset.select){
+    if(button.dataset.select===planPick&&e.target.closest(".mw-run"))return;
+    if(button.dataset.select!==planPick)forgetForecast();
+    planPick=button.dataset.select
+  }else if(button.dataset.span){
+    if(+button.dataset.span!==planSpan)forgetForecast();
+    planSpan=+button.dataset.span
+  }
   else if(button.id==="tagUnit"){
     B.marked=planPick;refreshLead(planPick);planSheet.close();return;
   }else if(button.id==="planBack"){planSheet.close();return}
   else return;
   laneInfo();beep(520,.052,"sine",.027)
 });
-planSheet.onclose=askLeave.onclose=resumeBoard;
+planSheet.onclose=function(){forgetForecast();lanes164.replaceChildren();resumeBoard()};
+askLeave.onclose=resumeBoard;
 $("#keepBattle").onclick=function(){askLeave.close()};
 $("#endBattle").onclick=function(){
   askLeave.close();
   if(!B||B.over||B.pendingResult)return;
   endBattle();go("map")
 };
-for(var eventName of ["pointerdown","pointerup","pointermove","pointercancel","click"])
+for(var eventName of ["pointerdown","pointerup","pointercancel","click"])
   $("#s-battle").addEventListener(eventName,idleDirty,{passive:true,capture:true});
 
 var calloutTimer=0;
 function battleCallout(text,tone){
+  if(!B||B.sim||B.over)return;
   var el=$("#battleCallout"); if(!el)return;
   el.textContent=text;el.className="battleCallout on"+(tone?" "+tone:"");
-  clearTimeout(calloutTimer);calloutTimer=setTimeout(function(){el.className="battleCallout";},900);
+  clearTimeout(calloutTimer);calloutTimer=setTimeout(function(){el.className="battleCallout";},1200);
 }
 function warnEnemyRole(id){
   if(!B||B.sim)return;
   var r=enemyRole(id),text="";
   if(B.seenTactic[r])return;
-  if(r==="rush")text="⚡ 速攻の敵！　まもりで止めよう";
-  else if(r==="range")text="🎯 敵の後衛！　しんげきを差し込もう";
-  else if(r==="guard")text="🛡️ 敵の前衛！　会心か手数で崩そう";
-  else if(r==="splash")text="💥 範囲攻撃！　前線を重ねすぎないで";
+  if(r==="rush")text="⚡ はやい てき！　まえを まもろう";
+  else if(r==="range")text="🎯 とおくから うつよ！　ちかづこう";
+  else if(r==="guard")text="🛡️ かたい てき！　つづけて こうげき";
+  else if(r==="splash")text="💥 まとめて ねらうよ！　はなれよう";
   if(!text)return;
   B.seenTactic[r]=1;
-  var source=B;
-  setTimeout(function(){if(B===source&&!B.over)battleCallout(text,"enemy");},520);
+  if(!ENEMIES[id].skill)battleCallout(text,"enemy");
 }
 
 $("#deckRow").addEventListener("click",function(ev){
@@ -1785,15 +2125,17 @@ function review157(){
 }
 function spawnAlly(id){
   var st=stats(id);
-  if(B.money<st.cost){ beep(180,0.09,"sawtooth",0.05); battleCallout("💰 あと "+Math.ceil(st.cost-B.money)+" で "+st.n+" を よべるよ","ally"); return; }
-  if(B.cool[id]>0){ beep(280,0.065,"sine",0.04);battleCallout(st.n+"　あと "+Math.ceil(B.cool[id])+"秒","ally");return; }
+  if(B.cool[id]>0){ beep(280,0.065,"sine",0.04);battleCallout(st.n+"　じゅんび中","ally");return; }
+  if(B.money<st.cost){ beep(240,0.085,"sine",0.04); battleCallout(st.cost>B.mmax?"おさいふを きょうかしよう":"💰 ポイントを ためて　"+st.n+" を よぼう","ally"); return; }
   if(B.allies.length>=50){ toast("なかまが いっぱい！"); return; }   /* ふるい iPad でも かるく */
   B.money-=st.cost; B.cool[id]=st.cd;
   var e=mkEnt(UMAP[id],1,st);
   e.x=125+Math.random()*10;
   B.allies.push(e);
   if(!B.sim){
+    if(B.teach)idleDirty();
     e.summoned=B.t;
+    B.tracked=e;
     B.calls158=B.calls158||[];if(B.calls158.length<3)B.calls158.push({id:id,t:B.t});
     B.review157={unit:st.n,frames:[]};sample157();
     if(B.teach){B.teach=false;$("#leadUnit").hidden=true;var pick=$("#deckRow .focusUnit");if(pick)pick.classList.remove('focusUnit')}
@@ -1803,23 +2145,24 @@ function spawnAlly(id){
   }
   B.deployedRoles[ROLES[id]||"ace"]++;
   B.fx.push({k:"deploy",x:e.x,t:0,col:UMAP[id].c,tag:st.n});
-  battleCallout(st.n+"　出撃！","ally");
+  battleCallout(st.n+"　→　"+ROLEINFO[ROLES[id]||"ace"].n+"　💰 −"+st.cost,"ally");
   beep(760,0.07,"triangle",0.06);
 }
 function fireCannon(){
-  if(B.cannonT>0){ beep(180,0.09,"sawtooth",0.05); return; }
+  if(B.cannonT>0){ beep(240,0.085,"sine",0.04);battleCallout("たいほう　じゅんび中","cannon"); return; }
   B.cannonT=B.cannonMax;
   B.cannonFlash=0.62;B.cannonRecoil=0.38;
-  var d=cannonDmg(),i;
+  var d=cannonDmg(),i,count=0;
   for(i=0;i<B.enemies.length;i++){
     var e=B.enemies[i];
+    if(!e.dead)count++;
     hit(e,d);
     e.kbT=0.55; e.kbV=170;
   }
   B.shake=14;
   B.fx.push({k:"wave",x:0,t:0});
   B.fx.push({k:"cannonFire",x:145,t:0});
-  battleCallout("ROYAL CANNON!","cannon");
+  battleCallout(count?"💥 "+count+"たいに ヒット！":"てきが いなかったよ","cannon");
   beep(120,0.28,"sawtooth",0.12);
   setTimeout(function(){ beep(70,0.35,"sawtooth",0.1); },60);
 }
@@ -1894,7 +2237,8 @@ $("#ovBrainBox").addEventListener("click",function(ev){
   $("#btnBrain").classList.remove("brainReady");
   $("#ovBrainBox").innerHTML='<div class="brainReward"><b>✨ ひらめき成功！</b><br>'+brainQuestion.why+'<br>💰 資金＋30%　⚡12秒加速　💥砲台充填'+(ticket?'<br>🎫 5問達成ボーナス！':'')+'</div>';
   speakBrain("せいかい。"+brainQuestion.why);
-  setTimeout(function(){if(B&&B.brainUsed)$("#ovBrain").classList.remove("on");},1250);
+  const battle=B;
+  setTimeout(function(){if(B===battle&&B.brainUsed){$("#ovBrain").classList.remove("on");idleDirty()}},1250);
 });
 
 function hit(e,dmg,src){
@@ -1914,6 +2258,7 @@ function hit(e,dmg,src){
   var heavy=dmg>=e.max*0.25?1:0;
   if(!B.sim&&!B.first159&&src&&src.side===1&&e.side!==1&&UMAP[src.id]){
     B.first159={t:B.t,x:clamp(e.x/B.field,0,1),id:src.id,summoned:src.summoned};
+    battleCallout(src.n+"　→　"+e.n+"　はつヒット！","ally");
   }
   e.hp-=dmg; e.hitT=heavy?0.18:0.12;
   if(shieldBroken){
@@ -1946,7 +2291,7 @@ function hit(e,dmg,src){
       B.bossDefeat=1.35;B.bossDefeatX=e.x;B.shake=8;B.flash=.055;
       B.camAuto=false;B.cam=e.x-viewW()*.72;
       B.fx.push({k:"artImpact",x:e.x,t:0,cell:7,big:2.2,side:e.side,life:1.25});
-      battleCallout("BOSS BREAK!","cannon");
+      battleCallout("ボスを たおしたよ！","cannon");
       chord([196,147,98,65],.28);
     }else beep(300,0.13,"square",0.05);
   }else{
@@ -1978,7 +2323,7 @@ function beginBaseBreak(win){
   B.camAuto=false;B.cam=x-viewW()*(win ? .72 : .28);
   B.fx.push({k:"artImpact",x:x,t:0,cell:7,big:2.65,side:win?1:2,life:1.05});
   B.fx.push({k:"baseDebris",x:x,t:0,side:B.baseBreakSide,life:1.15});
-  battleCallout(win?"ENEMY FORTRESS DOWN!":"HEADQUARTERS BREAK!","cannon");
+  battleCallout(win?"てきの おしろを こわした！":"おしろが くずれたよ","cannon");
   chord(win?[196,247,330,494]:[165,123,82,55],.30);
 }
 
@@ -1992,7 +2337,7 @@ function step(dt){
   if(B.brainBoost>0)B.brainBoost=Math.max(0,B.brainBoost-dt);
   if(!B.brainUsed&&!B.brainPrompted&&B.t>2){
     B.brainPrompted=1;
-    battleCallout("🧠 ひらめきチャンス！　きいろいボタンをタップ","ally");
+    battleCallout("🧠 ひらめきで　💰 が はやく たまるよ","ally");
   }
   /* クールダウン */
   for(var k in B.cool) if(B.cool[k]>0) B.cool[k]=Math.max(0,B.cool[k]-dt);
@@ -2024,7 +2369,7 @@ function step(dt){
       B.shake=5;B.bossIntro=1.45;B.bossName=d.n;B.flash=.035;
       B.camAuto=false;B.cam=e.x-viewW()*.72;
       B.fx.push({k:"bossAura",x:e.x,t:0,col:d.c,big:1,life:1.45});
-      battleCallout("WARNING　"+d.n,"enemy");
+      battleCallout("ボスだ！　"+d.n,"enemy");
       chord([200,150,110],0.3);
     }else if(d.skill&&!B.seenSkill[it.type]){
       B.seenSkill[it.type]=1;
@@ -2183,12 +2528,24 @@ function releaseAttack(e,list,foes,side){
       B.shots.push({x0:e.x+(side===1?18:-18),x1:bx,t:0,dur:clamp(Math.abs(bx-e.x)/760,.17,.55),
         side:side,magic:LK.atk==="magic"?1:0,dmg:power,targets:[],target:null,src:e,list:list,base:1});
     }else{
-      if(side===1){B.en=Math.max(0,B.en-power);B.baseHitEn=.34;}else{B.my=Math.max(0,B.my-power);B.baseHitMe=.34;B.shake=3;}
+      strikeCastle(e,power);
       B.fx.push({k:"impact",x:side===1?B.field-100:100,t:0,big:1,side:side,col:LK.c2});
       addArtImpact(e,side===1?B.field-100:100,1);
       B.shake=Math.max(B.shake,3.5);
       healTeam(e,list);
     }
+  }
+}
+// Record the first real impact, including projectile travel time. Never predict a hit at release.
+function strikeCastle(src,power){
+  const ally=src.side===1,key=ally?"en":"my",before=B[key];
+  B[key]=Math.max(0,before-power);
+  if(ally)B.baseHitEn=.34;
+  else{B.baseHitMe=.34;B.shake=3}
+  const mark=ally?"firstSiege":"firstBreach";
+  if(!B.sim&&!B[mark]&&before>0){
+    B[mark]={id:src.id,t:B.t,name:src.n,damage:before-B[key]};
+    battleCallout(src.n+"　→　"+(ally?"てき":"みかた")+"の おしろ −"+fmt(B[mark].damage),ally?"ally":"enemy");
   }
 }
 function stepShots(dt){
@@ -2197,7 +2554,7 @@ function stepShots(dt){
     if(s.target&&!s.target.dead)s.x1=s.target.x;
     if(s.t<s.dur)continue;
     if(s.base){
-      if(s.side===1){B.en=Math.max(0,B.en-s.dmg);B.baseHitEn=.34;}else{B.my=Math.max(0,B.my-s.dmg);B.baseHitMe=.34;B.shake=3;}
+      strikeCastle(s.src,s.dmg);
       B.fx.push({k:"impact",x:s.x1,t:0,big:1,side:s.side});
       addArtImpact(s.src,s.x1,1);
     }else{
@@ -2305,7 +2662,9 @@ function draw(){
   var sx=shake>0?(Math.random()-0.5)*shake:0, sy=shake>0?(Math.random()-0.5)*shake:0;
   ctx.translate(sx,sy);
 
-  /* ================= はいけい ================= */
+  /* The opaque atlas replaces the fallback scenery. Leave a margin under camera shake. */
+  var worldImg=C.atlas===1?battleWorldImg2:battleWorldImg;
+  if(!worldImg.complete||!worldImg.naturalWidth){
   var g=ctx.createLinearGradient(0,0,0,GY);
   g.addColorStop(0,C.sky); g.addColorStop(1,C.sky2);
   ctx.fillStyle=g; ctx.fillRect(-20,-20,w+40,GY+20);
@@ -2409,20 +2768,19 @@ function draw(){
   }
 
   /* 生成した絵本世界を戦場に。下の薄い影はユニットの輪郭を読みやすくする。 */
-  var worldImg=C.atlas===1?battleWorldImg2:battleWorldImg;
-  if(worldImg.complete&&worldImg.naturalWidth){
+  }else{
     var cw=worldImg.naturalWidth/2, chh=worldImg.naturalHeight/2;
     var csx=(C.art%2)*cw, csy=Math.floor(C.art/2)*chh;
     var cropH=Math.min(chh,cw/(w/h));
     var focus=[0.61,0.61,0.74,0.80,0.66,0.68][B.stg.ch];
     var cropY=csy+clamp(chh*focus-cropH/2,0,chh-cropH);
     ctx.globalAlpha=1;
-    ctx.drawImage(worldImg,csx,cropY,cw,cropH,0,0,w,h);
+    ctx.drawImage(worldImg,csx,cropY,cw,cropH,-sx,-sy,w,h);
     var read=ctx.createLinearGradient(0,GY-75,0,h);
     read.addColorStop(0,"rgba(28,22,43,0)");
     read.addColorStop(.45,"rgba(28,22,43,.08)");
     read.addColorStop(1,"rgba(28,22,43,.24)");
-    ctx.fillStyle=read; ctx.fillRect(0,GY-75,w,h-GY+75);
+    ctx.fillStyle=read; ctx.fillRect(-sx,GY-75,w,h-GY+75-sy);
   }
 
   /* ここから せかいの ものを ズームして えがく
@@ -2470,6 +2828,7 @@ function draw(){
   if(B.cam<camMax()-4){ tri(w-14,GY-40,1); }
 }
 function drawBattleCinema(w,h){
+  if(calmBattle())return;
   ctx.save();
   if(B.flash>0&&!calmBattle()){
     ctx.globalCompositeOperation="screen";
@@ -2484,7 +2843,7 @@ function drawBattleCinema(w,h){
     ig.addColorStop(0,"rgba(90,16,35,0)");ig.addColorStop(.25,"rgba(174,35,58,.82)");ig.addColorStop(.5,"rgba(255,96,80,.96)");ig.addColorStop(.75,"rgba(174,35,58,.82)");ig.addColorStop(1,"rgba(90,16,35,0)");
     ctx.globalAlpha=clamp(ip*2.4,0,1)*pulse;ctx.fillStyle=ig;ctx.fillRect(0,h*.39,w,h*.22);
     ctx.globalAlpha=1;ctx.textAlign="center";ctx.shadowColor="#ff304f";ctx.shadowBlur=18;
-    ctx.font="900 "+Math.round(clamp(w*.052,27,58))+"px sans-serif";ctx.fillStyle="#fff5d2";ctx.fillText("BOSS APPROACH",w/2,h*.50);
+    ctx.font="900 "+Math.round(clamp(w*.052,27,58))+"px sans-serif";ctx.fillStyle="#fff5d2";ctx.fillText("ボスが きた！",w/2,h*.50);
     ctx.shadowBlur=6;ctx.font="900 "+Math.round(clamp(w*.026,17,30))+"px sans-serif";ctx.fillStyle="#fff";ctx.fillText(B.bossName,w/2,h*.57);
     ctx.shadowBlur=0;
   }
@@ -2495,7 +2854,7 @@ function drawBattleCinema(w,h){
     dg.addColorStop(0,"rgba(255,255,255,"+(.62-dp*.30)+")");dg.addColorStop(.28,"rgba(255,190,70,"+(.46-dp*.24)+")");dg.addColorStop(1,"rgba(255,50,90,0)");
     ctx.fillStyle=dg;ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation="source-over";
     ctx.globalAlpha=clamp(Math.sin(dp*3.1416)*1.7,0,1);ctx.textAlign="center";ctx.shadowColor="#ffbd42";ctx.shadowBlur=22;
-    ctx.font="900 "+Math.round(clamp(w*.07,38,78))+"px sans-serif";ctx.fillStyle="#fff7c4";ctx.fillText("BOSS BREAK!",w/2,h*.37);
+    ctx.font="900 "+Math.round(clamp(w*.07,38,78))+"px sans-serif";ctx.fillStyle="#fff7c4";ctx.fillText("ボスを たおした！",w/2,h*.37,w*.9);
     ctx.shadowBlur=0;ctx.globalAlpha=1;
   }
   if(B.baseBreak>0){
@@ -2513,7 +2872,7 @@ function drawBattleCinema(w,h){
     ctx.shadowColor=win?"#ffd642":"#ff4e46";ctx.shadowBlur=24;
     ctx.font="900 "+Math.round(clamp(w*.064,35,72))+"px sans-serif";
     ctx.fillStyle="#fff8ce";
-    ctx.fillText(win?"FORTRESS DOWN!":"HEADQUARTERS BREAK!",w/2,h*.35);
+    ctx.fillText(win?"おしろに とうちゃく！":"おしろが くずれたよ",w/2,h*.35,w*.9);
     ctx.shadowBlur=0;ctx.globalAlpha=1;
   }
   ctx.restore();
@@ -2860,7 +3219,7 @@ function drawCastle(x,side,r){
   x+=mine?size*.27:-size*.27;
   var breaking=B.baseBreakSide===side&&B.baseBreak>0;
   var bp=breaking?clamp(1-B.baseBreak/1.15,0,1):0;
-  var wobble=breaking?Math.sin(B.rt*42)*(1-bp)*8:0;
+  var wobble=breaking&&!calmBattle()?Math.sin(B.rt*42)*(1-bp)*8:0;
 
   ctx.globalAlpha=.30;ctx.fillStyle="#000";
   ctx.beginPath();ctx.ellipse(x+wobble,GY+5,size*.40*(1-bp*.25),13,0,0,6.3);ctx.fill();ctx.globalAlpha=1;
@@ -2891,7 +3250,7 @@ function drawCastle(x,side,r){
     }
     ctx.globalAlpha=1;
   }
-  if(hitFlash>0){
+  if(hitFlash>0&&!calmBattle()){
     ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=hitFlash/.34*.75;
     var hg=ctx.createRadialGradient(x,GY-size*.48,2,x,GY-size*.48,size*.54);
     hg.addColorStop(0,"#fff");hg.addColorStop(.35,"#ffd46a");hg.addColorStop(1,"rgba(255,100,50,0)");
@@ -2913,10 +3272,7 @@ function drawCastle(x,side,r){
     ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mx,my,glow,0,6.3);ctx.fill();ctx.restore();
   }
 
-  var bw=132,by=GY-size*.98-9;
-  ctx.fillStyle="rgba(10,7,25,.72)";ctx.fillRect(x-bw/2,by,bw,11);
-  ctx.fillStyle=r>.35?(mine?"#63e08a":"#ff7a6a"):"#ffb04f";
-  ctx.fillRect(x-bw/2+2,by+2,(bw-4)*clamp(r,0,1),7);
+  /* Castle health is pinned to the top bar at all zoom levels. */
 }
 function drawEnt(e){
   var x=e.x;
@@ -2962,7 +3318,7 @@ function drawEnt(e){
   if(e.dead)sq=.28;
 
   /* ---- すなぼこり（はやい子） ---- */
-  if(moving && fast){
+  if(moving && fast&&!calmBattle()){
     ctx.fillStyle="#fff";
     for(var dk=0;dk<3;dk++){
       var age=(B.t*3.2+dk*0.34)%1;
@@ -2980,6 +3336,13 @@ function drawEnt(e){
   ctx.beginPath(); ctx.moveTo(x,gy+11); ctx.lineTo(rx,gy+11); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(rx,gy+6); ctx.lineTo(rx,gy+16); ctx.stroke();
   ctx.globalAlpha=1;
+  if(B.tracked===e&&!e.dead){
+    ctx.save();
+    ctx.beginPath();ctx.moveTo(x,gy+13);ctx.lineTo(rx,gy+13);ctx.lineTo(rx,gy+6);
+    ctx.lineWidth=6*lw;ctx.strokeStyle="#243953";ctx.stroke();
+    ctx.lineWidth=3*lw;ctx.strokeStyle="#ffde83";ctx.setLineDash([6*lw,3*lw]);ctx.stroke();
+    ctx.restore();
+  }
 
   /* ---- かげ ---- */
   var shk=1-clamp(lift/16,0,0.42);
@@ -3003,7 +3366,7 @@ function drawEnt(e){
   if(e.dead)ctx.globalAlpha=1-clamp((deadP-.52)/.48,0,1);
   ctx.scale(dir,1);                       /* むきを そろえる */
   ctx.scale(1+sq*0.5,1-sq);               /* つぶれ／のび */
-  if(e.hitT>0){ctx.globalAlpha=0.78;ctx.globalCompositeOperation="screen";}
+  if(e.hitT>0&&!calmBattle()){ctx.globalAlpha=0.78;ctx.globalCompositeOperation="screen";}
 
   var bm=BATTLE_SPRITES[e.id],useGenerated=bm&&bm.img.complete&&bm.img.naturalWidth;
   if(useGenerated){
@@ -3126,6 +3489,7 @@ function drawShot(s){
   }
 }
 function drawFx(f){
+  if(calmBattle()&&/^(artImpact|impact|hit|wave|cannonFire|bossAura|baseDebris|dust|break)$/.test(f.k))return;
   var x=f.x, p=f.t/0.9;
   if(f.k==="artImpact"){
     if(!battleImpactImg.complete||!battleImpactImg.naturalWidth)return;
@@ -3366,11 +3730,11 @@ function formationStatus(){
     e=B.enemies[i];if(e.dead)continue;r=enemyRole(e.id);
     if(r==="rush")enemyRush++;if(r==="range")enemyRange++;
   }
-  if(guardX>=0&&support>0)return "🛡️陣形安定";
-  if(enemyRush&&guardX<0)return "⚠前衛不在";
-  if(enemyRange)return "🎯敵後衛あり";
-  if(guardX>=0)return "🛡️前線維持";
-  return "⚔️接近戦";
+  if(guardX>=0&&support>0)return "🛡️まもり＋えんご";
+  if(enemyRush&&guardX<0)return "⚠まもり なし";
+  if(enemyRange)return "🎯とおい てき";
+  if(guardX>=0)return "🛡️まもり あり";
+  return B.allies.some(e=>!e.dead)?"⚔️おしろへ":"なかまを よぼう";
 }
 function labelIfChanged(el,value){if(el.textContent!==value)el.textContent=value}
 function syncBar(el,key,ratio){
@@ -3380,6 +3744,8 @@ function syncBar(el,key,ratio){
 function syncUI(){
   syncBar($("#hpMe"),"width",B.my/B.myMax);
   syncBar($("#hpEn"),"width",B.en/B.enMax);
+  labelIfChanged($("#allyHp"),"🏠 みかた "+Math.ceil(B.my/B.myMax*100)+"%");
+  labelIfChanged($("#foeHp"),"てき "+Math.ceil(B.en/B.enMax*100)+"% 🏰");
   syncBar($("#mFill"),"width",B.money/B.mmax);
   labelIfChanged($("#mText"),fmt(B.money)+" / "+fmt(B.mmax));
   var i;
@@ -3389,7 +3755,7 @@ function syncUI(){
     syncBar(cool,"height",cd/st.cd);
     var unavailable=cd>0||B.money<st.cost;
     if(entry.off!==unavailable){b.classList.toggle("no",unavailable);entry.off=unavailable}
-    var desc=cd>0?Math.ceil(cd)+'秒':B.money<st.cost?'あと'+Math.ceil(st.cost-B.money):'よぶ';
+    var desc=cd>0?Math.ceil(cd)+'秒':st.cost>B.mmax?'上限':B.money<st.cost?'あと'+Math.ceil(st.cost-B.money):'よぶ';
     if(badge&&badge.textContent!==desc){
       badge.textContent=desc;b.setAttribute('aria-label',st.n+' '+st.cost+'ポイント '+desc+' '+ROLEINFO[ROLES[id]||'rush'].n+'役');
     }
@@ -3403,7 +3769,7 @@ function syncUI(){
   var cc=$("#cool-cannon");
   if(cc)syncBar(cc,"height",B.cannonT/B.cannonMax);
   var ct=$("#cannonTxt");
-  if(ct)labelIfChanged(ct,B.cannonT>0? Math.ceil(B.cannonT)+"秒" : "うつ");
+  if(ct)labelIfChanged(ct,B.cannonT>0? Math.ceil(B.cannonT)+"秒" : B.enemies.some(e=>!e.dead)?"うつ":"てき なし");
   var cb=$("#btnCannon");
   if(cb)cb.classList.toggle("ready",B.cannonT<=0);
   var bb=$("#btnBrain");
@@ -3419,16 +3785,16 @@ function syncUI(){
     syncBar($("#bossFill"),"width",boss.hp/boss.max);
   }else{
     labelIfChanged($("#battleStatusMain"),"● なかま "+aliveA+"　▲ てき "+aliveE);
-    labelIfChanged($("#battleStatusSub"),form+"｜"+(B.qi<B.q.length?"増援 "+Math.max(0,Math.ceil(B.q[B.qi].t-B.t))+"秒":"増援なし"));
+    var next=B.q[B.qi];
+    labelIfChanged($("#battleStatusSub"),(B.teach?"Ⅱ とまっているよ":form)+"｜"+(next?"つぎ "+Math.max(0,Math.ceil(next.t-B.t))+"秒":"つぎ なし"));
     $("#bossTrack").style.display="none";
   }
   drawBattleMap();
 }
 
 function loop(ts){
-  raf=requestAnimationFrame(loop);
-  if(!B)return;
-  if(document.hidden||planSheet.open||askLeave.open){lastT=0;return}
+  raf=0;
+  if(!B||document.hidden||planSheet.open||askLeave.open){lastT=0;return}
   if(!lastT) lastT=ts;
   var dt=Math.min(0.05,(ts-lastT)/1000); lastT=ts;
   B.rt+=dt;
@@ -3455,21 +3821,19 @@ function loop(ts){
   }
   // No camera or simulation changes during an idle tutorial. Still repaint on resize and input.
   const stillFrame=(B.teach||B.over||paused)&&!cinematicPause&&!B.flash&&!B.baseBreak;
-  if(stillFrame&&B.lastIdleFrame)return;
-  B.lastIdleFrame=stillFrame?ts:0;
   draw();syncUI();
+  if(!stillFrame&&!raf)raf=requestAnimationFrame(loop);
+  else lastT=0;
 }
 
 /* ---------------- しあい しゅうりょう ---------------- */
 function battleStrategyReport(win){
-  var r=B.deployedRoles,kinds=0,k,needs=stageNeeds(B.stg),missing=[],i;
-  for(k in r)if(r[k]>0)kinds++;
-  if(win&&r.guard>0&&(r.range+r.splash+r.ace)>0)return "🏰 前衛と後衛がつながった「安定隊列」！";
-  if(win&&r.rush>=2)return "⚡ 進撃役を差し込む速攻作戦が成功！";
-  if(win&&kinds>=3)return "🌈 "+kinds+"役を使い分けた多彩な作戦！";
-  for(i=0;i<needs.length;i++)if(!deckHas(needs[i].role))missing.push(needs[i].text);
-  if(missing.length)return "💡 次は「"+missing[0]+"」を編成すると違う展開になるよ";
-  return win?"✨ 出す順番を変えると、さらに速く突破できるよ":"🧭 今の仲間で、出す順番と資金を変えてもう一手！";
+  const impact=win?B.firstSiege:B.firstBreach;
+  const hint=win?"よぶ じゅんばんを かえたら どうなる？":
+    !B.deployedRoles.guard&&deckHas("guard")?"まもりを さきに よんでみよう":"さくせんで はやさと きょりを くらべよう";
+  if(!impact)return hint;
+  return '<span class="deckSprite" aria-hidden="true" style="background-image:url(mofu-sprite-'+impact.id+'.webp)"></span>'+
+    '<span><b>'+impact.t.toFixed(1)+'秒　'+impact.name+' → '+(win?'てき':'みかた')+'の おしろ −'+fmt(impact.damage)+'</b><br>'+hint+'</span>';
 }
 function finish(win,timeup){
   B.over=1;
@@ -3507,20 +3871,21 @@ function finish(win,timeup){
   else if(s.ch<CHAPTERS.length-1) next=stageId(s.ch+1,0);
 
   var medalNow=win?stageMedals(s.id):0;
-  var h='<h3>'+(win?"🎉 戦線突破！":(timeup?"⏰ 作戦を練り直そう":"🧭 次の一手を試そう"))+'</h3>'+
+  var h='<h3>'+(win?"🎉 てきの おしろを こわした！":(timeup?"⏰ じかんぎれ":"🏠 みかたの おしろが くずれたよ"))+'</h3>'+
     '<div class="rewards">'+
       (win?'🏅 '+Array(medalNow+1).join("⭐")+'　⏱'+Math.round(B.t)+'秒　🏠'+Math.round(B.my/B.myMax*100)+'%<br>':'')+
-      '✨キラキラ +'+fmt(star)+'<br>'+
-      (tk?'🎫チケット +'+tk+'<br>':'')+
+      '✨キラキラ +'+fmt(star)+'　'+
+      (tk?'🎫チケット +'+tk+'　':'')+
       (eg?'🥚たまご +'+eg+'<br>':'')+
       (newu?'<b style="color:#ffd98a">🎉 '+newu.e+' '+newu.n+' が なかまに なった！</b><br>':'')+
       '<span class="small formationWord">'+battleStrategyReport(win)+'</span>'+
     '</div><div class="btns">';
   if(win && next && stgOpenById(next)) h+='<button class="btn" data-next="'+next+'">▶ つぎへ</button>';
   h+='<button class="btn sub" data-again="1">🔁 もういちど</button>'+
-     '<button class="btn sub" data-home="1">🏠 きちへ</button></div>';
+     '<button class="btn sub" data-home="1">🗺️ 地図へ</button></div>';
   $("#ovResultBox").innerHTML=h+compare158()+review157();
   $("#ovResult").classList.add("on");
+  $("#ovResultBox").scrollTop=0;
 }
 function stgOpenById(id){ var s=STAGES[id]; return s && stgOpen(s.ch,s.i); }
 
@@ -3530,7 +3895,12 @@ $("#ovResultBox").addEventListener("click",function(ev){
   if(b.getAttribute("data-again")) { startBattle(B.stg.id); return; }
   if(b.getAttribute("data-home")) { endBattle(); go("map"); return; }
 });
-function endBattle(){ cancelAnimationFrame(raf); raf=0; clearTimeout(calloutTimer); B=null; releaseBattleAssets(); $("#planLanes").replaceChildren();$("#planHere").replaceChildren();$("#planNext").replaceChildren(); $("#deckRow").replaceChildren(); cv.width=cv.height=1; }
+function endBattle(){
+  cancelAnimationFrame(raf);raf=0;clearTimeout(calloutTimer);B=null;
+  releaseBattleAssets();
+  for(const id of ["planLanes","planHere","planNext","deckRow","leadUnit","ovResultBox","ovBrainBox"])$("#"+id).replaceChildren();
+  cv.width=cv.height=1;
+}
 
 $("#btnTutOk").addEventListener("click",function(){
   actx(); $("#ovTut").classList.remove("on"); beep(720,0.09,"triangle");
@@ -3561,6 +3931,8 @@ function applyZoom(){
   B.zoom = B.wide? fitZoom() : baseZoom();
   B.cam = clamp(B.cam,camMin(),camMax());
   syncZoomButton();
+  // Resizing clears the backing canvas even when the simulation is paused.
+  if(planSheet.open||askLeave.open){draw();drawBattleMap()}
 }
 $("#btnZoom").addEventListener("click",function(){
   if(!B) return;
@@ -3592,7 +3964,8 @@ $("#battleMapButton").addEventListener("pointerdown",function(ev){
     dn=true;pinching=false;moved=0;sx=pt(ev);sc=B.cam;
   }
   function move(ev){
-    if(!B)return;
+    if(!B||(!dn&&!pinching))return;
+    idleDirty();
     if(pinching&&ev.touches&&ev.touches.length>=2){
       var cx=touchCenterX(ev.touches),next=clamp(pz*touchDistance(ev.touches)/pd,fitZoom(),maxZoom());
       B.zoom=next;B.cam=clamp(pworld-cx/B.zoom,camMin(),camMax());syncZoomButton();ev.preventDefault();return;
@@ -3613,7 +3986,13 @@ $("#battleMapButton").addEventListener("pointerdown",function(ev){
   cv.addEventListener("touchstart",down,{passive:false});
   cv.addEventListener("touchmove",move,{passive:false});
   cv.addEventListener("touchend",up);
-  cv.addEventListener("touchcancel",up);
+  function resetGesture(){
+    if(B&&(dn||pinching)){B.camAuto=true;idleDirty()}
+    dn=false;pinching=false;moved=0;
+  }
+  cv.addEventListener("touchcancel",resetGesture);
+  window.addEventListener("resize",resetGesture);
+  window.addEventListener("blur",resetGesture);
   cv.addEventListener("mousedown",down);
   window.addEventListener("mousemove",move);
   window.addEventListener("mouseup",up);

@@ -194,3 +194,190 @@ dialog.specimen-catalog .play-row strong{color:#215164}
  .look-pair.fielder161 .look-picks button{padding:5px}
  .fielder161 .lookfoot161{padding-top:4px}
 }
+
+
+/* The original specimen stays fixed while the child's piece moves. */
+.look-pair.fielder161[open]{background:#f6fcfc;color:#16394f;border-color:#fff;box-shadow:0 6px 0 #a2c7cf}
+.look-pair.fielder161 .lookhead161 .sample-ribbon{background:#ddeef8;color:#1d4c65}
+.look-pair.fielder161:not(.found161) .look-picks button{touch-action:none;user-select:none;cursor:grab;position:relative;box-shadow:0 5px #b4cdcc;border:2px solid #accccf!important}
+.look-pair.fielder161 .look-picks button.empty164 .exhibit-art{opacity:.32}
+.look-pair.fielder161>.exhibit-art:not(.flying164){position:relative;box-shadow:0 0 0 5px #fff,0 0 0 9px #23747d,0 8px 0 9px #a5c1c1;overflow:hidden}
+.look-pair.fielder161 .look-picks .tried{outline:3px dashed #9b531e}
+.look-pair.fielder161 .how164{display:flex;align-items:center;justify-content:center;gap:8px;color:#22566a;min-height:32px;margin:0}
+.look-pair.fielder161 .target164{grid-area:model;align-self:end;justify-self:center;z-index:1;pointer-events:none;display:grid;place-items:center;width:41px;height:41px;border-radius:50%;background:#e2fff6;color:#176460;border:3px solid #287676}
+.target164 svg{width:80%;height:80%}
+.look-pair.fielder161 .exhibit-art .trace164{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.look-pair.fielder161 .trace164 path{fill:#ffc97626;stroke:#ffcc88;stroke-dasharray:6 4;stroke-width:2.8;vector-effect:non-scaling-stroke}
+.look-pair.fielder161 .flying164.exhibit-art{position:fixed;inset:0 auto auto 0;z-index:20;pointer-events:none;width:var(--size164)!important;height:var(--size164)!important;margin:0;border-radius:18px;box-shadow:0 0 0 4px #fff,0 7px 14px #19374d33}
+.fielder161.holding164 .target164{background:#ffdf84;border-color:#775322;color:#663916}
+.fielder161.aligned164 .target164{background:#026654;color:#fff;border-color:white}
+.look-pair.fielder161.aligned164>.exhibit-art:not(.flying164){box-shadow:0 0 0 5px white,0 0 0 10px #057863}
+.fielder161.aligned164 .flying164.exhibit-art{opacity:.58}
+.fielder161.aligned164:not(.covered) .flying164.exhibit-art.japan{visibility:hidden}
+.fielder161.aligned164:not(.covered) .target164 svg{display:none}
+.fielder161.aligned164:not(.covered) .target164:before{content:'↓';font-weight:bold;font-size:23px}
+
+
+.look-pair.fielder161.covered>.exhibit-art.flying164{visibility:visible}
+
+
+/* A coloured key tied to the silhouettes. Swiping only inspects. */
+#collection-body .japan .regions157{touch-action:none}
+#collection-body .japan .regions157 button{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap;background:#f6fcff;color:#193d53;border-color:#b5d4dc}
+#collection-body .japan .regions157 button.marked160{background:#ffe49e;border-color:#eeb252}
+#collection-body .japan .regions157 button.reading164{border-color:#fff;background:#bbf3ed;box-shadow:0 0 0 3px #186c78}
+#collection-body .regions157 svg{pointer-events:none;flex:none;width:34px;height:34px}
+#collection-body .museum-showcase.japan .collection-map{background:#eaf7ff;position:relative;isolation:isolate;box-shadow:inset 0 0 0 2px #91b9ca}
+#collection-body .japan .collection-map>.locator164{position:absolute;top:5%;left:3%;display:grid;gap:5px;place-items:center;width:clamp(88px,21%,150px);padding:6px;border-radius:18px;pointer-events:none;color:#295371}
+#collection-body .japan .collection-map>.locator164 b{font-size:15px}
+#collection-body .japan .collection-map>.locator164.pinned{color:var(--ink);background:#fffe;box-shadow:0 3px 0 #a4c3d2}
+#collection-body .japan .collection-map>.locator164 span{font-size:16px;font-weight:bold}
+#collection-body .japan .collection-map>.locator164 svg{width:100%;height:clamp(55px,11dvh,98px)}
+.collection-map.locating164>svg path[data-pref]:not(.shore164){opacity:.4}
+.collection-map.locating164>svg path.shore164{stroke-width:4px!important;stroke:#143653!important}
+@media(max-width:670px){
+ #collection-body .japan .regions157{grid-template-columns:repeat(3,1fr)}
+ #collection-body .japan .regions157 button{font-size:15px;gap:2px}
+ #collection-body .regions157 svg{width:25px;height:28px}
+ #collection-body .japan .collection-map>.locator164{width:78px}
+ #collection-body .japan .collection-map>.locator164 span{font-size:13px}
+}
+
+
+/* A field atlas. Show all nine shapes of the largest region without scrolling. */
+dialog.play-dialog.atlas164{--sea164:#dff4f7;position:fixed;width:min(96vw,1050px);max-width:96vw;max-height:97dvh;padding:16px 20px;background:#f7fcff;color:#183b55;
+  box-shadow:0 5px 0 #95c9d2,0 10px 28px #10385220}
+.atlas164 .close-play{position:absolute;right:18px;top:10px;min-height:46px;min-width:84px;background:white;color:#165168;box-shadow:0 3px 0 #b9d7e0;border:2px solid #cde3eb}
+.atlas164 h2{display:flex;align-items:center;gap:14px;font-size:clamp(20px,3.1vw,25px);line-height:1.3;
+  margin:0 100px 13px 0;text-align:left;min-height:42px}
+.atlas164 h2::before{content:'';width:38px;height:38px;flex:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%23e6f3fb' stroke='%23215f83' stroke-width='2'/%3E%3Cpath d='M31 7L23 23L9 33L17 17Z' fill='%23117577'/%3E%3Cpath d='M31 7L23 23L17 17Z' fill='%23d95452'/%3E%3Ccircle cx='20' cy='20' r='2.5' fill='white'/%3E%3C/svg%3E")}
+.atlas164 .count164{color:var(--area164);font-size:17px}
+.atlas164 .play-row{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);width:100%}
+.atlas164 .area-nav{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.atlas164 .area-nav button{display:grid;place-items:center;align-content:center;line-height:1.3;
+ min-height:60px;color:var(--area164);background:white;box-shadow:0 3px #c8dbe5;border:1px solid #cbdfe7}
+.atlas164 .area-nav button small{font-size:13px;letter-spacing:0;color:inherit}
+.atlas164 .area-nav button[aria-pressed=true]{background:var(--area164);color:white;
+ box-shadow:inset 0 -3px #09234b22,0 0 0 2px white,0 0 0 4px var(--area164);border-color:var(--area164)}
+.atlas164 .area-body{grid-template-columns:minmax(0,39fr) minmax(0,61fr);gap:14px;align-items:center}
+.atlas164 .area-body .island-frame>svg,.atlas164 .island-lens{height:clamp(160px,45dvh,410px);touch-action:none;background-color:var(--sea164);border:2px solid #bbdde5;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='46'%3E%3Cpath d='M10 12q5 5 10 0q5 5 10 0M45 35q4 4 8 0q4 4 8 0' fill='none' stroke='%23bedfe9' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E")}
+.atlas164 .island-frame>svg path{cursor:pointer}
+.atlas164 .island-buttons button{min-height:46px;min-width:80px;font-size:16px;padding:5px 12px;background:#e3f0f4;color:#124657;border:1px solid #a7c8d1;box-shadow:none}
+.atlas164 .island-buttons button[aria-pressed=true]{background:#175772;color:white}
+.atlas164 .island-buttons button:disabled{display:none}
+.atlas164 .island-label{font-size:17px}
+.atlas164 .area-list{grid-template-columns:minmax(0,1fr) 48px;min-width:0;padding:5px 5px 7px;max-height:none;grid-auto-rows:minmax(53px,auto);gap:9px 5px}
+.atlas164 .area-list.paired164{grid-template-columns:repeat(2,minmax(0,1fr) 48px)}
+.atlas164 .area-list button{padding:4px;background:white;border:1px solid #c3dce5;box-shadow:0 3px 0 #c2dbe2;line-height:1.15;font-size:17px;color:#183b55}
+.atlas164 .area-list button.pref-voice157{background:#def1f5;font-size:21px;padding:0;border-radius:16px;color:#125668}
+.atlas164 .area-list button small{display:block;white-space:nowrap;font-size:14px;letter-spacing:0}
+.atlas164 .area-list button:has(.pref163){padding-left:43px!important}
+.atlas164 .area-list .pref163{width:34px!important;height:38px!important;left:6px}
+.atlas164 .area-list .selected158 .pref163{color:#88421a}
+.atlas164 p[role=status]{min-height:1.4em;margin:10px auto 0;font-size:16px;color:#28596c}
+@media(max-width:949px),(orientation:portrait){
+ .atlas164 .area-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .atlas164 .area-nav button{min-height:48px}
+}
+@media(orientation:portrait),(max-width:759px){
+ .atlas164 .area-body{grid-template-columns:1fr;gap:7px}
+ .atlas164 .area-body .island-frame>svg,.atlas164 .island-lens{height:clamp(145px,29dvh,350px)}
+ .atlas164 .area-list{grid-auto-rows:minmax(48px,auto);gap:8px 5px}
+}
+@media(max-width:949px) and (orientation:landscape){
+ dialog.play-dialog.atlas164{padding:10px}
+ .atlas164 .area-body{grid-template-columns:minmax(0,36fr) minmax(0,64fr);gap:8px}
+ .atlas164 .area-list button small{font-size:13px}
+ .atlas164 .area-list{grid-auto-rows:minmax(46px,auto)}
+ .atlas164 .area-body .island-frame>svg,.atlas164 .island-lens{height:clamp(134px,34dvh,264px)}
+}
+@media(max-width:650px){
+ .atlas164 .area-body{grid-template-columns:1fr}
+ .atlas164 h2{font-size:19px;flex-wrap:wrap;gap:4px}
+ .atlas164 .count164{font-size:14px}
+ .atlas164 .area-list.paired164{grid-template-columns:minmax(0,1fr) 48px}
+ .atlas164 .area-nav button{font-size:15px}
+ .atlas164 .area-nav button small{white-space:normal;font-size:12px}
+}
+
+
+
+dialog.island-dialog.atlas164 .area-body .island-frame path[data-pref]:focus:not(:focus-visible){outline:none}
+dialog.island-dialog.atlas164 .area-body .island-frame path[data-pref]:focus-visible{
+  outline:0!important;stroke:#083d6d;stroke-width:4px;vector-effect:non-scaling-stroke;stroke-dasharray:7 3}
+dialog.island-dialog.atlas164 .area-nav button[aria-pressed=true]{background:var(--area164);color:white;box-shadow:inset 0 -3px #09234b22}
+dialog.island-dialog.atlas164 .island-frame .island-buttons button{font-size:18px}
+
+
+/* A coast is not a rectangular button. Outline the current shape only.
+   Keyboard focus keeps its independent dashed edge. */
+dialog.island-dialog.atlas164 .area-body .island-frame path[data-pref][data-contact]{
+  outline:0!important
+}
+dialog.island-dialog.atlas164 .area-body .island-frame path[data-pref][data-contact].pointed{
+  stroke-width:3px;stroke-linejoin:round
+}
+.atlas164 h2.tracing164 .count164{display:none}
+.atlas164 .trace-name164{
+  display:inline-flex;align-items:center;gap:8px;font-size:clamp(17px,2.6vw,22px);
+  padding:0 14px 0 7px;border-radius:22px;background:#d6f0ee;color:#125552;
+  line-height:1.1;white-space:nowrap;pointer-events:none
+}
+.atlas164 .trace-name164 svg.pref163{width:42px;height:40px;color:#135a62;flex:none}
+@media(max-width:580px){
+ .atlas164 h2.tracing164{font-size:0}
+ .atlas164 .trace-name164{gap:3px;padding:0 5px;font-size:15px}
+ .atlas164 .trace-name164 svg.pref163{width:34px;height:32px}
+}
+
+/* The gold mark follows the specimen. The dark edge under a finger is transient. */
+#collection-body .japan .collection-map>svg>path[data-pref]{touch-action:none}
+#collection-body .japan .collection-map.survey164>svg>path:focus,#collection-body .japan .collection-map>svg>path:focus:not(:focus-visible){outline:0!important;box-shadow:none!important}
+#collection-body .japan .collection-map>svg>path.sample164{fill:#ffc135!important;stroke:#854100!important;stroke-width:4px!important}
+/* Keep the stroke width steady. The island's outline is part of the hit area. */
+#collection-body .japan .collection-map>svg>path.atFinger164{fill:#ff9969!important;stroke:#17384b!important}
+#collection-body .japan .collection-map>.locator164.probe164{background:#fff;box-shadow:0 3px #97bacd;min-width:110px}
+#collection-body .japan .collection-map>.locator164.probe164 span{font-size:clamp(13px,1.72vw,17px);white-space:nowrap;line-height:1.25;color:#143e55}
+#collection-body .japan .collection-map>.locator164:not(.pinned) b{display:grid;place-items:center;gap:5px}
+#collection-body .japan .collection-map>.locator164:not(.pinned) b:before{content:'';display:block;width:48px;height:48px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='26' stroke='%2386aebf' stroke-width='2.5' fill='%23fff'/%3E%3Cpath d='M30 9 39 31 30 28 21 31Z' fill='%23e97545' stroke='%23b85734' stroke-width='1.6'/%3E%3Cpath d='M30 51 21 31 30 34 39 31Z' fill='%23296580'/%3E%3Ccircle cx='30' cy='30' r='3.5' fill='%23ffe4a2' stroke='%23296580' stroke-width='1.4'/%3E%3Cpath d='M4 30h8m36 0h8' stroke='%2386aebf' stroke-width='2.5'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* Island stamps are drawings of the same coast as the lens. The first
+   tap can be on the largest or smallest island. No map precision needed. */
+.atlas164 .atlasSide164{display:contents}
+.atlas164 .atlasSide164.atlasSingle164{display:grid;min-width:0;gap:clamp(5px,1.5vh,18px)}
+.atlas164 .isles164{padding:clamp(8px,1.6vmin,17px);border:2px solid #c0e1e2;border-radius:21px;background:#e2f4f5}
+.atlas164 .isles164[hidden]{display:none!important}
+.islesTop164{display:flex;gap:7px;align-items:center;color:#153957;justify-content:flex-start;flex-wrap:wrap;text-align:left;margin:0 0 9px;font-size:clamp(16px,2vw,22px)}
+dialog.atlas164 .area-body .islesTop164 svg{height:31px;width:31px}
+.islesTop164 small{margin-left:auto;font-size:clamp(13px,1.4vw,15px);color:#306071}
+.islesGrid164{display:grid;grid-template-columns:repeat(var(--isles-columns),minmax(0,1fr));gap:9px}
+dialog.atlas164 .islesGrid164 button{position:relative;padding:6px 2px 3px 15px;min-width:44px;min-height:46px;height:clamp(71px,13dvh,113px);border:2px solid #c7dee6;background:white;color:#254d69;box-shadow:0 3px #c3d6e1;border-radius:17px;display:flex;align-items:center;justify-content:center;margin:0}
+.islesGrid164 b{position:absolute;top:3px;left:4px;line-height:1.2;font-size:clamp(14px,1.8vw,20px)}
+dialog.atlas164 .islesGrid164 svg{display:block;width:96%;height:95%;pointer-events:none}
+.islesGrid164 svg path{fill:#65bcb1;stroke:#155f6d;stroke-width:1.9;stroke-linejoin:round}
+dialog.atlas164 .islesGrid164 button[aria-pressed=true]{background:#fff3c4;border-color:#af6317;color:#71420b;box-shadow:0 3px #ce8e3c}
+.islesGrid164 button[aria-pressed=true] svg path{fill:#ffc45e;stroke:#974e10}
+dialog.atlas164 .islesGrid164 button[aria-pressed=true] b:after{content:' ✓'}
+dialog.atlas164 .islesGrid164 button:active{translate:0 2px;box-shadow:none}
+.island-lens.atlasClose164:not([hidden]){display:flex;align-items:center}
+.island-lens.atlasClose164 .exhibit-art.japan:not(.island-inset){width:65%!important}
+.island-lens.atlasClose164 .exhibit-art.japan.island-inset{bottom:auto;top:50%;transform:translateY(-50%);height:54%!important}
+@media(orientation:portrait) and (min-width:660px){
+ .islesGrid164{grid-template-columns:repeat(var(--isles-count),minmax(0,1fr))}
+ .atlas164 .islesGrid164 button{height:clamp(74px,9.8dvh,127px)}
+}
+@media(max-height:638px) and (orientation:landscape){
+ .atlas164 .isles164{padding:8px}
+ .islesTop164{margin-bottom:5px}
+ dialog.atlas164 .islesGrid164 button{height:clamp(53px,11.4dvh,73px)}
+}
+@media(max-width:710px){
+ .islesTop164 small{display:none}
+ .islesGrid164{gap:6px}
+}
+
+@media(min-width:740px) and (max-width:949px) and (orientation:landscape){
+ dialog.island-dialog.atlas164 .island-frame .island-buttons{flex-wrap:nowrap;width:100%}
+ dialog.island-dialog.atlas164 .island-frame .island-buttons button{flex:1 1 0;white-space:nowrap;min-width:44px;max-width:104px;padding-inline:1px;font-size:clamp(15px,1.93vw,18px)}
+}

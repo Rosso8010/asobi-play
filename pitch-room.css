@@ -11,6 +11,16 @@
 .perch161 .dark{color:white;background:#1d183f;box-shadow:inset 0 0 0 2px #aba3cf}
 .perch161 .visited{color:#0c443e;background:#a0f4df}
 .perch161 .current{background:#ffcf63;color:#41255e;outline:3px solid #fff}
+#scr-ear .key-trek .trekButton[aria-pressed=true]:not(.aim){background:#58366d;color:#fff}
+#scr-ear .key-trek .pitch-board button.from162,.perch161 .from162{background:#a0f3ed;color:#173759;box-shadow:inset 0 0 0 3px #167f84}
+#scr-ear .key-trek .pitch-board button:is(.from162,.to162):before{display:grid;place-items:center;line-height:1;font-size:15px;max-width:none;height:20px;width:20px;font-weight:900;color:#fff;content:"1";border-radius:50%;background:#165a65}
+#scr-ear .key-trek .pitch-board button.to162:before{content:"2";background:#8e4216}
+.perch161 .between162{box-shadow:inset 0 -8px #e89643}
+.perch161 .dark.between162{box-shadow:inset 0 -8px #ffc562,inset 0 0 0 2px #aba3cf}
+#scr-ear .key-trek .pitch-board button.voice162,.perch161 .voice162{background:#ffdf75;color:#3a2044;box-shadow:inset 0 0 0 4px #bc5b23}
+.perch161 .voice162{outline:3px solid white}
+#scr-ear .key-trek .pitch-board button.voice162:before{background:#a84e1b}
+#scr-ear .key-trek .pitch-board button.from162.lit{box-shadow:inset 0 0 0 5px #0d5c69}
 #scr-ear .key-trek .trekButton{min-height:49px;font-size:clamp(16px,2vw,23px);padding:6px 15px;border-radius:18px;font-weight:800}
 #scr-ear .key-trek .trekButton.aim{color:white;background:#534692;border-color:#534692}
 #scr-ear .key-trek .trekButton:disabled{opacity:.68}
@@ -33,3 +43,28 @@
  .perch161{gap:2px}
  #scr-ear .key-trek .trekButton{padding:4px;font-size:15px}
 }
+
+/* The entire column is playable. The tops still describe the pitch contour. */
+.perch161:not(.fixed163){touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.perch161:not(.fixed163) i{position:relative;min-height:44px;cursor:pointer;box-shadow:inset 0 -4px #d3c4d3}
+.perch161:not(.fixed163) i.dark{box-shadow:inset 0 0 0 2px #b6b4da,inset 0 -5px #0b0c24}
+.perch161:not(.fixed163) i:before{content:"";position:absolute;inset:auto -2px 0;height:clamp(76px,12.5vh,156px)}
+.perch161:not(.fixed163) i:focus-visible{outline:3px dashed white;outline-offset:1px}
+.perch161 i.between162{background:#ffe2a7;color:#432a5a;font-size:clamp(16px,2vw,24px);line-height:1.2}
+.perch161 i.from162{color:#123958;background:#9dddd9}
+.perch161.sliding163 i.current{box-shadow:inset 0 -6px #d37d47}
+@media(min-width:920px){#scr-ear .key-trek .song{flex-basis:74%}}
+@media(orientation:portrait){#scr-ear .key-trek .song{width:100%}}
+
+#scr-ear .perch161 i.between162{position:relative;padding-top:1px;line-height:1.1}
+#scr-ear .perch161 i.between162:after{content:attr(data-name);position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:clamp(12px,1.55vw,17px);font-weight:bold;line-height:1.07}
+#scr-ear .perch161 i.between162.dark{background:#463867;color:white}
+#scr-ear .perch161 i.between162{box-shadow:inset 0 -3px #d99547}
+#scr-ear .perch161 i.between162.voice162{background:#ffdf75;color:#3a2044}
+
+
+#scr-ear .key-trek .mirror164{background:#fbda87;color:#392656;border:2px solid #875029;box-shadow:0 3px #91592e}
+#scr-ear .key-trek :is(.trekButton,.mirror164)[hidden]{display:none}
+#scr-ear .key-trek .try164{outline:3px dashed #ffdb91;outline-offset:-6px}
+#scr-ear .key-trek .pitch-board .try164{box-shadow:inset 0 0 0 6px #996039}
+@media(max-width:990px){#scr-ear .key-trek .ear-tools{gap:6px;flex-wrap:wrap}#scr-ear .key-trek .trekButton{padding:6px 9px}}

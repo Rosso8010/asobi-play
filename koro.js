@@ -272,12 +272,16 @@ window.createKoro=function(){
   route('ほしの ジグザグ','ふたつの かどで むきを かえよう',1120,130,125,825,398,[N,362,374],[N,594,106],[N,718,261],['block',478,249]);
   route('ぎんが てつどう','かぜと ワープを つないで さいごの ほしへ',370,117,253,190,345,[F,117,398],[N,117,186],[P,117,95],[P,815,89],[N,815,187],[P,815,304],[P,485,188],[N,336,266]);
   // World coordinates, never device pixels. Drawing a curve costs its full sampled path.
+  const fixedLengths=new Map();
   function allowance(i){
     if(i<0)return Infinity;
     if(i>=railStart)return STAGES[i].budget;
     if(i>=newStart)return [490,420,380,360,220,200,185,175,165,160,155,150,145,140,135,130][i-newStart];
-    const start=STAGES[i].sp(),star=STAGES[i].build().find(p=>p.t==='star');
-    return Math.ceil((Math.hypot(start.x-star.x-26,start.y-star.y-26)+Math.max(64,250-8*i))/10)*10;
+    if(!fixedLengths.has(i)){
+      const start=STAGES[i].sp(),star=STAGES[i].build().find(p=>p.t==='star');
+      fixedLengths.set(i,Math.ceil((Math.hypot(start.x-star.x-26,start.y-star.y-26)+Math.max(64,250-8*i))/10)*10)
+    }
+    return fixedLengths.get(i);
   }
   const costs=new WeakMap();
   function cost(pts){
@@ -304,19 +308,34 @@ window.createKoro=function(){
   let clueNote=null,showDrop=false;
   const tape=meter.querySelector('.kr-tape'),fill=tape.firstChild,amount=meter.querySelector('strong');
   const mark=document.createElement('span');mark.className='mark158';tape.append(mark);
+  const meterLabel=meter.firstElementChild;
+  let lastGauge='',lastLength='',coveredShape=null,nearNotes=[];
   function gauge(){
+    // The previous route and all finished rails are fixed while drawing.
+    const track=drag?.stroke;
+    const cap=allowance(mode),rest=track?drag.available-drag.distance:cap-used();
+    const remaining=Math.max(0,Math.floor(rest+.000001));
+    const free=mode<0,over=rest<-.000001;
+    if(track&&lastGauge===remaining&&!over)return;
+    lastGauge=track?remaining:'';
+    if(!track){
+      nearNotes=[];coveredShape=null;
+      if(meterLabel.classList.contains('railProbe163')){
+        meterLabel.classList.remove('railProbe163');meterLabel.textContent='レール'
+      }
+    }
     mark.hidden=mode<0||!oldRun||!allowance(mode);
     if(!mark.hidden){mark.style.left=Math.max(1,Math.min(99,100*(1-oldRun.len/allowance(mode))))+'%';mark.title='まえ '+Math.round(oldRun.len)}
 
-    const cap=allowance(mode),rest=cap-used()-(drag?.distance||0);
-    const remaining=Math.max(0,Math.floor(rest+.000001));
-    const free=mode<0,over=rest<-.000001;
     meter.classList.toggle('low',!free&&rest<cap*.2);
     meter.classList.toggle('free',free);ruler.hidden=free;
-    amount.textContent=free?'∞ つかいほうだい':over?'あと '+Math.ceil(-rest)+' けそう':'のこり '+remaining+' / '+cap;
-    tape.setAttribute('aria-valuemax',free?1:cap);
-    tape.setAttribute('aria-valuenow',free?1:remaining);
-    tape.setAttribute('aria-valuetext',amount.textContent);
+    const text=free?'∞ つかいほうだい':over?'あと '+Math.ceil(-rest)+' けそう':'のこり '+remaining+' / '+cap;
+    if(!track)tape.setAttribute('aria-valuemax',free?1:cap);
+    if(lastLength!==text){
+      amount.textContent=lastLength=text;
+      tape.setAttribute('aria-valuenow',free?1:remaining);
+      tape.setAttribute('aria-valuetext',text)
+    }
     fill.style.transform='scaleX('+(free?1:Math.max(0,rest/cap))+')';
     launch.disabled=over;
   }
@@ -548,7 +567,7 @@ window.createKoro=function(){
       if(remaining>.000001)pts.push(a-dx*(1-remaining/len),b-dy*(1-remaining/len));
       drag.distance+=remaining;say('レールを つかったよ。けすと もどるよ');
     }else{pts.push(a,b);drag.distance+=len;}
-    railCache.delete(pts);if(mode>=0)gauge();
+    railCache.delete(pts);
   }
   function finishStroke(e){
     extendStroke(e,true);
@@ -908,7 +927,7 @@ window.createKoro=function(){
     scale=Math.min(w/W,h/H);ox=(w-scale*W)/2;oy=(h-scale*H)/2;
     cv.width=Math.round(w*d);cv.height=Math.round(h*d);
     ctx.setTransform(scale*d,0,0,scale*d,ox*d,oy*d);
-    back=null;
+    back=null;invalidate();
   }
   new ResizeObserver(resize).observe(stage);
   function point(e){const rect=cv.getBoundingClientRect();return{x:(e.clientX-rect.left-ox)/scale,y:(e.clientY-rect.top-oy)/scale};}
@@ -924,7 +943,7 @@ window.createKoro=function(){
       toolBtns[t.id].hidden=!['ball','rail','tramp','fan','erase'].includes(t.id)&&(!sets[n].includes(t.id)||(mode>=0&&t.id==='goal'));
     }
     document.querySelectorAll('#kr-pages button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
-    tl.scrollLeft=0;
+    Feel.rewind(tl,true);
   }
   function setTool(id){
     invalidate();if(replay)compare.click();
@@ -1068,7 +1087,7 @@ window.createKoro=function(){
     if(drag.line){moveSpring(e);return;}
     if(drag.stroke){
       for(const sample of e.getCoalescedEvents?.()||[])extendStroke(sample);
-      extendStroke(e);return;
+      extendStroke(e);if(mode>=0)gauge();return;
     }
     const {x,y}=point(e);place(drag.p,x-drag.dx,y-drag.dy);
   });
@@ -1094,7 +1113,7 @@ window.createKoro=function(){
     const dx=b.x-p.x-d.w/2,dy=b.y-p.y-d.h/2,dist=Math.hypot(dx,dy);
     if(p.t===N&&dist<=39&&!b.notes.has(p)){
       b.notes.add(p);b.smile=.5;noteStep(b,'note',p);
-      if(PREF.sound)try{const f=523.25*2**([0,4,7,12][(b.notes.size-1)%4]/12);tone(f,0,.32,'sine',.13,ac().currentTime);}catch(_){}
+      if(PREF.sound&&PREF.volume)try{const f=523.25*2**([0,4,7,12][(b.notes.size-1)%4]/12);tone(f,0,.32,'sine',.13,ac().currentTime);}catch(_){}
       brief();
     }
   }
@@ -1350,9 +1369,21 @@ window.createKoro=function(){
   var acc=0;
   // Idle courses have no physics to advance. Invalidate before the next frame on input.
   let nextIdle=0;
-  function invalidate(){nextIdle=0}
-  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','click','keydown'])
+  function invalidate(){
+    nextIdle=0;
+    if(cur==='koro'&&started)wakeGameLoop()
+  }
+  function needsFrame(){
+    if(!started||PlayLevel.paused()||notebook.open||album.open||map.open||!win.classList.contains('hidden'))return false;
+    if(replay)return !replay.pause;
+    return nextIdle!==Infinity
+  }
+  for(const type of ['pointerdown','pointerup','pointercancel','lostpointercapture','click','keydown'])
     $('#scr-koro').addEventListener(type,invalidate,{capture:true,passive:true});
+  // Native dialog close doesn't bubble. Observe it on capture, including Escape
+  // and the pace sheet outside the game section. The shared loop coalesces wakes.
+  document.addEventListener('close',()=>{if(cur==='koro')invalidate()},true);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur==='koro')invalidate()});
   function tick(dt){
     if(!started||PlayLevel.paused()||notebook.open||album.open||map.open||!win.classList.contains('hidden'))return;
     if(replay){
@@ -1570,45 +1601,105 @@ window.createKoro=function(){
     function railOverlay(){
       const pts=drag.stroke;
 
-      if(mode>=0&&pts.length>=4){
-        const n=Math.max(0,Math.floor(drag.available-drag.distance+.000001));
-        const x=clamp(pts.at(-2),48,W-48),y=pts.at(-1)<77?pts.at(-1)+54:pts.at(-1)-47;
-        if(ruler.getAttribute('aria-pressed')==='true'){
-          const target=parts.find(p=>p.t==='goal')||parts.find(p=>p.t==='star');
-          if(target){
-            const d=dims(target.t),left=Math.ceil(Math.hypot(target.x+d.w/2-pts.at(-2),target.y+d.h/2-pts.at(-1)));
-            const width=Math.min(334,W-20),start=clamp(x-width/2,10,W-width-10);
-            let top=pts.at(-1)<105?pts.at(-1)+50:pts.at(-1)-100;
-            if(balls.some(b=>b.x>start-20&&b.x<start+width+20&&b.y>top-20&&b.y<top+85))top=top<pts.at(-1)&&pts.at(-1)<FLOOR-130?pts.at(-1)+50:top;
-            const unit=(width-134)/Math.max(100,left,n);
-            ctx.save();ctx.fillStyle='#fffdf2';rr(ctx,start,top,width,65,14);ctx.fill();
-            ctx.textBaseline='middle';ctx.textAlign='left';ctx.font='bold 17px sans-serif';
-            for(const [i,label,val,col] of [[0,'のこり',n,'#076b67'],[1,target.t==='goal'?'ゴール':'★ まで',left,'#9f501c']]){
-              const y0=top+18+i*29;ctx.fillStyle=col;ctx.fillText(label+' '+val,start+10,y0);
-              ctx.fillRect(start+120,y0-7,val*unit,14);ctx.fillStyle='#fff9';
-              for(let j=10;j<val;j+=10)ctx.fillRect(start+120+j*unit,y0-7,1,j%50?4:10);
-            }
-            ctx.restore();
+      if(pts.length<4)return;
+      const n=Math.max(0,Math.floor(drag.available-drag.distance+.000001));
+      const px=pts.at(-2),py=pts.at(-1);
+      const target=mode>=0&&ruler.getAttribute('aria-pressed')==='true'&&
+          (parts.find(p=>p.t==='goal')||parts.find(p=>p.t==='star'));
+      // Preview intersections of this line, not an award or a prediction about the ball.
+      // Work on the smoothed polyline only once after all coalesced touch samples.
+      const shape=railShape(pts);
+      if(mode>=railStart&&coveredShape!==shape){
+        coveredShape=shape;
+        const pins=notes();
+        nearNotes=pins.filter(p=>railContact({pts},p.x+22,p.y+22,39));
+        if(pins.length){
+          const text='せんの うえ ♪ '+nearNotes.length+' / '+pins.length;
+          if(meterLabel.textContent!==text){
+            meterLabel.textContent=text;meterLabel.classList.add('railProbe163')
           }
-        }else{
-        ctx.save();ctx.fillStyle=n?'#064b47':'#913615';ctx.strokeStyle='#fff';ctx.lineWidth=3;
-        rr(ctx,x-42,y-19,84,38,17);ctx.fill();ctx.stroke();
-        ctx.fillStyle='white';ctx.textBaseline='middle';ctx.textAlign='center';ctx.font='bold 23px sans-serif';ctx.fillText(n,x,y+1);ctx.restore();
         }
       }
-    }
-    if(drag?.stroke){
-      drawRail(ctx,drag.stroke,drag.full,true);
-      const pts=drag.stroke;
-      if(pts.length>=4){
-        const x=clamp(pts.at(-2),72,W-72),y=pts.at(-1)<83?pts.at(-1)+52:pts.at(-1)-72;
-        const rest=Math.max(0,Math.floor(drag.available-drag.distance+.000001));
-        ctx.save();ctx.fillStyle=drag.full?'#974518':'#07556b';
-        ctx.strokeStyle='white';ctx.lineWidth=3;rr(ctx,x-67,y-17,134,34,17);ctx.fill();ctx.stroke();
-        ctx.font='bold 16px sans-serif';ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillText(mode<0?'∞  '+Math.round(drag.distance):drag.full?'ここまで！':'のこり '+rest,x,y+1);ctx.restore();
+      const width=target?305:158,height=target?76:44;
+      const goalSize=target&&dims(target.t),tx=target&&target.x+goalSize.w/2,ty=target&&target.y+goalSize.h/2;
+      // Prefer the space above the fingertip. Keep the goal, notes and ball in view.
+      const leftEdge=width/2+10,rightEdge=W-leftEdge,rise=63+height/2;
+      let x=clamp(px,leftEdge,rightEdge),y=py<height+70?py+rise:py-rise;
+      const covered=(cx,cy)=>{
+        const hides=(x0,y0,r)=>Math.abs(x0-cx)<width/2+r&&Math.abs(y0-cy)<height/2+r;
+        let score=0;
+        // Protect the dotted ruler and the last bend, especially where the tape runs out.
+        if(target){
+          const dx=tx-px,dy=ty-py,ax=px-cx,ay=py-cy,rx=width/2+12,ry=height/2+12;
+          if(Math.abs(2*ax+dx)<=2*rx+Math.abs(dx)&&Math.abs(2*ay+dy)<=2*ry+Math.abs(dy)
+             &&Math.abs(dx*ay-dy*ax)<=Math.abs(dx)*ry+Math.abs(dy)*rx)score+=9;
+          for(let i=shape.segments.length-1;i>=0&&shape.segments[i].start>shape.length-190;i--){
+            const part=shape.segments[i];if(hides(part.x,part.y,14)){score+=5;break}
+          }
+        }
+        for(const p of parts){
+          if(p.t==='star'&&hides(p.x+26,p.y+26,38))score+=50;
+          else if(p.t==='goal'&&hides(p.x+dims('goal').w/2,p.y+dims('goal').h/2,52))score+=50;
+          else if(p.t===N&&hides(p.x+22,p.y+22,27))score++;
+        }
+        for(const b of balls)if(hides(b.x,b.y,20))score+=3;
+        if(!balls.length&&hides(spawnPt.x,spawnPt.y,31))score+=3;
+        return score;
+      };
+      let cost=covered(x,y);
+      if(cost){
+        const other=px>W/2?leftEdge:rightEdge,opposite=px>W/2?rightEdge:leftEdge;
+        for(const [a,b] of [[x,2*py-y],[other,y],[opposite,y],[other,H/2],[opposite,H/2],[other,height/2+10],[opposite,height/2+10]]){
+          if(b<height/2+4||b>H-height/2-4)continue;
+          const score=covered(a,b);
+          if(score<cost){cost=score;x=a;y=b;if(!score)break}
+        }
       }
+      ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+      for(const p of nearNotes){
+        const mx=p.x+22,my=p.y+22;
+        ctx.beginPath();ctx.arc(mx,my,31,0,Math.PI*2);
+        ctx.strokeStyle='#fff';ctx.lineWidth=9;ctx.stroke();
+        ctx.strokeStyle='#493790';ctx.lineWidth=5;ctx.stroke();
+        for(let i=0;i<4;i++){
+          const a=i*Math.PI/2,u=Math.cos(a),v=Math.sin(a);
+          ctx.beginPath();ctx.moveTo(mx+u*36,my+v*36);ctx.lineTo(mx+u*45,my+v*45);
+          ctx.strokeStyle='#fff';ctx.lineWidth=8;ctx.stroke();
+          ctx.strokeStyle='#493790';ctx.lineWidth=4;ctx.stroke()
+        }
+      }
+      if(target){
+        const left=Math.ceil(Math.hypot(tx-px,ty-py)),unit=(width-148)/Math.max(80,left,n);
+        // A straight ruler to the centre, not a prediction of the physics.
+        const enough=n>=left,k=enough?1:n/left,mx=px+(tx-px)*k,my=py+(ty-py)*k;
+        ctx.strokeStyle='#0a665f';ctx.lineWidth=4;ctx.setLineDash([4,11]);ctx.beginPath();
+        ctx.moveTo(px,py);ctx.lineTo(mx,my);ctx.stroke();
+        if(!enough){
+          ctx.strokeStyle='#a44219';ctx.setLineDash([14,8]);ctx.beginPath();
+          ctx.moveTo(mx,my);ctx.lineTo(tx,ty);ctx.stroke();ctx.setLineDash([]);
+          ctx.save();ctx.translate(mx,my);ctx.rotate(Math.atan2(ty-py,tx-px));
+          ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(0,11);ctx.lineWidth=11;ctx.strokeStyle='white';ctx.stroke();
+          ctx.lineWidth=6;ctx.strokeStyle='#a44219';ctx.stroke();ctx.restore()
+        }
+        ctx.setLineDash([]);ctx.strokeStyle='#175177';ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(tx,ty,33,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle='#fcfeff';ctx.strokeStyle='#185e76';rr(ctx,x-width/2,y-height/2,width,height,18);ctx.fill();ctx.stroke();
+        ctx.font='bold 22px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+        for(const [i,label,val,col] of [[0,'のこり',n,'#056654'],[1,target.t==='goal'?'ゴール':'★ まで',left,'#994017']]){
+          const row=y-16+i*32,base=x-width/2+135;ctx.fillStyle=col;ctx.fillText(label+' '+val,x-width/2+12,row,118);
+          ctx.fillStyle='#dce9eb';ctx.fillRect(base,row-8,width-148,16);
+          ctx.fillStyle=col;ctx.fillRect(base,row-8,val*unit,16);
+          ctx.fillStyle='#fff';for(let j=50;j<val;j+=50)ctx.fillRect(base+j*unit,row-8,1,6)
+        }
+      }else{
+        ctx.fillStyle=drag.full?'#96431c':'#07556b';ctx.strokeStyle='white';ctx.lineWidth=3;
+        rr(ctx,x-width/2,y-height/2,width,height,22);ctx.fill();ctx.stroke();
+        ctx.font='bold 21px sans-serif';ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(mode<0?'∞  '+Math.round(drag.distance):drag.full?'ここまで！':'のこり '+n,x,y+1);
+      }
+      ctx.restore();
     }
+    if(drag?.stroke)drawRail(ctx,drag.stroke,drag.full,true);
     for(const p of parts)if(p.t===N||p.t==='star'||p.t==='goal')drawPiece(p);
     if(clueNote&&parts.includes(clueNote)){
       ctx.save();ctx.translate(clueNote.x+22,clueNote.y+22);ctx.strokeStyle='#fff';ctx.lineWidth=9;
@@ -1625,7 +1716,7 @@ window.createKoro=function(){
     }
     if(!balls.length){
       face(ctx,spawnPt.x,Math.max(29,spawnPt.y),mode===0?29:23);
-      if(mode===0&&tool==='rail'&&!drag){
+      if(mode===0&&tool==='rail'&&!drag&&!parts.some(p=>p.t==='rail')){
         const x=spawnPt.x,y=spawnPt.y;
         ctx.save();ctx.strokeStyle='#066b77';ctx.lineWidth=7;ctx.lineCap='round';
         ctx.setLineDash([5,11]);ctx.beginPath();ctx.moveTo(x+23,y+24);ctx.bezierCurveTo(x+90,y+81,x+111,y+21,x+185,y+94);ctx.stroke();
@@ -1665,5 +1756,5 @@ window.createKoro=function(){
     ctx.restore();
     if(drag?.stroke)railOverlay();
   }
-  return {resize,tick,leave,stageCount:STAGES.length,dbg:()=>({budget:allowance(mode),used:used(),balls,parts,mode,W,H,FLOOR,scale,ox,oy,spawnPt,ghost})};
+  return {resize,tick,leave,needsFrame,stageCount:STAGES.length,dbg:()=>({budget:allowance(mode),used:used(),balls,parts,mode,W,H,FLOOR,scale,ox,oy,spawnPt,ghost})};
 };

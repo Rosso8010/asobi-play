@@ -2,58 +2,231 @@
 const Fine=(()=>{
   const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n};
   const button=(host,name,fn)=>Playroom.btn(host,name,fn);
-  function panel(title){
-    const d=Playroom.dialog(title);d.classList.add('fine-dialog');
+  function panel(title,defer=false){
+    const d=Playroom.dialog(title,defer);d.classList.add('fine-dialog');
     return {d,row:d.querySelector('.play-row'),msg:d.querySelector('p')};
   }
   function shelf(pic){
     const n=el('div','new-shelf');n.append(pic,el('strong','','★ てんじに なかまいり'));return n
   }
+  // The small finder and the large map use the same outlines, north up.
+  // Geometry doesn't depend on progress. Cache only strings, never a screen.
+  let atlasShapes;
   function map(host,owned,pick){
     const areas=['北海道','東北','関東','中部','近畿','中国','四国','九州','沖縄'];
     const area=n=>[1,7,14,23,30,35,39,46,47].findIndex(t=>n<=t);
     const paths=[...host.querySelectorAll('path[data-pref]')];
     function zoom(index,hit){
-      const {d,row,msg}=panel('ちほうを えらぼう');
+      const {d,row,msg}=panel('ちずを たんけん',true);
+      d.classList.add('atlas164');
+      const title=d.querySelector('h2');
+      const count=el('span','count164');title.append(count);
       const nav=el('div','area-nav'),body=el('div','area-body'),list=el('div','area-list');
       const v=document.createElementNS('http://www.w3.org/2000/svg','svg');
       body.append(v,list);row.append(nav,body);
       const inspect=window.Curator?.loupe(body,v,MUSEUM.sprite);
       if(inspect)d.classList.add('island-dialog');
-      msg.textContent='★ は じぶんの けん。ほかの けんも みほんで あそべるよ';
-      areas.forEach((t,i)=>button(nav,t,()=>draw(i)));
+      const hint='♪ なまえを きく　　★ あつめた かたち';
+      areas.forEach((t,i)=>{
+        const b=button(nav,t,()=>draw(i));b.append(el('small','',yomi[i]));
+        b.style.setProperty('--area164',hues[i])
+      });
+      let focus,guide;
+      const identify=new WeakMap();
+      // Trace the real coastline to browse adjacent places. Tapping still opens an exhibit.
+      Feel.carry(v,'path[data-pref]',start=>{
+        const initial=focus;
+        // Keep the shape and reading visible above the moving fingertip.
+        // Copy the existing icon only on a boundary crossing, never on each move.
+        const badge=el('span','trace-name164');
+        badge.setAttribute('aria-hidden','true');
+        title.append(badge);title.classList.add('tracing164');
+        function traceName(){
+          const mini=guide?.querySelector('svg');
+          if(mini)badge.replaceChildren(mini.cloneNode(true),guide.querySelector('small').textContent)
+        }
+        const showPath=path=>{
+          if(!path||!v.contains(path)||path===focus)return;
+          identify.get(path)?.();traceName();Feel.playTouch('tick')
+        };
+        const move=e=>showPath(document.elementFromPoint(e.clientX,e.clientY)?.closest('path[data-pref]'));
+        if(start===focus)traceName();else showPath(start);
+        return {move,stop(e){
+          if(!e)showPath(initial);else move(e);
+          title.classList.remove('tracing164');badge.remove()
+        }}
+      });
       function draw(i){
+        if(d.open)list.scrollTop=0;
         [...nav.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
         inspect?.();v.replaceChildren();list.replaceChildren();
-        let focus;list.scrollTop=0;
-        JAPAN_MAP.filter(p=>area(p.code)===i).forEach(p=>{
-          const path=paths.find(n=>n.dataset.pref===p.id).cloneNode(false);
-          path.removeAttribute('style');
+        focus=guide=null;msg.textContent=hint;
+        const members=JAPAN_MAP.filter(p=>area(p.code)===i);
+        count.textContent=yomi[i]+'　'+members.length+'つの かたち';
+        list.classList.toggle('paired164',members.length>1);
+        d.style.setProperty('--area164',hues[i]);
+        members.forEach(p=>{
+          const origin=byId.get(p.id),path=origin.cloneNode(false);
+          path.removeAttribute('style');path.classList.remove('sample164','atFinger164');
           const got=owned.some(n=>n.id===p.id);
           const choose=()=>{d.close();pick(p.id)};
           const b=button(list,(got?'★ ':'')+p.name,choose);b.append(el('small','',p.reading));
           path.setAttribute('fill',got?'#64c7b0':'#cae1f0');path.setAttribute('stroke','#417488');path.setAttribute('aria-label',p.name);
           path.onclick=choose;path.onkeydown=e=>{if([' ','Enter'].includes(e.key))choose()};
           const mark=()=>{
+            if(focus===path)return;
             inspect?.(p);focus?.classList.remove('pointed');focus=path;focus.classList.add('pointed');
-            list.querySelector('.selected158')?.classList.remove('selected158');b.classList.add('selected158')
+            guide?.classList.remove('selected158');guide=b;b.classList.add('selected158');msg.textContent=hint
           };
           b.onfocus=b.onpointerenter=mark;v.append(path);
+          // Repeat the actual local outline beside its reading. A large touch area stays available.
+          const bounds=origin.coastBox||path.getBBox();
+          if(bounds.width>0&&bounds.height>0){
+            const ns='http://www.w3.org/2000/svg';
+            const mini=document.createElementNS(ns,'svg'),area=document.createElementNS(ns,'path');
+            mini.classList.add('pref163');mini.setAttribute('aria-hidden','true');
+            mini.setAttribute('viewBox',[bounds.x-2,bounds.y-2,bounds.width+4,bounds.height+4].join(' '));
+            area.setAttribute('d',path.getAttribute('d'));area.setAttribute('fill','currentColor');
+            mini.append(area);b.prepend(mini);
+          }
+          // Releasing capture after Escape can fire pointerenter at the canceled point.
+          // A real hover move or key focus is a fresh choice.
+          identify.set(path,mark);
+          path.onpointermove=e=>{if(e.pointerType==='mouse'&&!e.buttons)mark()};
+          path.onfocus=mark;
           const listen=button(list,'♪',()=>{
-            mark();list.scrollTop+=b.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-b.offsetHeight)/2;
+            mark();if(list.scrollHeight>list.clientHeight+1)list.scrollTop+=b.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-b.offsetHeight)/2;
             msg.textContent=p.name+'　'+p.reading;speak(p.reading,'ja-JP',.85)
           });
-          listen.className='pref-voice157';listen.setAttribute('aria-label',p.name+'を きく');
+          listen.onfocus=mark;listen.className='pref-voice157';listen.setAttribute('aria-label',p.name+'を きく');
           if(p.id===hit){mark();b.classList.add('nearby')}
           if(!focus&&inspect)mark()
         });
-        const box=v.getBBox();v.setAttribute('viewBox',[box.x-8,box.y-8,box.width+16,box.height+16].join(' '));
+        if(atlasShapes)v.setAttribute('viewBox',atlasShapes[i].zoom);
+        else if(d.open){
+          const r=v.getBBox();v.setAttribute('viewBox',[r.x-8,r.y-8,r.width+16,r.height+16].join(' '))
+        }
       }
+      if(!atlasShapes)d.showModal();
       draw(index);
+      if(!d.open)d.showModal();
     }
     const open=el('button','area-open','＋ ちほうを おおきく');open.onclick=()=>zoom(2);host.before(open);
     const nav=el('div','regions157');open.after(nav);
-    areas.forEach((name,i)=>button(nav,name,()=>zoom(i)));
+    const yomi=['ほっかいどう','とうほく','かんとう','ちゅうぶ','きんき','ちゅうごく','しこく','きゅうしゅう','おきなわ'];
+    const hues=['#3864a3','#217781','#8152a0','#087364','#ac6416','#ae4e40','#974975','#4e7326','#097483'];
+    const ns='http://www.w3.org/2000/svg',blocks=areas.map(()=>[]);
+    const byId=new Map(paths.map(p=>[p.dataset.pref,p]));
+    const pathArea=new Map(JAPAN_MAP.map(x=>[x.id,area(x.code)]));
+    for(const path of paths)blocks[pathArea.get(path.dataset.pref)].push(path);
+    if(!atlasShapes){
+      const all=blocks.map(group=>{
+        const boxes=group.map(p=>p.coastBox||p.getBBox()),x=Math.min(...boxes.map(b=>b.x)),y=Math.min(...boxes.map(b=>b.y));
+        const w=Math.max(...boxes.map(b=>b.x+b.width))-x,h=Math.max(...boxes.map(b=>b.y+b.height))-y;
+        return {path:group.map(p=>p.getAttribute('d')).join(' '),box:[x-3,y-3,w+6,h+6].join(' '),zoom:[x-8,y-8,w+16,h+16].join(' '),ok:w>0&&h>0}
+      });
+      if(all.every(a=>a.ok))atlasShapes=all
+    }
+    const badge=el('div','locator164'),read=el('span'),compass=el('b','','↑ きた');
+    badge.setAttribute('aria-hidden','true');badge.append(compass,read);host.append(badge);
+    const shape=i=>{
+      const v=document.createElementNS(ns,'svg'),land=document.createElementNS(ns,'path');
+      v.setAttribute('viewBox',atlasShapes[i].box);v.setAttribute('aria-hidden','true');
+      land.setAttribute('d',atlasShapes[i].path);land.setAttribute('fill',hues[i]);land.setAttribute('stroke','white');
+      if(i===8||i===7)land.setAttribute('stroke',hues[i]);
+      land.setAttribute('stroke-width',i===8?'1.55':i===7?'.55':'.62');land.setAttribute('vector-effect','non-scaling-stroke');
+      v.append(land);return v
+    };
+    let current=-1;
+    function locate(i){
+      if(i===current)return;
+      nav.children[current]?.classList.remove('reading164');
+      blocks[current]?.forEach(p=>p.classList.remove('shore164'));
+      current=i;badge.classList.toggle('pinned',i>=0);
+      host.classList.toggle('locating164',i>=0);
+      if(i<0){badge.replaceChildren(compass);return}
+      nav.children[i].classList.add('reading164');
+      blocks[i].forEach(p=>p.classList.add('shore164'));
+      read.textContent=yomi[i];badge.style.setProperty('--ink',hues[i]);
+      if(atlasShapes)badge.replaceChildren(compass,shape(i),read)
+    }
+    areas.forEach((name,i)=>{
+      const b=button(nav,name,()=>{locate(-1);zoom(i)});
+      b.setAttribute('aria-label',name+'（'+yomi[i]+'）を おおきく');
+      if(atlasShapes)b.prepend(shape(i));
+      b.onfocus=()=>{if(b.matches(':focus-visible'))locate(i)};b.onblur=()=>locate(-1);
+      // A tap already depresses the key. Don't repaint 47 coasts on the way to a dialog.
+      b.onpointerdown=e=>{if(e.isPrimary&&e.pointerType!=='mouse')requestAnimationFrame(()=>{
+        if(b.isConnected&&b.hasAttribute('data-contact')&&current<0)locate(i)
+      })};
+      b.onpointercancel=()=>locate(-1);
+      b.onpointerleave=e=>{if(!e.buttons&&e.pointerType==='mouse'&&i===current)locate(-1)};
+      b.onpointerenter=e=>{if(e.pointerType==='mouse'&&!e.buttons)locate(i)}
+    });
+    // Slide over the key to look around. Lifting a sliding finger never opens a window.
+    Feel.carry(nav,'button',()=>{
+      const rects=[...nav.children].map(b=>b.getBoundingClientRect());
+      return {
+        move(e){
+          const i=rects.findIndex(r=>e.clientX>=r.left-2&&e.clientX<=r.right+2&&e.clientY>=r.top-2&&e.clientY<=r.bottom+2);
+          if(i>=0&&i!==current){locate(i);Feel.playTouch('tick')}
+        },
+        stop(e){if(!e)locate(-1)}
+      }
+    });
+    // A slide reads the actual geography without opening a panel. Touching
+    // the water cancels the preview. Single taps and the large regional keys remain.
+    Feel.carry(host,'.collection-map>svg>path[data-pref]',start=>{
+      locate(-1);
+      const lens=document.createElementNS(ns,'svg'),silhouette=document.createElementNS(ns,'path');
+      lens.setAttribute('aria-hidden','true');lens.append(silhouette);
+      silhouette.setAttribute('stroke','currentColor');silhouette.setAttribute('fill','currentColor');
+      silhouette.setAttribute('vector-effect','non-scaling-stroke');silhouette.setAttribute('stroke-width','1.2');
+      let last=null;
+      function show(p){
+        if(last===p)return;
+        last?.classList.remove('atFinger164');
+        last=p;
+        if(!p){
+          badge.classList.remove('pinned','probe164');delete badge.dataset.pref;
+          badge.replaceChildren(compass);return
+        }
+        const bounds=p.coastBox;
+        const id=p.dataset.pref,pref=JAPAN_MAP.find(v=>v.id===id);
+        p.classList.add('atFinger164');
+        badge.dataset.pref=id;
+        lens.setAttribute('viewBox',[bounds.x-2,bounds.y-2,bounds.width+4,bounds.height+4].join(' '));
+        silhouette.setAttribute('d',p.getAttribute('d'));
+        badge.style.setProperty('--ink',hues[pathArea.get(id)]);
+        read.textContent=pref.reading;
+        if(!badge.classList.contains('probe164')){
+          badge.classList.add('pinned','probe164');
+          badge.replaceChildren(compass,lens,read)
+        }
+        Feel.playTouch('tick')
+      }
+      // A thick coast should help point at a small island, never steal a
+      // neighbour's interior. Cache the coordinate transform for this gesture.
+      const country=start.ownerSVGElement;
+      const toMap=country.getScreenCTM()?.inverse(),pt=country.createSVGPoint();
+      function underFinger(e){
+        const hit=document.elementFromPoint(e.clientX,e.clientY);
+        if(!hit?.coastBox||!host.contains(hit))return null;
+        if(!hit.isPointInFill||!toMap)return hit;
+        pt.x=e.clientX;pt.y=e.clientY;
+        const cursor=pt.matrixTransform(toMap);
+        if(hit.isPointInFill(cursor))return hit;
+        const inside=document.elementsFromPoint(e.clientX,e.clientY).find(p=>
+          p.coastBox&&p!==hit&&p.ownerSVGElement===country&&p.isPointInFill(cursor));
+        return inside||hit
+      }
+      host.classList.add('survey164');
+      if(start.coastBox)show(start);
+      return {
+        move(e){show(underFinger(e))},
+        stop(){host.classList.remove('survey164');show(null)}
+      }
+    });
     paths.forEach(path=>{
       const p=JAPAN_MAP.find(x=>x.id===path.dataset.pref);
       if(p){path.style.stroke=['#4566b4','#387090','#8551a1','#087364','#b67925','#b15844','#8f4677','#52772b','#08738b'][area(p.code)];path.style.strokeWidth='2.1'}
@@ -76,10 +249,8 @@ const Fine=(()=>{
     if(node.dataset.letter!==key){
       node.dataset.letter=key;node.replaceChildren();
       const forestN='木林森'.indexOf(item.ch)+1;
-      if(mode==='abc')node.append(Playroom.wordPic(i));
-      else if(forestN)node.innerHTML=forest(forestN);
-      else if(item.ch==='あ')node.append(Playroom.wordPic(27));
-      else{
+      if(forestN)node.innerHTML=forest(forestN);
+      else if(!window.LetterDesk){
         const symbol=item.meaning?.symbol||item.emoji;
         if(symbol){
           const n='一二三四五六七八九十'.indexOf(item.ch)+1;
@@ -92,21 +263,7 @@ const Fine=(()=>{
     const digits='一二三四五六七八九十',apple=mode==='kanji'&&digits.includes(item.ch);
     node.tabIndex=done||apple?0:-1;node.setAttribute('aria-disabled',String(!done&&!apple));node.setAttribute('aria-label',item.word+' を きく');
     node.onclick=()=>{
-      if(apple){
-        const {row,msg,d}=panel('ひとつずつ かぞえよう');
-        const max=Math.max(3,digits.indexOf(item.ch)+1),mark=({七:'🔵',八:'🐚',十:'☝️'})[item.ch]||KANJI_MEANINGS[item.ch].symbol;
-        let n=0;
-        row.classList.add('count-glyphs');
-        if('一二'.includes(item.ch))button(d,'つ・人・円 で よむ',()=>Discover.readings(item.ch==='一'?1:2));
-        for(let i=0;i<max;i++){
-          const b=button(row,mark,()=>{
-            const k=digits[n++];b.disabled=true;b.textContent=mark+' '+k;
-            msg.textContent=kanjiSample(k).word;speak(msg.textContent,'ja-JP',.84);
-          });b.setAttribute('aria-label','ひとつ かぞえる');
-        }
-        button(d,'ぶんを きく',read);
-        return;
-      }
+      if(apple){LetterDesk.countPaper(item.ch,read);return}
       if(!done)return;if(mode==='kanji')read();else speak(item.word.split(' … ').pop(),mode==='abc'?'en-US':'ja-JP',.84)};
   }
   function letters(ch,i,word){
@@ -178,39 +335,88 @@ const Fine=(()=>{
   }
   function transfer(a,b){
     const goal=Math.ceil(a/10)*10,need=goal-a;
-    const {row,msg}=panel(a+' に あと いくつで '+goal+'？');
-    let moved=0,other=0;
-    const formula=el('strong','lab-equation');
-    row.before(formula);
-    const flip=button(row,'まえの しき',()=>{[moved,other]=[other,moved];draw()});
-    const l=el('div','chip-side'),r=el('div','chip-side'),arrow=el('b','','←');
+    const {d,row,msg}=panel(a+' に あと いくつで '+goal+'？');
+    d.classList.add('shift-ten');
+    let moved=0,other=0,holding=false;
+    const formula=el('strong','lab-equation');row.before(formula);
+    const l=el('div','chip-side'),r=el('button','chip-side'),arrow=el('b','','←');
+    r.type='button';
     const tray=el('div','chip-tray');tray.append(l,arrow,r);row.append(tray);
-    const undo=button(row,'↶ もどす',()=>{if(moved){moved--;draw()}});
-    const go=button(row,'← １こ うつす',move);
-    function move(){if(moved<need){
-      const origin=r.querySelector('i')?.getBoundingClientRect();
+    const flip=button(row,'まえの しき',()=>{if(!holding){[moved,other]=[other,moved];draw()}});
+    const undo=button(row,'↶ もどす',()=>{if(!holding&&moved){moved--;draw();Feel.playTouch('back')}});
+    const go=button(row,'← １こ うつす',()=>move());
+    function move(dropped=false){
+      if(holding||moved===need)return;
+      const origin=!dropped&&r.querySelectorAll('i.right')[loose(b-moved)-1]?.getBoundingClientRect();
       moved++;sfx(moved===need?'yay':'pop');draw();
       const dot=l.querySelectorAll('i.right')[moved-1];
-      if(dot&&origin&&!PREF.calm){
+      if(dot&&!Feel.still()&&!Feel.light()){
         const end=dot.getBoundingClientRect();
-        dot.animate?.([{transform:'translate('+(origin.left-end.left)+'px,'+(origin.top-end.top)+'px)'},{transform:'translateY(-10px)',offset:.8},{transform:'none'}],{duration:440});
+        const from=origin?'translate('+(origin.left-end.left)+'px,'+(origin.top-end.top)+'px)':'scale(1.2)';
+        dot.animate?.([{transform:from},{transform:'scale(.91)',offset:.78},{transform:'none'}],{duration:dropped?130:235,easing:'ease-out'});
       }
-    }}
+    }
+    const loose=k=>k>0?(k-1)%10+1:0;
+    const decompose=k=>k>=10&&loose(k)!==10?(k-loose(k))+' ＋ '+loose(k):k+'こ';
     function draw(){
-      l.replaceChildren(el('strong','',a+moved));r.replaceChildren(el('strong','',b-moved));
-      const rem=b-moved;
-      for(let i=0;i<10;i++)l.append(el('i',i<a%10?'left':i<a%10+moved?'right':'empty'));
-      if(a>=10)l.append(el('small','',Math.floor(a/10)*10+' ＋ '+(a%10+moved)));
-      for(let i=0;i<Math.min(rem,10);i++)r.append(el('i','right'));
-      r.append(el('small','',rem>10?'10 ＋ '+(rem-10):rem+'こ'));
-      go.disabled=moved===need;undo.disabled=!moved;
+      const rem=b-moved,filled=a%10+moved,units=loose(rem);
+      l.replaceChildren(el('strong','',a+moved));r.replaceChildren(el('strong','',rem));
+      for(let i=0;i<10;i++){
+        l.append(el('i',i<a%10?'left':i<filled?'right':i===filled?'empty next':'empty'));
+        r.append(el('i',i<units?'right':'vacant'));
+      }
+      l.append(el('small','',filled===10?'✓ '+(a-a%10)+' ＋ 10':decompose(a+moved)));
+      r.append(el('small','',units===10&&rem>10?(rem-10)+' ＋ 10':decompose(rem)));
+      go.disabled=r.disabled=moved===need;undo.disabled=!moved;
+      r.setAttribute('aria-label',rem+'こから ひだりに １こ うつす');
+      tray.classList.toggle('joined',moved===need);
+      arrow.textContent=moved===need?'✓':'←';
       if(moved)other=0;
       flip.disabled=!moved&&!other;flip.textContent=moved?'まえの しき':'うつした あと';
-      formula.textContent=a+' ＋ '+b+'　→　'+(a+moved)+' ＋ '+(b-moved);
-      msg.textContent=moved===need?goal+' ＋ '+rem+' に なった！ あわせると？':b+' から '+moved+'こ うつしたよ';
+      formula.textContent=a+' ＋ '+b+(moved?'　＝　'+(a+moved)+' ＋ '+rem:'');
+      msg.textContent=moved===need?goal+' ＋ '+rem+' に なった！ あわせると？':
+        moved?b+' から '+moved+'こ うつしたよ。あと '+(need-moved)+'こ！':'みぎの つぶを ひだりの あきに はこぼう';
     }
-    r.onclick=move;draw();
-    const split=button(row.parentElement,'もうひとつの やりかた　＋10 ずつ',()=>{
+    Feel.carry(tray,'button.chip-side',()=>{
+      if(moved===need)return;
+      holding=true;
+      const piece=el('i','take-one','1'),origin=r.querySelectorAll('i.right')[loose(b-moved)-1];
+      piece.setAttribute('aria-hidden','true');d.append(piece);origin?.classList.add('lifted');
+      const hit=e=>e&&l.contains(document.elementFromPoint(e.clientX,e.clientY));
+      tray.classList.add('carrying');Feel.playTouch('lift');
+      return {
+        move(e){
+          piece.style.transform='translate3d('+(e.clientX-21)+'px,'+(e.clientY-53)+'px,0)';
+          const over=hit(e);
+          if(over!==l.classList.contains('receive')){
+            l.classList.toggle('receive',over);
+            if(over)Feel.playTouch('tick')
+          }
+        },
+        stop(e){
+          const done=hit(e);piece.remove();origin?.classList.remove('lifted');
+          tray.classList.remove('carrying');l.classList.remove('receive');holding=false;
+          if(done)move(true);else if(e)msg.textContent='ひだりの わくで ゆびを はなそう'
+        }
+      }
+    });
+    r.onclick=()=>move();draw();
+    const branches=el('div','shift-ways'); row.after(branches);
+    if(b%10>=need)button(branches,'１の くらいを あわせる',()=>{
+      const {row:rail,msg:note}=panel('10を ひとつ つくろう');
+      const groups=el('div','bundle157');rail.append(groups);
+      const n=a%10,m=b%10;
+      let amount=0;
+      const back=button(rail,'↶ もどす',()=>{if(amount)amount--;count()});
+      const plus=button(rail,'１こ うごかす',()=>{if(amount<need){amount++;count();sfx(amount===need?'star':'pop')}});
+      function count(){
+        groups.innerHTML='<b>'+ (a-n)+' ＋ '+(b-m)+'</b><div>'+Array.from({length:n+m},(_,i)=>'<i class="'+(i<n?'a':i<n+amount?'b':'loose')+'"></i>').join('')+'</div>';
+        note.textContent=amount===need?'10が ひとつ できたね！ あまりは '+(m-amount)+'こ':(n+amount)+'こ。あと いくつで 10？';
+        plus.disabled=amount===need;back.disabled=!amount;
+      }
+      count()
+    });
+    button(branches,'＋10 ずつ',()=>{
       const {row:rail,msg:question}=panel('10 ずつ たしてみよう');
       const tens=Math.floor(b/10)*10;
       let add=0;
@@ -279,33 +485,38 @@ const Fine=(()=>{
     const clear=()=>ring.remove();setTimeout(clear,440);
     return clear
   }
-  function takes(box,records,choose,save){
+  function takes(box,records,stopVoice,save,audition){
     const recent=records.filter(t=>t.local).slice(-2);
     if(recent.length!==2)return;
     const row=el('div','duo');box.append(row);
     button(row,'Ａ・Ｂ ききくらべ',()=>{
+      stopVoice();
       const {row:controls,msg,d}=panel('ふたつの こえを くらべよう');
-      const player=Feel.media(new Audio());let selected=0,offset=0;
+      let selected=0,offset=0,part=0;
       const start=button(controls,'はじめから',()=>{offset=0;listen(selected)});
       const middle=button(controls,'５びょうから',()=>{offset=5;listen(selected)});
       middle.disabled=recent.some(t=>t.dur<=5.1);
       const buttons=recent.map((t,i)=>button(controls,i?'▶ Ｂ いま':'▶ Ａ まえ',()=>listen(i)));
-      const keep=button(controls,'',()=>{player.pause();save(recent[selected]);d.close()});
+      const keep=button(controls,'',()=>{stopVoice();save(recent[selected]);d.close()});
       function listen(i){
-        selected=i;player.pause();player.src=recent[i].url;player.currentTime=offset;
+        const seq=++part;
+        selected=i;
         buttons.forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
         start.setAttribute('aria-pressed',offset===0);middle.setAttribute('aria-pressed',offset===5);
-        keep.textContent=(i?'Ｂ':'Ａ')+(recent[i].savedId?' ほぞんずみ':' を のこす');keep.disabled=!!recent[i].savedId;
+        keep.textContent=(i?'Ｂ':'Ａ')+(recent[i].savedId?' ほぞんずみ':' を のこす');
+        keep.disabled=!!(recent[i].savedId||recent[i].saving||recent[i].deleting);
         msg.textContent=(i?'Ｂ':'Ａ')+'　'+offset+'びょうから。えらんだ こえだけ アルバムへ';
-        player.play().catch(e=>{if(e.name!=='AbortError')msg.textContent='もういちど おしてね'})
+        audition(recent[i],offset,()=>{if(seq===part)msg.textContent='この こえを よみこめなかったよ'})
       }
-      d.addEventListener('close',()=>{player.pause();player.removeAttribute('src');player.load()});listen(0)
-    }).className='ab-listen';
-    recent.forEach((t,i)=>{
-      const card=el('div');row.append(card);
-      button(card,i?'▶ いまの こえ':'▶ まえの こえ',()=>choose(records.indexOf(t)));
-      button(card,t.savedId?'✓ ほぞんずみ':'📁 のこす',()=>save(t)).disabled=!!t.savedId
-    })
+      const suspend=()=>{if(document.hidden&&d.open)d.close()};
+      const hide=()=>{if(d.open)d.close()};
+      document.addEventListener('visibilitychange',suspend);window.addEventListener('pagehide',hide);
+      d.addEventListener('close',()=>{
+        ++part;stopVoice();
+        document.removeEventListener('visibilitychange',suspend);window.removeEventListener('pagehide',hide)
+      },{once:true});
+      listen(0)
+    }).className='ab-listen'
   }
   return {map,shelf,picture,letters,pair,tools,firstBlock,transfer,receipt,evidence,jump,diff,hold,takes,panel};
 })();

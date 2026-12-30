@@ -21,7 +21,10 @@
 #scr-sampler .sample-trio button{min-height:47px;font-size:18px;padding:4px 13px;border:none;border-radius:18px;background:#fffdf4;box-shadow:0 4px #aaa3c4}
 #scr-sampler .sample-trio button:nth-last-child(-n+2){background:#514873;color:white;box-shadow:0 4px #201838}
 #scr-sampler .sample-trio .plush{width:clamp(41px,7vh,64px);height:clamp(41px,7vh,64px)}
-#scr-sampler .sample-trio .played{background:#fff3b7;outline:3px solid #ffd83b}
+#scr-sampler .sample-trio .played{background:#fff3b7;outline:3px solid #ffd83b;transform:none;box-shadow:0 1px #ad8526}
+#scr-sampler .sample-trio button,#scr-sampler button.sample-pad{transition:none;transform:none}
+#scr-sampler .pd-art .hitInk164{visibility:hidden}
+#scr-sampler .playing .pd-art .hitInk164{visibility:visible}
 #scr-sampler .sampler-grid{gap:15px 12px}
 #scr-sampler button.sample-pad{display:flex;position:relative;flex-direction:column;gap:1px;padding:6px 2px;align-items:center;justify-content:center;border-radius:28px;border:3px solid #ffffff90;background:linear-gradient(158deg,#ffffff48,transparent 52%),var(--pad1);box-shadow:inset 0 -6px #411a5421,0 5px var(--pad2);color:#25224d;text-shadow:none;touch-action:none}
 #scr-sampler button.sample-pad:before{display:none}
@@ -30,15 +33,19 @@
 #scr-sampler button.sample-pad.loaded>span{font-size:clamp(13px,1.4vw,18px);white-space:normal}
 #scr-sampler .pd-face{display:grid;place-items:center;min-height:0;width:74%;height:72%;font-style:normal;position:relative}
 #scr-sampler .pd-face svg{width:100%;height:100%;pointer-events:none}
-#scr-sampler .pd-face svg.pd-art{filter:drop-shadow(0 3px 0 #2a1f6138)}
+#scr-sampler .pd-face svg.pd-art{overflow:visible}
 #scr-sampler .sample-pad .sample-wave{height:15%;max-width:87%;min-height:12px;pointer-events:none}
 #scr-sampler .sample-pad.recording .pd-face{visibility:hidden}
 #scr-sampler .sample-pad.pd-ready{outline:5px dashed #fff5b0;outline-offset:-10px;filter:brightness(1.14)}
-#scr-sampler .sample-pad.playing,#scr-sampler .sample-pad:active{box-shadow:inset 0 0 0 6px #fffdf3,0 1px #27183e;transform:translateY(3px);filter:none}
+#scr-sampler .sample-pad.playing,#scr-sampler .sample-pad:active{box-shadow:inset 0 0 0 6px #fffdf3,0 1px #27183e;transform:none;filter:none}
 #scr-sampler .sample-pad.playing b{background:#fff;color:#282242;outline:3px solid #342350}
 #scr-sampler :focus-visible{outline:4px solid white;outline-offset:4px}
-body:not(.motion-off):not(.calm) #scr-sampler .sample-pad.playing .pd-face{animation:padLift .2s ease-out}
-@keyframes padLift{0%{transform:scale(.94)}45%{transform:scale(1.05)}100%{transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.motion-off):not(.calm) #scr-sampler .sample-pad.playing{top:3px}
+ /* Keep the instrument key still. Only the playable surface should sink. */
+ body:not(.motion-off):not(.calm):not(.light-effects) #scr-sampler .sample-pad.playing .pd-face{animation:padLift .16s ease-out}
+}
+@keyframes padLift{0%{top:3px}45%{top:-3px}100%{top:0}}
 dialog.interval161{width:min(92vw,690px)}
 .interval161 .play-row{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:8px}
 .interval161 .pair161{display:grid;grid-template-columns:1fr 2fr 1fr 56px 56px;gap:10px;align-items:center;background:#f0edf8;border-radius:18px;padding:6px 12px}
@@ -48,9 +55,24 @@ dialog.interval161{width:min(92vw,690px)}
 .interval161 .between em{display:block;height:100%;background:#107368;border-radius:6px}
 .interval161 .between strong{display:block;font-variant-numeric:tabular-nums;text-align:center;font-size:18px;margin-bottom:8px;color:#4c3659}
 .play-dialog.interval161 .play-row .pair161 button{padding:0;width:100%;min-width:0;min-height:49px;font-size:26px;margin:0}
-.play-dialog.interval161 .play-row .pad-foot button{font-size:20px}
-.interval161 .pad-foot{display:flex;gap:10px;justify-content:center}
+.play-dialog.interval161 .play-row .pad-foot button{margin:0;padding:6px 4px;min-width:0;min-height:49px;font-size:clamp(15px,2.35vw,19px)}
+.interval161 .pad-foot{display:grid;gap:10px;grid-template-columns:1fr 1fr 1.25fr 1fr}
+.play-dialog.interval161 p{margin:10px 0 0;line-height:1.45}
 .interval161 .pad-foot button.accept{background:#13675e;color:#fff}
+.interval161 .pad-foot button.hear162{color:#4d3171;background:#eee7fb}
+.interval161 .pad-foot button[aria-pressed=true]{background:#533984;color:white}
+.interval161 .pair-note{padding:2px;border-radius:14px}
+.interval161 .pair-note.hit162{background:#ffdf82;outline:3px solid #be5c29}
+.interval161 .pair161.changed162{background:#dff7ec;box-shadow:inset 5px 0 #217364}
+.interval161 .changed162 strong{color:#095c53}
+.interval161 .between{position:relative}
+.interval161 .between i{position:relative}
+.interval161 .between em{position:relative}
+.interval161 .between em:after{content:"";position:absolute;right:-6px;top:-2px;width:16px;height:16px;box-sizing:border-box;border-radius:50%;background:white;border:4px solid #146c64}
+.interval161 .pair161 button:disabled{opacity:.52}
+#scr-sampler #beat-trail button.beat-on{background:#a7f6e4;color:#112d42}
+#scr-sampler #beat-trail button[aria-pressed=true]{background:#ffe698;color:#33234a}
+#scr-sampler #beat-trail button:not(:disabled)+button:disabled{color:#a7f6e4;border:2px dashed #96dddb}
 @media(orientation:portrait) and (min-width:680px){
  #scr-sampler .sampler-grid{grid-template-rows:repeat(5,minmax(0,1fr));grid-template-columns:repeat(2,minmax(0,1fr))}
  #scr-sampler .sampler-grid .sample-pad{flex-direction:row;align-items:center;justify-content:center;padding:6px 12px 8px 40px}
@@ -65,9 +87,63 @@ dialog.interval161{width:min(92vw,690px)}
  #scr-sampler .sampler-guide>button{font-size:15px}
 }
 @media(max-width:600px){
+ .interval161 .pad-foot{grid-template-columns:1fr 1fr}
  #scr-sampler .sampler-body{overflow:auto}
  #scr-sampler .sampler-grid{min-height:595px}
  .interval161 .pair161{gap:4px;padding:5px;grid-template-columns:1fr 1.3fr 1fr 46px 46px}
  .interval161 .between strong{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){#scr-sampler .sample-pad *{animation:none!important;transition:none!important}}
+
+.interval161 .pair161 .between{min-height:54px;padding:0 10px 5px;display:flex;flex-direction:column;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:13px;cursor:ew-resize}
+.interval161 .pair161 .between strong{line-height:1.2;margin-bottom:12px}
+.interval161 .pair161 .between i{height:10px;background:#c6c3d7}
+.interval161 .pair161 .between i:before{content:"";position:absolute;inset:0 0 0 25%;background:repeating-linear-gradient(to right,#695783 0 2px,transparent 2px 33.333%);opacity:.55}
+.interval161 .pair161 .between em:after{right:-12px;top:-7px;width:24px;height:24px;border:4px solid #0a766d;box-shadow:0 2px 1px #09253944}
+.interval161 .pair161.changed162 .between i:after{content:"";position:absolute;left:var(--old-gap);top:-4px;width:3px;height:18px;border-radius:4px;background:#523868;box-shadow:0 0 0 1px white;pointer-events:none}
+.interval161 .pair161.changed162 .between:after{content:attr(data-way);position:absolute;top:0;right:7px;color:#135f5b;font-weight:900}
+.interval161 .pair161 .between:is(:focus-visible,.sliding163){outline:3px solid #157a6f;background:white}
+.interval161 .pair161 .between.sliding163 em:after{background:#ffd788;transform:scale(1.12)}
+@media(max-width:645px){.interval161 .pair161 .between{padding-inline:4px}.interval161 .pair161.changed162 .between:after{display:none}}
+
+
+/* Both time rulers start at the same origin. Shape, number and spacing are independent of sound. */
+.interval161 .timeMap164{border-radius:18px;padding:4px 9px;background:#182948;color:white;margin:5px 0 10px}
+.timeMap164 .timeBand164{display:grid;align-items:center;grid-template-columns:3.2em 1fr 4.5em;gap:12px;min-height:44px;text-align:center;font-size:16px;color:#e2d9ff}
+.timeMap164 .timeBand164+div{border-top:1px solid #ffffff40;color:#a5f5df}
+.timeMap164 .timeBand164 output{font-size:15px;font-weight:750;font-variant-numeric:tabular-nums;text-align:right}
+.timeMap164 .timeLine164{height:43px;position:relative;background:repeating-linear-gradient(90deg,#fff2 0 1px,transparent 1px 10%)}
+.timeLine164:before{content:'';height:4px;position:absolute;top:calc(50% - 2px);left:0;background:currentColor;width:var(--width)}
+.timeLine164 i{display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);font-weight:900;font-style:normal;background:#fcaba5;color:#281938;border:2px solid white;box-shadow:0 1px 0 1px #2219418c;line-height:1;font-size:15px;width:28px;height:28px;border-radius:50%}
+.timeLine164 i[data-face="1"]{background:#ffdb7b;border-radius:50% 50% 20% 20%}
+.timeLine164 i[data-face="2"]{background:#9eedde;border-radius:7px}
+.timeLine164 i[data-face="3"]{background:#dcbbff;border-radius:12px}
+.timeLine164 .dense164{width:20px;height:20px;font-size:13px}
+.timeLine164 .same164{width:14px;height:10px;line-height:0;font-size:0;border-width:1px}
+.timeMap164 .timeBand164.watch164 strong{color:#ffea9e;text-decoration:underline}
+.timeLine164 .on164{outline:3px solid #ffe697;color:#fff;background:#174a74!important;z-index:1}
+@media(max-height:710px){.play-dialog.interval161{padding:10px 18px}.play-dialog.interval161 h2{margin:0;font-size:21px}.interval161 .pair161{padding-block:3px}}
+
+
+
+/* Let the child hear only the edited pair. Keep the exact recorded timing beside a simpler label. */
+dialog.interval161{width:min(94vw,748px);background:#fbfaff}
+dialog.interval161 .play-row .pair161{grid-template-columns:50px 84px minmax(0,1fr) 84px 50px 50px;gap:9px;padding-inline:9px}
+.interval161 .play-row .pair161 .beatFill164{display:block;width:100%;height:100%;background:#ffd678;box-shadow:inset 0 0 0 2px #0b655b;border-radius:6px;transform:scaleX(0);transform-origin:left center}
+.interval161 .play-row .pair161 .between strong{display:flex;gap:10px;align-items:baseline;justify-content:center;font-size:18px;white-space:nowrap}
+.interval161 .play-row .pair161 .between small{font-size:15px;font-weight:600;color:#544469}
+.interval161 .play-row .pair161 .between small:empty{display:none}
+dialog.play-dialog.interval161 .play-row .pair161 .hearPair164{color:#583774;background:white;font-size:19px;border:2px solid #d1c2e2;border-radius:50%;box-shadow:0 2px 0 #c2add6;padding-left:2px}
+dialog.play-dialog.interval161 .play-row .pair161 .hearPair164[aria-pressed=true]{background:#543285;color:white;box-shadow:none}
+dialog.interval161 .play-row .pair161.audition164{outline:3px solid #7453a0;outline-offset:-2px;background:#f5f2ff}
+@media(max-width:680px){
+ dialog.interval161 .play-row .pair161{grid-template-columns:46px 60px minmax(0,1fr) 60px 46px 46px;gap:4px;padding-inline:5px}
+ dialog.interval161 .pair-note svg{width:38px}
+ .interval161 .play-row .pair161 .between strong{gap:4px;font-size:16px}
+ .interval161 .play-row .pair161 .between small{font-size:13px}
+}
+@media(max-width:520px){
+ dialog.interval161 .play-row .pair161{grid-template-columns:44px 1fr 1fr 44px 44px;grid-template-rows:44px auto}
+ dialog.interval161 .play-row .pair161 .pair-note{justify-content:center}
+ dialog.interval161 .play-row .pair161 .between{grid-column:1/-1;grid-row:2}
+}

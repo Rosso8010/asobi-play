@@ -113,11 +113,11 @@ body.calm .atelier *,body.calm .pick{animation:none!important;transition:none!im
  .mix-msg,.ear-msg{font-size:14px}
  #scr-ear .sky{padding:6px;min-height:0}
  .song{display:flex;gap:10px}
- .song h3{max-width:170px}
+ .song h3{max-width:clamp(170px,27vw,290px);text-wrap:balance}
  .sky .bird{width:120px}
  .ear-line small{display:none}
- #scr-ear .listen{min-height:38px;min-width:118px}
- #scr-ear .ear-keys button{min-height:42px;font-size:18px}
+ #scr-ear .listen{min-height:44px;min-width:118px}
+ #scr-ear .ear-keys button{min-height:44px;font-size:18px}
  .ear-play .keyboard{gap:8px}
  .beats span{font-size:16px;min-width:35px;min-height:38px}
 }
@@ -166,6 +166,9 @@ body.calm .atelier *,body.calm .pick{animation:none!important;transition:none!im
 .mix-sample .paint-chip{width:clamp(58px,11vh,100px);aspect-ratio:1;flex:none;border-radius:18%;box-shadow:inset 0 0 0 1px #4635271c;display:grid;align-items:center}
 .mix-sample svg{width:100%}
 .mix-options{display:flex;gap:8px}
+@media(min-width:640px){
+ :is(#scr-mix,.journey-studio) .mix-options :is(button,select){min-height:44px}
+}
 .mix-options select{border-radius:14px;background:#eff9f6;color:#126c65;border:1px solid #a5d2c9;font:inherit;font-weight:bold;padding:6px 10px}
 .mix-guide{align-self:center;text-align:center;display:flex;align-items:center;gap:12px;font-weight:bold}
 .mix-msg,.ear-msg{font-size:clamp(14px,1.8vw,21px);font-weight:800;text-align:center;min-height:1.4em}
@@ -307,7 +310,16 @@ body.calm .atelier *,body.calm .pick{animation:none!important;transition:none!im
 .ks-beads button{font:inherit;border:none;padding:0;cursor:pointer;touch-action:manipulation;display:grid;place-items:center;width:clamp(44px,7.3vw,70px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 20%,#ffd5b9 0 3%,#ff7769 15%,#d4354d 72%);box-shadow:inset -2px -5px #9022384a,0 4px 0 #5c2a241e;outline:3px solid #fff;color:white;text-shadow:0 1px 3px #812433;font-style:normal}
 .ks-beads button.blue{background:radial-gradient(circle at 30% 20%,#e5f9ff 0 3%,#69ccff 15%,#245abf 72%);box-shadow:inset -2px -5px #1e398a5e,0 4px 0 #23337721}
 #scr-keisan #ks-level[hidden],#scr-keisan #ks-path[hidden]{display:none!important}
-@media(max-width:850px){#scr-keisan .topbar{flex-wrap:wrap;height:auto;gap:7px}#ks-path button{padding:6px 9px}}
+/* The operation strip is a full row on tall tablets too. Its width alone
+   doesn't imply a landscape layout (1024 × 1366 is a portrait iPad). */
+#scr-keisan>.topbar{flex-wrap:wrap;height:auto}
+@media(max-width:980px),(orientation:portrait){
+  #scr-keisan>.topbar{gap:5px 7px;padding-block:5px}
+  #scr-keisan>.topbar .spacer{flex:1 1 0;min-width:0}
+  #scr-keisan #ks-modes{order:12;flex:0 0 100%;width:100%;justify-content:center}
+  #scr-keisan #ks-modes>.stagechip{min-width:clamp(46px,10vw,90px);min-height:44px}
+  #ks-path button{padding:6px 9px}
+}
 @media(max-height:730px){#scr-keisan.ks-warm .ks-body{gap:9px;padding:10px}#scr-keisan.ks-warm #ks-problem{padding:8px;font-size:46px}#scr-keisan.ks-warm .ks-beads button{max-width:48px}}
 
 
@@ -384,3 +396,57 @@ body.calm .atelier *,body.calm .pick{animation:none!important;transition:none!im
  .guide-icons{gap:4px}
 }
 @media(max-width:435px){#scr-home .home-title img{display:none}#scr-home .home-brand{padding-right:96px!important}}
+
+.mix-root .paints button:not(.has162) b,#scr-mix .paints button:not(.has162) b,.journey-studio .paints button:not(.has162) b{visibility:hidden}
+:is(#scr-mix,.journey-studio) .paints button.has162 b{min-width:23px;min-height:23px;padding:1px 4px;display:grid;place-items:center;background:#143d52;color:white;font-size:15px;border:2px solid white;border-radius:20px;line-height:1.14}
+:is(#scr-mix,.journey-studio) .mix-pot .paint-compare:not([hidden]){background:#fffffff0;border:1px solid #c5dadf}
+:is(#scr-mix,.journey-studio) .mix-pot .paint-compare i{box-shadow:0 0 0 1px #26475b45}
+:is(#scr-mix,.journey-studio) .mix-guide .count{color:#244b5c}
+:is(#scr-mix,.journey-studio) .paints button[data-contact] i{outline:3px solid #143d52;outline-offset:2px}
+@media(min-width:750px){:is(#scr-mix,.journey-studio) .mix-pot .paint-compare:not([hidden]){gap:7px;padding:10px 13px;font-size:17px}}
+
+/* Flat adjacent samples reveal subtle differences that gloss and a wide gap conceal. */
+:is(#scr-mix,.journey-studio) .mix-pot:before{background:linear-gradient(160deg,#e1e7eb,#fff 25%,#fff 84%,#e7edef)}
+:is(#scr-mix,.journey-studio) .mix-pot>span{color:#375c71}
+:is(#scr-mix,.journey-studio) .mix-pot .paint-compare.split163:not([hidden]){
+  top:11%;right:5%;padding:8px;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 0;
+  font-size:clamp(13px,1.65vw,17px);width:min(24%,157px);border-radius:16px;background:#fff
+}
+:is(#scr-mix,.journey-studio) .mix-pot .paint-compare.split163 i{
+  height:clamp(32px,18cqh,75px);margin:0;width:100%;box-shadow:none;
+  border-radius:10px 0 0 10px;border:1px solid #283c564a;border-right:none
+}
+:is(#scr-mix,.journey-studio) .mix-pot .paint-compare.split163 i+i{border-radius:0 10px 10px 0;border-left:none;border-right:1px solid #283c564a}
+.recipe163{position:absolute;pointer-events:none;top:11%;left:5%;width:min(22%,158px);padding:9px 6px;
+  border-radius:16px;border:1px solid #c5dadf;background:#fff;color:#174259;font-size:clamp(13px,1.65vw,17px);line-height:1.2}
+.recipe163:not([hidden]){display:grid;gap:7px;justify-items:center}
+.recipe163 div{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.recipe163 i{padding:4px 5px 4px 12px;min-width:31px;background:#f7fbfd;border-radius:7px;box-shadow:0 0 0 1px #b2c4ca;
+  border-left:10px solid var(--ink);font-style:normal;font-size:15px;font-weight:bold}
+.recipe163 .portion163{gap:0;width:92%;height:13px;border:1px solid #597182;border-radius:15px;overflow:hidden;flex-wrap:nowrap}
+.recipe163 .portion163 em+em{border-left:1px solid white}
+@container (max-height:213px){.recipe163:has(i:nth-child(7)){display:none}}
+@container (max-width:535px){.recipe163:not([hidden]){display:none}}
+
+
+/* Trial drop. Tapping the paint still works, including in an adventure. */
+:is(#scr-mix,.journey-studio) .paints [data-pigment]{touch-action:none;-webkit-user-drag:none}
+.paints button.pour164>i{box-shadow:0 0 0 4px #fff,0 0 0 8px #167671}
+.pip164{position:fixed;left:0;top:0;z-index:125;pointer-events:none;display:grid;place-items:center;width:61px;height:63px;filter:drop-shadow(0 3px 2px #17243240)}
+.pip164:before{content:"";display:block;width:46px;height:46px;background:radial-gradient(circle at 30% 30%,#fff 0 7%,#ffffff80 9%,transparent 29%),var(--ink);border:3px solid white;border-radius:18% 60% 60% 60%;transform:rotate(45deg);outline:1px solid #37466552}
+:is(#scr-mix,.journey-studio) .mix-pot.pouring164{outline:5px solid #268b7e;outline-offset:-6px}
+.dip164{position:absolute;z-index:4;right:2%;top:50%;transform:translateY(-50%);background:#f8fcff;box-shadow:0 4px #aabfc4;border:2px solid #90aabb;border-radius:22px;display:grid;gap:5px;place-items:center;padding:8px 15px;pointer-events:none;color:#143951}
+.dip164.drop164{border-color:#0b826a;box-shadow:0 4px #1a786c}
+.dip164>div{display:flex;align-items:center;gap:6px}
+.dip164 i{border-radius:12px;width:clamp(34px,5vw,58px);height:clamp(34px,5vw,58px);box-shadow:inset 0 0 0 1.5px #1c394555}
+.dip164 i.pigment164{width:29px;height:29px;border-radius:50%}
+.dip164 b{font-size:19px}
+.dip164 small,.dip164 strong{font-size:16px;font-weight:bold;line-height:1.2}
+.dip164 strong{padding:5px 11px;border-radius:20px;color:#fff;background:#35567b}
+.dip164.drop164 strong{background:#086553}
+@media(max-width:670px),(max-height:570px){.dip164{padding:6px;gap:3px}.dip164 small,.dip164 strong{font-size:14px}.dip164 i{width:27px;height:27px}}
+
+/* Keep an actual fingertip-sized face at the shorter Safari landscape height. */
+@media(min-width:660px) and (min-height:520px) {
+ #scr-ear .ear-tools button,#scr-ear .sky .listen,#scr-mix .mix-tools button,#scr-journey .journey-studio .mix-tools button{min-height:44px}
+}

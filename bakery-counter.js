@@ -198,12 +198,15 @@ const Bakery=(()=>{
         .replace('<svg ','<svg class="bk-rim" preserveAspectRatio="none" ');
   }
   const products=()=>q.shelf.map(product).join('');
+  const shelfNames=['おく','ひだり','みぎ'];
+  const stockLabel=(n,s)=>breads[n]+' '+shelfNames[s]+'の パン '+q.menu[n]+'えん';
+  const basketLabel=n=>breads[n]+'の かご　のこり '+(3-qty(q.selected,n))+'こ';
   function product(n){
-      const stock=['おく','ひだり','みぎ'].map((position,s)=>{
+      const stock=shelfNames.map((_,s)=>{
         if(q.selected.some((id,i)=>id===n&&q.slots[i]===s))return '';
-        return btn('bun:'+n,bread(n),'bk-stock-bun','data-slot="'+s+'" aria-label="'+breads[n]+' '+position+'の パン '+q.menu[n]+'えん"');
+        return btn('bun:'+n,bread(n),'bk-stock-bun','data-slot="'+s+'" aria-label="'+stockLabel(n,s)+'"');
       }).join('');
-      return '<div class="bk-bin" data-rack="'+n+'" role="group" tabindex="0" data-zone="rack" aria-label="'+breads[n]+'の かご　のこり '+(3-qty(q.selected,n))+'こ">'+
+      return '<div class="bk-bin" data-rack="'+n+'" role="group" tabindex="0" data-zone="rack" aria-label="'+basketLabel(n)+'">'+
         '<div class="bk-basket">'+breadBasket()+stock+'</div><span class="bk-tag">'+(NextPlay.tag(n)||breads[n])+'<b>'+q.menu[n]+'えん</b></span></div>';
   }
   function tongs(n){
@@ -374,12 +377,16 @@ const Bakery=(()=>{
       return;
     }
     if(!resize&&c?.pieces===layers.length)return;
-    const w=well.clientWidth,h=well.clientHeight;
+    // Changing the number of coins cannot change a pocket's size. Until
+    // ResizeObserver reports a new layout, reuse its most recent measurement
+    // rather than forcing style & layout in the middle of each drag/drop.
+    const reuse=!resize&&drawerObserver&&c?.wellWidth;
+    const w=reuse?c.wellWidth:well.clientWidth,h=reuse?c.wellHeight:well.clientHeight;
     if(!w||!h)return;
     const d=Math.min(3,Math.max(1.5,devicePixelRatio||1));
     const width=Math.ceil(w*d),height=Math.ceil(h*d);
-    const m=getComputedStyle(layers[0]),size=parseFloat(m.width);
-    const vertical=n===1000&&m.transform.startsWith('matrix(0,');
+    const m=reuse?null:getComputedStyle(layers[0]),size=reuse?c.size:parseFloat(m.width);
+    const vertical=reuse?c.vertical:n===1000&&m.transform.startsWith('matrix(0,');
     if(c?.pieces===layers.length&&c.width===width&&c.height===height&&c.size===size&&c.vertical===vertical)return;
     if(!c){
       c=document.createElement('canvas');c.className='bk-base161';c.setAttribute('aria-hidden','true');
@@ -410,7 +417,7 @@ const Bakery=(()=>{
       }
       ctx.restore();
     }
-    c.pieces=layers.length;c.size=size;c.vertical=vertical;
+    c.pieces=layers.length;c.size=size;c.vertical=vertical;c.wellWidth=w;c.wellHeight=h;
     if(!c.parentNode)well.prepend(c);
     well.classList.add('stack161');
   }
@@ -488,19 +495,22 @@ const Bakery=(()=>{
   }
   const arrow='<b aria-hidden="true">→</b>';
   function picture(a,b,t){return '<span class="bk-icon" aria-hidden="true">'+a+(['hand','change'].includes(q.phase)?'<b>←</b>':arrow)+b+'</span>'+t}
+  const undoText=items=>items.length?'↶ '+items[items.length-1]+'えんを もどす':'↶ １まい もどす';
+  const undoButton=items=>btn('undo',undoText(items),'',items.length?'':'disabled');
+  const wrapButton=()=>btn('wrap',picture(bread(q.ids[0]),bag([]),'ふくろへ'),'bk-primary');
   function actions(){
     switch(q.phase){
       case 'order':return btn('lessBread','↶ １こ もどす','',q.ids.length?'':'disabled')+btn('ordered','この パン ください →','bk-primary',q.ids.length?'':'disabled');
       case 'pick':return btn('unpick','↶ もどす','',!q.selected.length?'disabled':'')+
-        (BakeryTill.same(q.selected,q.ids)?btn('wrap',picture(bread(q.ids[0]),bag([]),'ふくろへ'),'bk-primary'):'');
+        (BakeryTill.same(q.selected,q.ids)?wrapButton():'');
       case 'bag':return btn('shelf','← たなへ','',q.packed.length?'disabled':'')+btn('unbag','↶ １こ もどす','',q.packed.length?'':'disabled')+
         btn('pack','ふくろを とじる →','bk-primary',q.packed.length===q.ids.length?'':'disabled');
-      case 'wallet':return btn('offer','てんいんさんに こうたい →','bk-primary',q.incoming.length?'':'disabled');
+      case 'wallet':return undoButton(q.incoming)+btn('offer','てんいんさんに こうたい →','bk-primary',q.incoming.length?'':'disabled');
       case 'receive':case 'store':return '';
       case 'compare':return Object.keys(names).map((a,i)=>btn(a,'<span>'+['＋','＝','↩'][i]+'</span>'+names[a],'bk-choice '+a)).join('');
       case 'ask':case 'total':return q.options.map(n=>btn('num:'+n,yen(n),'bk-choice')).join('');
-      case 'change':return btn('undo','↶ １まい もどす','',q.tray.length?'':'disabled')+
-        btn('pay','おつりを かくにん ✓','bk-primary',q.tray.length?'':'disabled');
+      case 'change':return undoButton(q.tray)+
+        btn('pay','おつりを かくにん','bk-primary',q.tray.length?'':'disabled');
       case 'hand':return '';
       case 'done':return btn('next',stats.total%3?'つぎの おきゃくさん →':'あと さんにん むかえる →','bk-primary')+(['till','play'].includes(q.style)?'':btn('regular','おなじ こが また くる','bk-repeat'));
     }
@@ -532,8 +542,8 @@ const Bakery=(()=>{
     if(p==='compare'||p==='ask')return sides(card('bk-customer',label('パンの ねだん',q.total)+
       '<div class="bk-piles bk-order-mini">'+q.ids.map(id=>bread(id)).join('')+'</div>'),route('check','くらべる'),held);
     return sides(
-      btn('deliver',label('おきゃくさんへ')+'<div class="bk-piles bk-open-purse">'+basket()+'<span>ここに わたす</span></div>','bk-tray bk-destination bk-target'),route('out','わたす'),
-      btn('parcel',label('わたす パン')+'<div class="bk-piles">'+bag(q.selected)+'<span>'+summary(q.selected).split(' ＋ ').join('<br>')+'</span></div>','bk-tray bk-gift','aria-label="'+summary(q.selected)+' の ふくろ"'));
+      btn('deliver',label('おきゃくさんへ')+'<div class="bk-piles bk-open-purse">'+basket()+'<span>かごに いれる</span></div>','bk-tray bk-destination bk-target'),route('out','わたす'),
+      btn('parcel',label('ふくろを もつ')+'<div class="bk-piles">'+bag(q.selected)+'<span>'+summary(q.selected).split(' ＋ ').join('<br>')+'</span></div>','bk-tray bk-gift','aria-label="'+summary(q.selected)+' の ふくろを もつ"'));
   }
   const cashPhase=()=>['wallet','receive','store','change'].includes(q.phase);
   const emptyTray='<span class="bk-here">＋　ここに おく</span>';
@@ -552,8 +562,10 @@ const Bakery=(()=>{
     const paid=sum(q.paid),amount=sum(items);
     if(phase==='change'){
       const now=q.total+amount;
+      // Measure only the change. A ¥100 payment for an ¥87 item must start
+      // with an empty rail, so an extra yen visibly moves the marker by 1/13.
       return {label:'パン '+q.total+' ＋ おつり '+amount+' ＝ '+now+(now===paid?' ✓':now>paid?' ↑':''),
-        ratio:now/paid,guide:now===paid?'equal':now>paid?'over':'under'};
+        ratio:amount/Math.max(1,paid-q.total),guide:now===paid?'equal':now>paid?'over':'under'};
     }
     if(phase==='wallet'){
       const now=paid+amount;
@@ -565,9 +577,21 @@ const Bakery=(()=>{
   function showCount(phase,items){
     const {label,ratio,guide}=countUp(phase,items);
     const meter=find('.bk-countup');
-    meter.textContent=label;
+    // Keep the actual amount solid. A hatched section shows the proposed single move.
+    if(meter.firstChild?.nodeType===3)meter.firstChild.nodeValue=label;
+    else meter.prepend(document.createTextNode(label));
     if(meter.dataset.guide!==guide)meter.dataset.guide=guide;
     meter.style.setProperty('--part',String(Math.min(1,ratio)||0));
+    if(phase==='change'){
+      const goal=delta(q),left=goal-sum(items),tag=find('.bk-balance');
+      // Exact, countable notches when the goal is small; no rounding to false yen.
+      if(!meter.dataset.units){
+        meter.dataset.units=String(goal);
+        if(goal>=2&&goal<=20)meter.style.setProperty('--unit',100/goal+'%');
+      }
+      const status=left<0?(-left)+'えん おおい':left===0?'✓ ぴったり':q.style==='easy'?'あと '+left+'えん':'いま たりない';
+      if(tag.textContent!==status)tag.textContent=status;
+    }
   }
   const single=(op,n,i,side)=>btn(op+':'+i,faceMoney(n,side??i)+'<small>'+n+'</small>','bk-single'+(n===1000?' wide':''),'data-value="'+n+'" aria-label="'+n+'えん '+(i+1)+'まいめ"');
   function counter(){
@@ -577,9 +601,9 @@ const Bakery=(()=>{
     const label=out?'おきゃくさんの おつり':legacy?'しまう おかね':wallet?'はらう おかね':'おきゃくさんから';
     const sides=out?q.traySides:legacy?null:q.inputSides;
     const list=items.map((n,i)=>single(op,n,i,sides?.[i])).join('');
-    return '<div class="bk-counter"><div class="bk-paid-info"><span>'+(wallet?'パンの ねだん':p==='receive'?'レジに いれた':'もらった おかね')+'</span><b>'+yen(wallet?q.total:sum(q.paid))+'</b>'+
+    return '<div class="bk-counter"><div class="bk-paid-info"><span>'+(wallet?'パンの ねだん':p==='receive'?'おさらの のこり':'もらった おかね')+'</span><b>'+yen(wallet?q.total:p==='receive'?sum(items):sum(q.paid))+'</b>'+
       (out||wallet&&q.paid.length?'<small>'+(out?'パン '+q.total+'えん':'さきに '+sum(q.paid)+'えん')+'</small>':'')+'</div>'+
-      '<div class="bk-one-tray" tabindex="0" data-zone="plate" role="group" aria-label="'+label+'"><b><span>'+label+'</span><span class="bk-countup"></span></b><div class="bk-scatter">'+
+      '<div class="bk-one-tray" tabindex="0" data-zone="plate" role="group" aria-label="'+label+'"><b><span>'+label+'</span><span class="bk-countup"><i class="bk-gauge" aria-hidden="true"></i></span>'+(out?'<span class="bk-balance"></span>':'')+'</b><div class="bk-scatter">'+
       (list||emptyTray)+'</div></div></div>';
   }
   function till(){
@@ -593,22 +617,102 @@ const Bakery=(()=>{
       }).join('')+'</div>';
   }
   function registerFace(){
-    const value=({receive:sum(q.incoming),wallet:sum(q.incoming),change:sum(q.tray),store:sum(q.stored),total:'？',compare:sum(q.paid),ask:'？'})[q.phase];
-    const name=q.phase==='receive'?'おさらの のこり':q.phase==='wallet'?'だす おかね':q.phase==='compare'?'もらった おかね':q.phase==='total'?'ごうけい':q.phase==='ask'?'あと':title();
+    const value=({receive:sum(q.stored),wallet:sum(q.incoming),change:sum(q.tray),store:sum(q.stored),total:'？',compare:sum(q.paid),ask:'？'})[q.phase];
+    const name=q.phase==='receive'?'レジに いれた':q.phase==='wallet'?'だす おかね':q.phase==='compare'?'もらった おかね':q.phase==='total'?'ごうけい':q.phase==='ask'?'あと':title();
     const mode=q.phase==='change'?'とりだす':q.phase==='wallet'?'おさいふ':['store','receive'].includes(q.phase)?'しまう':'レジ';
     const paper='<span class="bk-paper" aria-hidden="true"><i></i></span>';
-    return '<span class="bk-mode">'+mode+'</span>'+paper+'<span class="bk-lcd"><span>'+name+'</span><b class="bk-readout">¥'+value+'</b></span>';
+    return '<span class="bk-mode">'+mode+'</span>'+paper+'<span class="bk-lcd"><span>'+name+'</span><b class="bk-readout">¥'+value+'</b>'+(cashPhase()?'<span class="bk-preview"></span>':'')+'</span>';
   }
-  function selection(){
-    return q.selected.map((n,i)=>btn('drop:'+i,bread(n)+'<small>↶</small>','bk-piece','aria-label="'+breads[n]+'を もどす"')).join('')+
-      q.ids.slice(q.selected.length).map((_,i)=>'<span class="bk-place">'+(q.selected.length+i+1)+'</span>').join('');
+  // A selection is a reversible calculation, never a transaction. Use the
+  // display above the finger. Do not update a coin, the saved order or stock.
+  function previewCash(item){
+    const preview=find('.bk-preview');
+    if(!preview)return;
+    const {value,type}=item;
+    const total=sum(q.phase==='change'?q.tray:q.phase==='wallet'?q.incoming:q.stored);
+    const subtract=type==='remove'||type==='retrieve';
+    const next=total+(subtract?-value:value);
+    const label=type==='deposit'||type==='stash'?'レジ':q.phase==='wallet'?'おさら':'おつり';
+    preview.textContent=label+'　'+total+(subtract?' − ':' ＋ ')+value+' → ';
+    const result=document.createElement('strong');
+    result.textContent=next+'えん';preview.append(result);
+    item.preview=preview;
+    if(q.phase==='change'){
+      const meter=item.meter=find('.bk-countup'),goal=Math.max(1,delta(q));
+      const high=Math.min(1,Math.max(next,total)/goal),low=Math.min(1,Math.min(next,total)/goal);
+      meter.style.setProperty('--begin',low*100+'%');
+      meter.style.setProperty('--length',(high-low)*100+'%');
+      meter.dataset.trial=next>goal?'over':next===goal?'equal':'under';
+      meter.dataset.move=subtract?'take':'give';
+      const tag=meter.nextElementSibling;
+      if(tag){
+        item.confirmed=tag.textContent;
+        tag.textContent=(subtract?'もどすと':'おくと')+(next>goal?' ＋'+(next-goal)+'円':next===goal?' ✓ ぴったり':' たりない');
+      }
+      const change=value+'えんを '+(subtract?'もどすと':'おくと');
+      // Keep the trial separate from the confirmed balance, including an overshoot.
+      item.tip=change+'　→　'+(next>goal?(next-goal)+'えん おおい':next===goal?'✓ ぴったり！':q.style==='easy'?'あと '+(goal-next)+'えん':'まだ たりない');
+    }
+  }
+  function customer(done){
+    const child=friend(guest,done,done)+'<b>'+(root.classList.contains('bk-customer-turn')?'おきゃくさん（きみ）':role.guest)+'</b>';
+    return q.phase==='hand'?btn('guest',child,'bk-guest','aria-label="おきゃくさんに わたす"'):'<div class="bk-guest">'+child+'</div>';
+  }
+  // Match a physical bun to at most one slot on the order slip. A tray may be filled in any order.
+  function compareLoaves(){
+    const left=q.ids.slice(),chosen=q.selected.map(id=>{
+      const pos=left.indexOf(id);if(pos>=0)left[pos]=null;return pos
+    });
+    return {left,chosen}
+  }
+  // The bun itself moves. Keep the other buns, labels and basket weaving mounted.
+  // Reading a saved order starts with an empty tray, so it uses the same reconciliation.
+  function showLoaves(){
+    if(q.phase!=='pick')return;
+    const {left,chosen}=compareLoaves(),full=q.selected.length===q.ids.length,help=q.style==='easy';
+    root.querySelectorAll('.bk-ticket164').forEach((slot,i)=>{
+      const mark=left[i]==null?'✓':full?'？':'';
+      if((slot.dataset.mark||'')===mark)return;
+      if(mark)slot.dataset.mark=mark;
+      else delete slot.dataset.mark
+    });
+    const tray=find('.bk-selection div'),pieces=tray.querySelectorAll('.bk-piece');
+    const vacant=[...tray.querySelectorAll('.bk-place')];
+    q.selected.forEach((n,i)=>{
+      let b=pieces[i];
+      if(!b){
+        b=document.createElement('button');b.type='button';b.className='bk-piece';
+        b.innerHTML=bread(n);tray.insertBefore(b,vacant[0]||null)
+      }
+      const extra=chosen[i]<0&&(full||help),cmd='drop:'+i;
+      if(b.dataset.act===cmd&&b.classList.contains('trade164')===extra)return;
+      if(!b.querySelector('small'))b.insertAdjacentHTML('beforeend','<small aria-hidden="true">↶</small>');
+      b.dataset.act=cmd;b.classList.toggle('trade164',extra);
+      b.setAttribute('aria-label',(extra?'ちゅうもんと ちがうよ　':'')+breads[n]+'を もどす');
+    });
+    // Match each hint at most once. Even identical orders have separate slots.
+    let number=q.selected.length;
+    for(const n of left){
+      if(n==null||number===q.ids.length)continue;
+      const hint=help?String(n):'',j=vacant.findIndex(v=>v.dataset.hint===hint);
+      let v;
+      if(j>=0)v=vacant.splice(j,1)[0];
+      else{
+        v=document.createElement('span');v.className='bk-place'+(help?' plan164':'');
+        v.dataset.hint=hint;v.innerHTML=(help?bread(n):'')+'<b></b>'
+      }
+      const tag=v.lastElementChild,seq=String(++number);
+      if(tag.textContent!==seq)tag.textContent=seq;
+      if(tray.children[number-1]!==v)tray.insertBefore(v,tray.children[number-1]||null)
+    }
+    for(const v of vacant)v.remove()
   }
   function surface(){
     if(q.phase==='order')return '<div class="bk-shelf">'+q.menu.map((amount,i)=>btn('orderBun:'+i,bread(i)+'<span class="bk-tag">'+breads[i]+'<b>'+amount+'えん</b></span>','bk-bin',q.ids.length>=3?'disabled':'')).join('')+'</div>';
     if(q.phase==='bag')return wrapping();
     if(q.phase==='pick'){
       return '<div class="bk-shelf" role="group" aria-label="パンの たな">'+products()+'</div>'+
-        '<div class="bk-selection" data-zone="bread" tabindex="0" aria-label="パンを おく トレー"><b>トレー</b><div>'+selection()+'</div><output>'+q.selected.length+' / '+q.ids.length+'こ</output></div>';
+        '<div class="bk-selection" data-zone="bread" tabindex="0" aria-label="パンを おく トレー"><b>トレー</b><div></div><output>'+q.selected.length+' / '+q.ids.length+'こ</output></div>';
     }
     return paymentPanel();
   }
@@ -640,15 +744,16 @@ const Bakery=(()=>{
       while(body.lastElementChild!==scene)body.lastElementChild.remove();
       scene.classList.remove('packing');
       body.insertAdjacentHTML('beforeend',surface()+controls(done,open,cash));
-      if(!cash)body.scrollTop=0;
+      if(!cash)Feel.rewind(body);
     }else root.innerHTML=definitions()+'<div class="bk-bar">'+btn('home','⌂ ホーム')+'<b>おみせやさん</b><span class="bk-count">きょう '+(stats.today?PlayWords.people(stats.today):'これから！')+'</span>'+
       btn('level',service[q.style]+(q.style==='play'?'': ' ・ '+q.level+' '+levels[q.level-1])+' ⌄','bk-select')+btn('close','へいてん')+'</div>'+
       '<div class="bk-body"><div class="bk-scene '+(done?'served':'')+'"><div class="bk-interior">'+kitchen()+'</div>'+
-      '<div class="bk-sign" aria-hidden="true"><i></i><b>★　ほしの パンやさん　★</b><i></i></div><div class="bk-guest">'+friend(guest,done,done)+'<b>'+(root.classList.contains('bk-customer-turn')?'おきゃくさん（きみ）':role.guest)+'</b></div>'+
-      '<div class="bk-order"><div class="bk-goods">'+(!q.ids.length?'<b>どの パンに する？</b>':'')+(q.previous&&q.phase==='pick'?'<div class="bk-past">'+svg(q.previous.map((p,j)=>inset(bread(p),j*160/q.previous.length,0,160/q.previous.length,110)).join(''),'0 0 160 110')+'<span>まえ</span></div>':'')+q.ids.map(n=>'<div>'+bread(n)+'<span>'+(q.previous&&q.phase==='pick'&&q.ids.length===1?'いま ':'')+breads[n]+(q.ids.length>1?'<small>'+q.menu[n]+'えん</small>':'')+'</span></div>').join('')+'</div>'+
+      '<div class="bk-sign" aria-hidden="true"><i></i><b>★　ほしの パンやさん　★</b><i></i></div>'+customer(done)+
+      '<div class="bk-order"><div class="bk-goods">'+(!q.ids.length?'<b>どの パンに する？</b>':'')+(q.previous&&q.phase==='pick'?'<div class="bk-past">'+svg(q.previous.map((p,j)=>inset(bread(p),j*160/q.previous.length,0,160/q.previous.length,110)).join(''),'0 0 160 110')+'<span>まえ</span></div>':'')+q.ids.map(n=>'<div class="bk-ticket164">'+bread(n)+'<span>'+(q.previous&&q.phase==='pick'&&q.ids.length===1?'いま ':'')+breads[n]+(q.ids.length>1?'<small>'+q.menu[n]+'えん</small>':'')+'</span></div>').join('')+'</div>'+
       '<div class="bk-price">'+(q.ids.length>1?'ごうけい':'ねだん')+'<div>'+yen(q.level===6&&(collect||q.phase==='total')?'？':q.total)+'</div></div></div>'+
       '<div class="bk-clerk">'+clerk(!open)+(collect||!open?'':btn('packed',bag(q.selected),'bk-parcel','aria-label="'+summary(q.selected)+' の ふくろ" '+(open?'disabled':'')))+'<b>'+(root.classList.contains('bk-customer-turn')?'てんいんさん':role.clerk)+'</b></div></div>'+
       (done?'<div class="bk-finish">'+controls(done,open,cash)+receipt()+'</div>':surface()+controls(done,open,cash))+'</div>';
+    showLoaves();
     if(cash){
       showCount(q.phase,q.phase==='change'?q.tray:q.phase==='store'?pending(q):q.incoming);
       if(q.phase==='wallet'||q.phase==='change')for(const b of root.querySelectorAll('.bk-pocket')){
@@ -737,7 +842,11 @@ const Bakery=(()=>{
     if(q.phase==='pick'){
       const wrong=q.selected.find(v=>qty(q.selected,v)>qty(q.ids,v));
       const missing=q.ids.find(v=>qty(q.ids,v)>qty(q.selected,v));
-      if(wrong!=null)message('pick2',breads[wrong]+'を 1こ もどそう');
+      if(wrong!=null){
+        const extra=compareLoaves().chosen.indexOf(-1);
+        find('[data-act="drop:'+extra+'"]')?.classList.add('trade164');
+        message('pick2',breads[wrong]+'を 1こ もどそう')
+      }
       else if(missing!=null){
         message('pick1','あと '+breads[missing]+'を '+(qty(q.ids,missing)-qty(q.selected,missing))+'こ');
         find('[data-act="bun:'+missing+'"]').classList.add('glow');
@@ -842,7 +951,7 @@ const Bakery=(()=>{
   }
   function insertBread(i,dragged=false){
     if(q.phase!=='bag'||!take(q,i))return;
-    const b=find('[data-act="insert:'+i+'"]'),from=b.getBoundingClientRect();
+    const b=find('[data-act="insert:'+i+'"]'),from=dragged||calm()?null:b.getBoundingClientRect();
     save();
     const left=q.ids.length-q.packed.length;
     find('.bk-wrapping').outerHTML=wrapping();
@@ -865,12 +974,15 @@ const Bakery=(()=>{
   function pickBread(i,button,dragged=false){
     if(q.phase!=='pick'||qty(q.selected,i)>=3)return;
     if(q.selected.length>=q.ids.length){message(BakeryTill.same(q.selected,q.ids)?'pack0':'pick2');return}
-    const source=button.getBoundingClientRect();
-    q.slots.push(Number(button.dataset.slot));
-    q.selected.push(i);editSelection(i);
-    if(!dragged)fly(tongs(i),source,find('.bk-selection button:last-of-type'),'tongs');
+    const source=dragged||calm()?null:button.getBoundingClientRect();
+    q.slots.push(Number(button.dataset.slot));q.selected.push(i);
+    button.className='bk-piece';delete button.dataset.slot;
+    const tray=find('.bk-selection div');
+    tray.insertBefore(button,tray.querySelector('.bk-place'));
+    editSelection(i);
+    if(source)fly(tongs(i),source,button,'tongs');
     chime('lift');
-    const stage=find('.bk-scene');stage.classList.remove('reach');void stage.offsetWidth;stage.classList.add('reach');
+    find('.bk-scene').classList.add('reach');
     if(q.selected.length===q.ids.length){
       if(!BakeryTill.same(q.selected,q.ids))message(q.selected.some(id=>q.ids.some(other=>other!==id&&q.menu[other]===q.menu[id]))?'pack1':'pick2');
       else message('pack0');
@@ -878,18 +990,30 @@ const Bakery=(()=>{
   }
   function putBack(index,dragged=false){
     if(q.phase!=='pick'||!q.selected.length)return;
-    const source=root.querySelectorAll('.bk-piece')[index].getBoundingClientRect();
+    const button=root.querySelectorAll('.bk-piece')[index];
+    if(!button)return;
+    const source=dragged||calm()?null:button.getBoundingClientRect();
     const [id]=q.selected.splice(index,1),[slot]=q.slots.splice(index,1);
+    const basket=find('[data-rack="'+id+'"] .bk-basket');
+    button.className='bk-stock-bun';button.dataset.act='bun:'+id;button.dataset.slot=slot;
+    button.setAttribute('aria-label',stockLabel(id,slot));button.querySelector('small')?.remove();
+    const later=[...basket.querySelectorAll('.bk-stock-bun')].find(x=>+x.dataset.slot>slot);
+    basket.insertBefore(button,later||null);
     editSelection(id);sfx('tak');
-    if(!dragged)fly(tongs(id),source,find('[data-act="bun:'+id+'"][data-slot="'+slot+'"]'),'tongs');
+    if(source)fly(tongs(id),source,button,'tongs');
   }
   function editSelection(changed){
     save();
-    find('[data-rack="'+changed+'"]').outerHTML=product(changed);
-    find('.bk-selection div').innerHTML=selection();
+    find('[data-rack="'+changed+'"]').setAttribute('aria-label',basketLabel(changed));
+    showLoaves();
     find('.bk-selection output').textContent=q.selected.length+' / '+q.ids.length+'こ';
-    find('.bk-help h2').textContent=BakeryTill.same(q.selected,q.ids)?'つぎは ふくろづめ':q.selected.length===q.ids.length?'ちゅうもんと くらべよう':title();
-    find('.bk-actions').innerHTML=actions();
+    const ready=BakeryTill.same(q.selected,q.ids);
+    const titleEl=find('.bk-help h2'),next=ready?'つぎは ふくろづめ':q.selected.length===q.ids.length?'ちゅうもんと くらべよう':title();
+    if(titleEl.textContent!==next)titleEl.textContent=next;
+    const bar=find('.bk-actions');
+    bar.querySelector('[data-act="unpick"]').disabled=!q.selected.length;
+    if(ready)bar.insertAdjacentHTML('beforeend',wrapButton());
+    else bar.querySelector('[data-act="wrap"]')?.remove();
     root.querySelectorAll('.glow').forEach(b=>b.classList.remove('glow'));
     caption=q.selected.length?summary(q.selected):lines.pick0;
     find('.bk-tip').textContent=caption;
@@ -923,9 +1047,13 @@ const Bakery=(()=>{
       }
       if(!items.length)plate.insertAdjacentHTML('beforeend',emptyTray);
     }
-    if(phase==='receive')find('.bk-paid-info strong').textContent=sum(q.paid);
-    find('.bk-readout').textContent='¥'+sum(phase==='store'?q.stored:items);
+    if(phase==='receive')find('.bk-paid-info strong').textContent=sum(items);
+    find('.bk-readout').textContent='¥'+sum(out||wallet?items:q.stored);
     showCount(phase,items);
+    if(out||wallet){
+      const undo=find('[data-act=undo]'),label=undoText(items);
+      if(undo.textContent!==label)undo.textContent=label;
+    }
     if((out||wallet)&&items.length<=1)for(const btn of root.querySelectorAll('.bk-actions button')){
       if(btn.disabled!==!items.length)btn.disabled=!items.length;
     }
@@ -939,6 +1067,7 @@ const Bakery=(()=>{
     const {type,n,value,art,b}=item,phase=q.phase;
     const animate=!calm()&&!Feel.still();
     const from=animate&&!dragged?b.getBoundingClientRect():null;
+    releaseHeld(true);
     if(!moveCash(q,type,n,value)){
       const text=phase==='wallet'?'１かいに 16まい、ぜんぶで 2000えん までだよ':stock(q,value)<=0?'ここは からっぽ。ほかの おかねを つかおう':'おさらが いっぱい。すこし もどそう';
       message(null,text);return;
@@ -965,8 +1094,8 @@ const Bakery=(()=>{
     }
     if(phase==='change'){
       const left=delta(q)-sum(q.tray);
-      caption=left===0?'ぴったり！ おつりを かくにんしよう':left<0?'おおいね。おさらから １まいずつ もどそう':
-        q.style==='easy'?'あと '+left+'えん':'おつりは これで いいかな？';
+      caption=left===0?'パンと おつりで '+sum(q.paid)+'えん！ かくにんしよう':left<0?'おさらから １まい えらんで レジに もどそう':
+        'パンと おつりで '+sum(q.paid)+'えんに しよう';
     }else if(phase==='wallet')caption=q.incoming.length?'これで いいなら てんいんさんに こうたい！':'おさいふから おかねを だそう';
     else caption=value+'えんを しまったよ。あと '+(phase==='store'?pending(q):q.incoming).length+'まい';
     voice=null;
@@ -1080,12 +1209,12 @@ const Bakery=(()=>{
     if(type==='bun'){dest='.bk-selection';art=tongs(n);tip='トレーに おこう'}
     else if(type==='drop'){dest='[data-rack="'+q.selected[n]+'"]';art=tongs(q.selected[n]);tip='もとの たなに もどそう'}
     else if(type==='insert'){dest='.bk-sack';art=bread(q.selected[n]);tip='ふくろに いれよう'}
-    else if(type==='parcel'){dest='.bk-destination';art=bag(q.selected);tip='おきゃくさんの かごへ'}
+    else if(type==='parcel'){dest='.bk-destination';art=bag(q.selected);tip='かごに いれる？　てわたしする？'}
     else if(['coin','spend','retrieve','deposit','stash','remove'].includes(type)){
       const adding=type==='coin'||type==='spend';
       dest=adding?'.bk-one-tray':'.bk-pocket[data-value="'+value+'"]';
       art=(adding?b.querySelector('.bk-layer:last-of-type .bk-metal'):b.querySelector('.bk-metal'))?.outerHTML||faceMoney(value,n);
-      tip=value+'えんを '+(adding?'おさらに おこう':'おなじ ところに しまおう');
+      tip=value+'えんを '+(adding?'おさらに のせたら？':'おなじ ところに しまおう');
     }else return null;
     return {type,b,n,value,dest,art,tip};
   }
@@ -1094,40 +1223,66 @@ const Bakery=(()=>{
     highlighted=item;
     if(['bun','drop','insert','parcel'].includes(item.type)){
       const stage=find('.bk-scene');
-      stage.classList.add('watching');
-      followBread(stage,item.b.getBoundingClientRect().left+item.b.offsetWidth/2);
+      const r=item.b.getBoundingClientRect(),scene=stage.getBoundingClientRect();
+      stage.classList.remove('reach');stage.classList.add('watching');
+      followBread(stage,r.left+r.width/2,scene);
     }
     item.b.classList.add('taking');item.b.setAttribute('aria-pressed','true');
     const dest=item.zone=find(item.dest);
     if(dest&&(q.style==='easy'||!['deposit','stash'].includes(item.type)))dest.classList.add('waiting');
+    if(cashPhase())previewCash(item);
     find('.bk-tip').textContent=item.tip;
   }
-  function followBread(stage,x){
-    const r=stage.getBoundingClientRect();
+  function followBread(stage,x,r=stage.getBoundingClientRect()){
     stage.style.setProperty('--look-x',(Math.max(-1,Math.min(1,(x-r.left)*2/r.width-1))*3).toFixed(1)+'px');
   }
-  function releaseHeld(){
+  function compareYen(item,pocket){
+    item.other?.classList.remove('compare164');
+    item.other=pocket;
+    const tip=find('.bk-tip');
+    const screen=item.preview;
+    if(!pocket){
+      tip.textContent=item.tip;
+      if(screen&&item.sumPreview){screen.replaceChildren(...item.sumPreview);screen.classList.remove('contrast164')}
+      return
+    }
+    pocket.classList.add('compare164');
+    const here=pocket.dataset.value;
+    if(screen){
+      if(!item.sumPreview)item.sumPreview=[...screen.childNodes];
+      screen.classList.add('contrast164');
+      screen.textContent=item.value+'円　≠　'+here+'円'
+    }
+    item.compareText='てには '+item.value+'えん　ここは '+here+'えん';
+    tip.textContent=item.compareText;
+  }
+  function releaseHeld(replacingTip=false){
     held=null;
     if(!highlighted)return;
-    const {b,zone}=highlighted;highlighted=null;
+    const {b,zone,preview,meter,confirmed,other}=highlighted;highlighted=null;
+    other?.classList.remove('compare164');
+    if(confirmed!==undefined&&meter?.nextElementSibling)meter.nextElementSibling.textContent=confirmed;
+    if(meter){delete meter.dataset.trial;delete meter.dataset.move}
+    if(preview){preview.textContent='';preview.classList.remove('contrast164')}
     b.classList.remove('taking','lifting');b.removeAttribute('aria-pressed');
     zone?.classList.remove('waiting','target');
     find('.bk-scene.watching')?.classList.remove('watching');
-    const tip=find('.bk-tip');if(tip)tip.textContent=caption||'';
+    if(!replacingTip){const tip=find('.bk-tip');if(tip)tip.textContent=caption||''}
   }
   function place(item,dragged){
+    if(cashPhase()){transfer(item,dragged);return}
     const {type,n}=item;releaseHeld();
     if(type==='bun')pickBread(n,item.b,dragged);
     else if(type==='drop')putBack(n,dragged);
     else if(type==='insert')insertBread(n,dragged);
     else if(type==='parcel')choose('hand',dragged);
-    else transfer(item,dragged);
   }
   function activate(target){
     const b=target.closest('[data-act]');
+    if(held?.type==='parcel'&&b?.dataset.act==='guest'){place(held,false);return}
     if(held&&target.closest(held.dest)){place(held,false);return}
     if(held&&target.closest('.bk-pocket')&&held.dest.startsWith('.bk-pocket')){
-      find('.bk-tip').textContent='そこは '+target.closest('.bk-pocket').dataset.value+'えん。'+held.value+'えんは どこかな？';speak('wrong0');return;
+      compareYen(held,target.closest('.bk-pocket'));speak('wrong0');return;
     }
     if(!b||b.disabled||!root.contains(b)){releaseHeld();return}
     const same=held?.b===b;releaseHeld();if(same)return;
@@ -1146,11 +1301,11 @@ const Bakery=(()=>{
       if(action==='lessBread')q.ids.pop();else if(q.ids.length<3)q.ids.push(n);
       q.items=q.ids.map(i=>q.menu[i]);q.total=sum(q.items);render();chime('key');return;
     }
-    if(action==='undo'&&q.phase==='change'){
-      const last=[...root.querySelectorAll('.bk-single')].at(-1);
+    if(action==='undo'&&(q.phase==='change'||q.phase==='wallet')){
+      const last=find('.bk-scatter .bk-single:last-child');
       if(last)place(itemFor(last),false);return;
     }
-    if(['bin','deliver'].includes(action)){message(null,action==='bin'?'さきに おさらの おかねを えらんでね':'ふくろを えらんで はこぼう');return}
+    if(['bin','deliver','guest'].includes(action)){message(null,action==='bin'?'さきに おさらの おかねを えらんでね':'ふくろを えらんで はこぼう');return}
     if(action==='wrap'){startWrapping();return}
     if(action==='unbag'||action==='shelf'){
       if(q.phase==='bag'&&take(q,action)){
@@ -1200,7 +1355,7 @@ const Bakery=(()=>{
   }
   function cancelKey(e){if(e.key==='Escape'&&(held||drag)){interruptDrag();releaseHeld()}}
   function interruptDrag(){
-    if(!drag)return;
+    if(!drag){if(held)releaseHeld();return}
     blockClickUntil=performance.now()+420;cancelDrag();
   }
   function down(e){
@@ -1212,6 +1367,18 @@ const Bakery=(()=>{
     item.b.setPointerCapture(e.pointerId);
     drag={...item,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};
   }
+  // Cache stable layout for a single gesture. Scrolling invalidates it and the
+  // release is always hit-tested on the current geometry before touching money.
+  function forgetZones(){if(drag)drag.rects=null}
+  function dragRects(item){
+    const returnCoin=item.dest.startsWith('.bk-pocket');
+    const pockets=returnCoin?[...root.querySelectorAll('.bk-pocket')].map(b=>({b,rect:b.getBoundingClientRect()})):[];
+    return {pockets,box:pockets.find(p=>p.b===item.zone)?.rect||item.zone.getBoundingClientRect(),
+      // Use the actual receiving area to keep the price and the count-up bar in view.
+      bed:item.dest==='.bk-one-tray'?find('.bk-scatter').getBoundingClientRect():null,
+      guest:item.type==='parcel'?find('.bk-guest').getBoundingClientRect():null,
+      scene:item.tracking?.getBoundingClientRect()}
+  }
   function move(e){
     if(drag?.id!==e.pointerId)return;
     if(!drag.moved){
@@ -1220,45 +1387,73 @@ const Bakery=(()=>{
       drag.tracking=find('.bk-scene.watching');
       const ghost=drag.ghost=document.createElement('span');
       ghost.className='bk-flight single'+(['bun','drop'].includes(drag.type)?' tongs':'');
-      ghost.innerHTML=drag.art;root.append(ghost);
+      ghost.innerHTML=drag.art;
+      ghost.setAttribute('aria-hidden','true');
+      if(cashPhase())ghost.dataset.yen=drag.value+'円';
+      if(drag.dest==='.bk-one-tray'){
+        ghost.classList.add('bk-to-plate');
+        const tag=document.createElement('span');
+        // A legal drop is not a correct sum. The tray grows by one coin; only the balance can mark an exact result.
+        tag.className='bk-price-tag';tag.textContent='＋'+drag.value+'円';
+        ghost.append(tag);
+      }
+      root.append(ghost);
+      ghost.style.left='0px';ghost.style.top='0px';
+      drag.sticky=!calm()&&!Feel.still();
     }
     const g=drag.ghost;
-    if(drag.tracking)followBread(drag.tracking,e.clientX);
     const zone=drag.zone;if(!zone)return;
     const inside=r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
-    const box=zone.getBoundingClientRect();
+    const {box,guest,pockets,scene,bed}=drag.rects||(drag.rects=dragRects(drag));
+    if(drag.tracking)followBread(drag.tracking,e.clientX,scene);
     const bread=drag.type==='bun'||drag.type==='insert';
     const nx=Math.max(box.left,Math.min(box.right,e.clientX)),ny=Math.max(box.top,Math.min(box.bottom,e.clientY));
     // A small catchment around the tray/bag. Never pick another coin or pocket.
     const near=bread&&Math.hypot(nx-e.clientX,ny-e.clientY)<14;
     const was=drag.valid;
-    drag.valid=inside(box)||near||drag.type==='parcel'&&inside(find('.bk-guest').getBoundingClientRect());
+    drag.valid=inside(box)||near||!!guest&&inside(guest);
+    if(pockets.length){
+      const under=drag.valid?null:pockets.find(p=>inside(p.rect))?.b||null;
+      if(under!==(drag.other||null))compareYen(drag,under)
+    }
     if(drag.valid!==was){
       g.toggleAttribute('data-ready',drag.valid);
       zone.classList.toggle('target',drag.valid);
       if(drag.valid&&!drag.ack){drag.ack=true;sfx('tak')}
     }
-    // Move on the compositor without relaying out the register on every move.
-    if(!bread&&!drag.tracking&&drag.type!=='parcel'){
-      if(!g.style.left){g.style.left='0px';g.style.top='0px'}
-      g.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0) translate(-50%,-67%)';
-    }else{
-      g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';g.style.transform='translate(-50%,-67%)';
+    // No animation queue between the finger and the object.
+    let x=e.clientX,y=e.clientY;
+    if(bed&&drag.valid){
+      // The finger decides the drop. Center the artwork on the ribs, with the
+      // denomination just outside the fingertip. Flip the tag only near an edge.
+      const safe=drag.value===1000?55:32;
+      x=Math.max(bed.left+safe,Math.min(bed.right-safe,x));
+      y=Math.max(bed.top+28,Math.min(bed.bottom-28,y));
+      const left=x>bed.right-176?true:x<bed.left+176?false:drag.leftTag;
+      if(left!==drag.leftTag){
+        g.toggleAttribute('data-left',!!left);drag.leftTag=left
+      }
+      g.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)';
+      return
     }
     if(bread&&drag.valid){
-      g.style.left=Math.max(box.left+30,Math.min(box.right-30,nx))+'px';
-      g.style.top=(ny*.4+(box.top+box.height/2)*.6)+'px';
+      x=Math.max(box.left+30,Math.min(box.right-30,nx));
+      y=ny*.4+(box.top+box.height/2)*.6;
+    }else if(drag.valid&&pockets.length&&drag.sticky){
+      x=x*.72+(box.left+box.width/2)*.28;y=y*.72+(box.top+box.height/2)*.28
     }
+    g.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-67%)';
   }
   function up(e){
     if(drag?.id!==e.pointerId)return;
-    move(e);blockClickUntil=performance.now()+400;
+    forgetZones();move(e);blockClickUntil=performance.now()+400;
     const item=drag;
     if(!item.moved){drag=null;activate(item.b);return}
     cancelDrag();
     if(item.valid)place(item,true);
+    else if(item.other)message('wrong0',item.compareText);
     else if(item.type==='deposit'||item.type==='stash')message('wrong0');
-    else find('.bk-tip').textContent=item.tip;
+    else if(!cashPhase())find('.bk-tip').textContent=item.tip;
   }
   function enter(){
     root=document.getElementById('scr-bakery');loadFoley();prepareStamp();
@@ -1270,6 +1465,7 @@ const Bakery=(()=>{
     root.onclick=act;root.onpointerdown=down;root.onpointermove=move;root.onpointerup=up;
     root.onpointercancel=root.onlostpointercapture=e=>{if(drag?.id===e.pointerId)interruptDrag()};
     document.addEventListener('keydown',cancelKey);
+    window.addEventListener('scroll',forgetZones,true);window.addEventListener('blur',interruptDrag);
     window.addEventListener('resize',interruptDrag);document.addEventListener('visibilitychange',interruptDrag);
     root.onkeydown=e=>{
       if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-zone]')){e.preventDefault();activate(e.target)}
@@ -1309,6 +1505,7 @@ const Bakery=(()=>{
   }
   function leave(){
     document.removeEventListener('keydown',cancelKey);
+    window.removeEventListener('scroll',forgetZones,true);window.removeEventListener('blur',interruptDrag);
     window.removeEventListener('resize',interruptDrag);document.removeEventListener('visibilitychange',interruptDrag);
     dropDrawer();mintSheet=null;
     registerOrder=null;registerStamp='';bagVersion++;bagImage='';stopFoley();cancelDrag();releaseHeld();dialog?.close();RushStudio.stop();root.replaceChildren()

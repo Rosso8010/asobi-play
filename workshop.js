@@ -1,9 +1,22 @@
 /* Letter studio. Optional practice never awards a clear or replaces a child's original ink. */
 window.Workshop=(()=>{
   function paper(c,g,mode){
-    const [paper,thread]=({abc:['#eef8ff','#87bddb'],hiragana:['#fff0e9','#e9ab8e'],katakana:['#ecf8f3','#85c2ad'],kanji:['#fff4d9','#deb36c']})[mode];
+    const [paper,thread]=({abc:['#fafdff','#87bddb'],hiragana:['#fffbf8','#db9c8d'],katakana:['#f9fffb','#7db5a4'],kanji:['#fffef9','#ceb47e']})[mode];
     const {x,y,s}=g;
     c.save();
+    if(s>=250){
+      const r=Math.min(27,s*.07);
+      c.fillStyle=thread;rr(c,x-5,y-2,s+10,s+12,r+3);c.fill();
+      c.fillStyle='#ffffff';rr(c,x-4,y+1,s+8,s+5,r+1);c.fill();
+      for(const i of [-1,1]){
+        const sx=x+s/2+i*s*.32;
+        for(let j=-1;j<=1;j++){
+          const px=sx+j*20;
+          c.fillStyle='#365568';rr(c,px-4,y-10,8,15,4);c.fill();
+          c.fillStyle='#97c6ce';rr(c,px-2,y-9,3,10,2);c.fill()
+        }
+      }
+    }
     c.fillStyle=paper;rr(c,x,y,s,s,Math.min(26,s*.07));c.fill();
     c.strokeStyle=thread;c.lineWidth=2;c.stroke();c.setLineDash([5,7]);c.lineWidth=1.4;
     c.beginPath();

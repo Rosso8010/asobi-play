@@ -25,7 +25,8 @@ window.Tinker=(()=>{
       '<path fill="#79c3ed" stroke="#3975af" stroke-width="1.6" d="M10 26C-2 25 1 13 8 14Q10 2 19 8Q28 4 28 14Q38 14 31 25Z"/><path stroke="#fff" stroke-width="3" d="M11 18H25M19 12L25 18 19 24"/>',
       '<path d="M11 28L14 9H22L25 28Z" fill="#fff9ea" stroke="#316980" stroke-width="2"/><path d="M9 9L18 2 27 9ZM12 17H24V22H12Z" fill="#ee6850"/><path d="M4 12H10M26 12H32" stroke="#f3bf39" stroke-width="3"/>',
       [0,90,180,270].map(a=>'<path d="M18 16L14 2H24L25 9Z" transform="rotate('+a+' 18 16)" fill="'+(a%180?'#f7bc44':'#e57351')+'"/>').join('')+ring(18,16,4,'#934536'),
-      '<path d="M7 30V4L31 11 7 19Z" stroke="#407077" stroke-width="2" fill="#ffb855"/>'+ring(21,11,3,'#fff8e3')
+      '<path d="M7 30V4L31 11 7 19Z" stroke="#407077" stroke-width="2" fill="#ffb855"/>'+ring(21,11,3,'#fff8e3'),
+      '<path d="M2 22H19V5" fill="none" stroke="#ffbd3a" stroke-width="5"/><path d="M11 29L27 13" stroke="#235175" stroke-width="8"/><path d="M11 29L27 13" stroke="#91edf9" stroke-width="4"/><path fill="#ffbd3a" stroke="#995135" stroke-width="1.5" d="M18 0L21 5 27 6 23 10 24 15 18 12 13 15 14 10 10 6 16 5Z"/>'
     ];
     return '<svg aria-hidden="true" viewBox="0 0 36 32" fill="none" stroke-linejoin="round" stroke-linecap="round">'+icons[index]+'</svg>'
   }

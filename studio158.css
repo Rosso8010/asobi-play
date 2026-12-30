@@ -75,3 +75,18 @@
  #scr-uta .hands157 .feet158{grid-column:1/-1;grid-row:5}
  #scr-uta .hands157 strong{font-size:66px}
 }
+
+
+/* Contour plots of the player's own sounds. Each column is one tap or chord. */
+.play-dialog.echo164{width:min(880px,94vw);background:#f9fbff;color:#2c2953}
+.echo164 .scores158{gap:12px;align-items:stretch;max-width:100%}
+.echo164 .scores158 button{flex:1;min-width:0;max-width:340px;border-radius:20px;color:#086c66;background:#e2f9f3;border:2px solid #7acbbd;box-shadow:0 4px #78bcaf;white-space:normal;overflow-wrap:anywhere}
+.echo164 .scores158 button[data-sequence=last]{background:#ecf0fa;border-color:#afbdde;color:#364e73;box-shadow:0 4px #a8b8d4}
+.echo164 .scores158 button[data-sequence=back]{background:#f0eaff;border-color:#bdaae5;color:#61448b;box-shadow:0 4px #b4a2d7}
+.echo164 .scores158 button[aria-pressed=true]{outline:3px solid currentColor}
+.echo164 .scores158 circle{fill:currentColor;stroke:white;stroke-width:1.5}
+.echo164 .scores158 .beat-on circle{fill:#ffde69;stroke:#37234d;stroke-width:4}
+.echo164 .scores158 small{font-size:clamp(14px,1.8vw,18px)}
+.echo164 .play-row .adopt164{background:#59448e;color:#fff}
+.echo164 .play-row button{min-height:48px}
+@media(max-width:660px){.echo164 .scores158{gap:6px}.echo164 .scores158 button{padding:6px 2px;font-size:16px}.echo164 .scores158 small{font-size:12px}}

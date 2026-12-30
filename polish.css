@@ -103,3 +103,54 @@ button.word-picture.word-done:not(:empty):after{content:"♪";position:absolute;
 #oe-tools .line-size{display:flex;align-items:center;gap:4px;padding:0 4px}
 #oe-tools .line-size input{width:clamp(76px,11vw,135px)}
 button.word-picture .word-token{color:#302f39;-webkit-text-fill-color:#302f39}
+
+
+/* Count the open places on one side and the loose ones on the other. */
+.shift-ten .play-row{gap:10px}
+.shift-ten .chip-tray{gap:clamp(6px,1vw,14px);grid-template-columns:1fr auto 1fr;align-items:stretch}
+.shift-ten .chip-tray>b{align-self:center;font-size:clamp(20px,3.9vw,38px);color:#086d6b}
+.shift-ten .chip-tray .chip-side{border:3px solid #cedfe4;padding:7px 10px;border-radius:22px;gap:4px;color:#163d53;box-shadow:0 3px #28647022;font-size:20px;line-height:1.1;opacity:1;min-width:0;min-height:0;text-align:center;display:grid}
+.shift-ten .chip-tray button.chip-side{border-color:#29a59d;background:#ecfcfa;touch-action:none;cursor:grab}
+.shift-ten .chip-tray button.chip-side:disabled{cursor:default;border-color:#bed4d9}
+.shift-ten .chip-side i{display:grid;place-items:center;max-width:clamp(22px,6.3vh,50px);width:100%;margin:auto;position:relative}
+.shift-ten .chip-side i.left{background:#f37558}
+.shift-ten .chip-side i.right,.shift-ten .take-one{background:#087c79;box-shadow:inset 0 -4px #03474866}
+.shift-ten i.right:after{content:'';width:27%;height:27%;border:2px solid #e1fff9;border-radius:50%}
+.shift-ten i.lifted{opacity:.25}
+.shift-ten i.vacant{border:0;background:#caebe9;box-shadow:inset 0 2px #b4d9da}
+.shift-ten i.empty{border-color:#9c6846}
+.shift-ten .next:after{content:'+';color:#855033;font-weight:900;font-size:clamp(17px,3.3vh,29px)}
+.shift-ten .carrying .chip-side:first-child{border-style:dashed;border-color:#087c79}
+.shift-ten .carrying .chip-side.receive,.shift-ten .joined .chip-side:first-child{border-color:#087c79;background:#e0f9ee;border-style:solid}
+.shift-ten .receive i.next{background:#ffdf87;border-style:solid}
+.shift-ten .take-one{position:fixed;top:0;left:0;z-index:50;display:grid;place-items:center;pointer-events:none;color:#fff;width:42px;height:42px;font:900 22px sans-serif;border-radius:50%;outline:3px solid white}
+.shift-ten .lab-equation{font-variant-numeric:tabular-nums;background:#ecf5fb;color:#1b415b}
+.shift-ten>.play-row+button{margin-top:10px}
+@media(max-height:700px){.shift-ten .chip-side strong{font-size:29px}.shift-ten .lab-equation{padding:6px}.shift-ten p{margin-block:6px}}
+
+
+
+.shift-ways{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:15px}
+.shift-ten .shift-ways button{min-height:46px;font-size:17px;color:#184852;background:#edf4fa;padding:5px 13px}
+.shift-ten p{font-size:17px}
+.shift-ten .chip-side small{font-size:17px}
+.shift-badge{display:inline-flex;align-items:center;gap:2px;color:#126361;vertical-align:middle;margin-right:5px}
+.shift-badge i{width:18px;height:18px;border-radius:100%;background:#107d78;box-shadow:inset 0 -3px #11404655}
+.shift-badge i:first-child{background:white;box-shadow:none;border:2px dashed #794e38}
+@media(max-width:675px){.shift-badge{display:none}}
+
+/* One footprint for each of the three bridge experiments. */
+#scr-spark .hands .spark-log:has([data-combo]){min-height:48px;gap:clamp(5px,1vw,12px)}
+#scr-spark .spark-log .lab-photo[data-combo]{display:flex;align-items:center;justify-content:center;min-height:44px;gap:6px}
+#scr-spark .spark-log .lab-photo[data-combo] b{white-space:nowrap;line-height:1.2}
+#scr-spark .spark-log .river164{width:58px;height:34px;flex:none}
+#scr-spark .spark-log .lab-photo[data-combo] em{font-style:normal;font-weight:750;font-size:.95em;white-space:nowrap}
+@media(orientation:portrait) and (min-height:820px){
+ #scr-spark .spark-log .lab-photo[data-combo]{flex-direction:column;gap:1px;border-radius:16px;padding:3px 14px}
+ #scr-spark .spark-log .river164{width:82px;height:49px}
+ #scr-spark .hands .spark-log:has([data-combo]){min-height:102px}
+}
+@media(max-width:730px),(max-height:610px){
+ #scr-spark .spark-log .river164{width:43px;height:27px}
+ #scr-spark .spark-log .lab-photo[data-combo]{font-size:14px;gap:4px;padding-inline:6px}
+}

@@ -69,3 +69,45 @@ body.motion-off #scr-piano .pn-key.next{outline:4px solid #f3a216;outline-offset
 .settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#fffdf6;padding:5px;z-index:4;border-bottom:2px solid #e1eee9}
 .settings-head #settings-title{margin:0;font-size:22px}
 #settings-back{font-size:17px;min-height:46px;background:#11675f;color:white}
+
+/* Feedback leaves the contact surface in position, including under a held finger. */
+#scr-mix,#scr-oekaki,#scr-bakery{--press:#0b576a}
+#scr-journey,#scr-collection,#scr-shop,#scr-spark,#scr-koro{--press:#124f72}
+#scr-keisan,#scr-kazu,#scr-calc{--press:#226277}
+#scr-sampler,#scr-uta,#scr-piano,#scr-ear{--press:#57397f}
+#scr-abc,#scr-kanji,#scr-katakana,#scr-hiragana{--press:#0b655d}
+body [data-contact]:not(:disabled):is(.topbar button,.mode-help,.homebtn,.actbtn,.play-row button,.clbtn,.tbtn,.home-card,.picks button,.quest-modal button,.mix-tools button){outline-offset:-2px!important;box-shadow:inset 0 4px #19385229,0 1px 0 #17385078!important}
+body .screen .topbar button:not(:disabled):not(.homebtn):not([aria-pressed=true]),body .screen .topbar select{font-weight:700}
+body .screen .topbar .homebtn{color:#123e51;background:#e6f4f7;border-color:#b0ccd5}
+body .screen .topbar button[aria-pressed="true"]{text-decoration:underline;text-underline-offset:4px}
+body:not(.motion-off):not(.light-effects) :is(.topbar,.mix-tools,.picks,.kr-meter,.finishRow161,.traceTools158,.ferry) button:not(:disabled):not([data-contact]){transition:translate 90ms ease-out}
+body .screen :is(.mix-tools,.kr-meter,.finishRow161,.traceTools158) button[data-contact]{translate:0 2px;transition:none}
+body.motion-off :is(.screen,dialog) button[data-contact]{translate:0 0!important;transition:none!important}
+#scr-home.screen.active{background:linear-gradient(168deg,#caeffb,#fbfeff 71%,#e1f1f3)!important}
+#scr-collection .collection-map:not(.survey164) path:is(:focus-visible,[data-contact]){stroke:#0d4258!important;stroke-width:5px!important;vector-effect:non-scaling-stroke;fill:#ffcb42!important;outline:0!important}
+
+
+/* v163 — game-specific hints. No continuous motion. */
+#ks-answers .ksbtn.ng:disabled{opacity:1;position:relative;color:#324d64;background:#e4eef4;box-shadow:inset 0 0 0 2px #97b6c1;animation:none}
+.ksbtn.ng .step163{display:block;line-height:1.17;color:#174869;font-weight:800;font-size:clamp(13px,1.75vw,17px);white-space:nowrap}
+#scr-journey .next-stop163{display:flex;align-items:center;gap:10px;background:white;border-radius:25px 16px 16px 25px;box-shadow:inset 0 0 0 1px #b5d7d9;padding:3px 18px 3px 5px;color:#123f57;font-size:clamp(15px,1.85vw,21px);font-weight:850;line-height:1.15}
+#scr-journey .next-stop163 svg{display:block;width:46px;height:46px}
+.next-stop163 small{font-size:14px;color:#306d70;display:block;margin-bottom:2px}
+#scr-journey .daily-path .trail-node.next{outline:3px solid #195569;outline-offset:-2px}
+#scr-journey .daily-path .trail-node.next .trail-flag{background:#0c6359;color:#fff}
+@media(max-width:895px){#scr-journey .journey-body:has(.next-stop163) .trail-footer>b{display:none}.trail-footer .next-stop163{margin-right:auto}}
+@media(max-width:610px),(max-height:535px){#scr-journey .next-stop163{display:none}}
+#scr-spark .spark-log .lab-photo.solo163{outline:3px solid #087464;outline-offset:-3px;background:#d7f6ed}
+#scr-spark .lab-photo.pair163{border:2px dashed #347691;background:#e2f4ff}
+#scr-spark .touch-target.invite163:after{content:"＋";display:grid;place-items:center;position:absolute;right:2%;top:0;width:clamp(24px,4vw,40px);aspect-ratio:1;border-radius:100%;background:white;color:#0b4f6b;font-size:24px;line-height:1;box-shadow:0 2px 2px #15446751;pointer-events:none}
+.rb-strip161 .partner163,.rb-strip161 .echo163{box-shadow:0 0 0 4px #fecc65!important;background:#fff3cc!important}
+.rb-strip161 .partner163:after{content:"↔";background:#154267}
+.island-dialog .area-list button:has(.pref163){position:relative;padding-left:47px!important}
+.area-list .pref163{pointer-events:none;position:absolute;width:38px!important;height:38px!important;left:7px;top:calc(50% - 19px);color:#136d72}
+.area-list .nearby .pref163{color:currentColor}
+#shop-body .specimen-focus{touch-action:pan-y;overflow:hidden}
+#shop-body .specimen-focus .exhibit-art{translate:var(--pull163,0) 0}
+#shop-body .free-preview svg{vertical-align:middle;margin-right:12px;pointer-events:none}
+#shop-body .crank-controls .crank-copy{color:#395469}
+#scr-calc #cl-caption:has(button){display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;line-height:1.14}
+#scr-calc .regroup163{border:1px solid #8aded6;background:#133451;color:#aff8e1;box-shadow:0 2px 0 #0a253d;border-radius:22px;padding:6px 12px;min-height:44px;font:inherit;font-size:16px;white-space:nowrap}

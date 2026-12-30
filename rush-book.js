@@ -66,7 +66,7 @@ const RushBook=(()=>{
      const gameBox=game('はなを さかせよう',dm=>{
        const area=make(dm,'div','rb-garden161');
        const plant=make(area,'div','rb-plant161'),canvas=make(plant,'canvas','');
-       canvas.setAttribute('role','img');const paint=PlayMotion.growth(canvas,'flower',total,clock);
+       canvas.setAttribute('role','img');const paint=PlayMotion.growth(canvas,'flower',total,clock,steps);
        const side=make(area,'div','rb-invite161');
        const ribbon=make(side,'div','rb-strip161');
        const caption=make(side,'strong','');caption.setAttribute('role','status');
@@ -76,6 +76,32 @@ const RushBook=(()=>{
          b.className='rb-helper161';b.setAttribute('aria-label',s);pair.append(b);return b
        });
        const visual=make(plant,'span','rb-gift161');
+       let dropped=false;
+       Feel.carry(area,'.rb-helper161',b=>{
+         if(clock.isPaused()||n===total)return;
+         const token=make(area,'span','sow164');token.innerHTML=logo(actions.indexOf(b));token.setAttribute('aria-hidden','true');
+         const box=area.getBoundingClientRect(),cx=area.clientWidth/box.width,cy=area.clientHeight/box.height;
+         // #rush-dom intentionally lets non-button hits pass through to the game.
+         // Hit test the painted planter, not the underlying stage.
+         const pot=plant.getBoundingClientRect();
+         const onPot=e=>!!e&&e.clientX>=pot.left+pot.width*.14&&e.clientX<=pot.right-pot.width*.14&&
+           e.clientY>=pot.top+pot.height*.05&&e.clientY<=pot.bottom;
+         plant.classList.add('soil164');Feel.playTouch('lift');
+         return {
+           move(e){
+             token.style.transform='translate3d('+((e.clientX-box.left)*cx-30)+'px,'+((e.clientY-box.top)*cy-64)+'px,0)';
+             const over=onPot(e);
+             if(over&&!plant.classList.contains('water164'))Feel.playTouch('tick');
+             plant.classList.toggle('water164',over);
+           },
+           stop(e){
+             token.remove();plant.classList.remove('water164','soil164');
+             if(onPot(e)&&!clock.isPaused()&&b.isConnected){
+               dropped=true;b.click();dropped=false
+             }
+           }
+         }
+       });
        const cells=steps.map((k,i)=>{
          const chip=make(ribbon,'span','');if(i&&i%group.length===0)chip.classList.add('divider');return chip
        });
@@ -83,10 +109,12 @@ const RushBook=(()=>{
          if(animate)paint(n);
          count(n,total);
          const known=easy?total:group.length*2;
-         canvas.setAttribute('aria-label',(n===total?'さいた はな':'そだつ め')+' '+n+' / '+total);
+         canvas.setAttribute('aria-label',(n===total?'さいた はな':'そだつ め')+' '+n+' / '+total+'　はなびら '+steps.slice(0,n).map(k=>mark[k]).join(' '));
          cells.forEach((el,i)=>{
            const show=i<known||i<n||i===n&&help;
-           el.innerHTML=show?logo(steps[i]):'？';
+           if(el.shown!==show){el.shown=show;el.innerHTML=show?logo(steps[i]):'？'}
+           el.classList.toggle('partner163',i===n-group.length&&n<total&&(help||repeat>0));
+           if(i===n&&repeat>0&&n>=group.length)el.classList.add('echo163');else el.classList.remove('echo163');
            el.setAttribute('role','img');el.setAttribute('aria-label',(i+1)+'ばんめ '+(show?mark[steps[i]]:'なにかな')+(i===n?' いま ここ':''));
            el.classList.toggle('done',i<n);el.classList.toggle('now',i===n);
          });
@@ -109,11 +137,15 @@ const RushBook=(()=>{
          cells.forEach(el=>el.classList.remove('match'));
          n++;repeat=0;help=false;
          clock.clearTimeout(clear);visual.innerHTML=logo(k);
-         if(!Feel.still()&&!PREF.calm){
+         if(!Feel.still()&&!PREF.calm&&!Feel.light()){
             visual.getAnimations?.().forEach(a=>a.cancel());
-            visual.animate?.([{transform:'translateY(-24%)',opacity:.65},{transform:'translateY(14%)',opacity:1}],{duration:200,easing:'ease-out'});
+            const b=actions[k].getBoundingClientRect(),end=visual.getBoundingClientRect();
+            const dx=b.left-end.left+(b.width-end.width)*.5,dy=b.top-end.top+(b.height-end.height)*.5;
+            const path=dropped?[{transform:'scale(1.12)'},{transform:'scale(.9)'}]:
+               [{transform:'translate('+dx+'px,'+dy+'px) scale(.85)'},{transform:'translate('+dx*.44+'px,'+(dy*.44-48)+'px)'},{transform:'none'}];
+            visual.animate?.(path,{duration:dropped?120:230,easing:'ease-out'});
          }
-         clear=clock.setTimeout(()=>visual.replaceChildren(),310);
+         clear=clock.setTimeout(()=>visual.replaceChildren(),300);
          draw();if(n===total){show('ならびが つながって さいたよ！');win()}else cue(n);
        }
        gameBox.reveal=()=>{if(n<total){help=true;draw(false)}};

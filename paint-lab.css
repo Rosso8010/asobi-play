@@ -100,6 +100,10 @@ dialog.shelf161.placing .play-row{display:flex;justify-content:center;flex-wrap:
  #scr-oekaki:has(.left157)>.studio-mode-tabs{grid-area:4/2/5/3;padding:12px 11px 12px 4px}
  #scr-oekaki:has(.left157)>#oe-stage{grid-area:4/1/5/2}
 }
+@media(orientation:landscape) and (min-width:821px) and (max-height:674px){
+ #scr-oekaki>.studio-mode-tabs,#scr-oekaki:has(.left157)>.studio-mode-tabs{padding-block:7px;gap:5px}
+ #scr-oekaki>.studio-mode-tabs #oe-pattern{margin-top:3px}
+}
 @media(orientation:portrait),(max-width:820px){
  #scr-oekaki .studio-mode-tabs{display:grid;gap:6px;grid-template-columns:repeat(7,minmax(0,1fr))}
  #scr-oekaki .studio-mode-tabs button{padding:5px 3px;gap:2px;font-size:14px;min-width:0;border-radius:15px}
@@ -108,3 +112,51 @@ dialog.shelf161.placing .play-row{display:flex;justify-content:center;flex-wrap:
 @media(max-width:700px){
  #scr-oekaki .studio-mode-tabs button{flex-direction:column;font-size:clamp(10px,2.1vw,14px)}
 }
+
+/* Controls overlay only the preview, with no marks on the finished stamp. */
+.fabric-paper .loom162{position:absolute;inset:15px;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr)}
+.fabric-paper .loom162 button{min-width:0;min-height:0;padding:0;border:0;background:none!important;box-shadow:none!important;touch-action:manipulation;border-radius:36%}
+.fabric-paper .loom162 button:is(:focus-visible,[data-contact]){outline:3px dashed #16566f;outline-offset:-3px}
+.fabric-desk:has(.thread162){grid-template-rows:1fr auto;align-items:start;row-gap:8px}
+.fabric-desk .fabric-paper{align-self:end}
+.fabric-desk .fabric-items{grid-area:1 / 2 / 3 / 3;align-self:center}
+.thread162{grid-column:1;display:flex;align-items:center;justify-content:space-between;color:#21536b;font-size:clamp(13px,1.65vw,18px);font-weight:700;min-height:46px}
+.shelf161 .thread162 button{min-height:44px;font-size:15px;padding:4px 10px}
+.shelf161 .fabric-paper:before,.shelf161 .fabric-paper:after{pointer-events:none}
+@media (max-width:800px) and (orientation:portrait),(max-width:760px){.fabric-desk:has(.thread162){display:flex;flex-direction:column;align-items:stretch}.fabric-desk .fabric-paper,.thread162{align-self:center;width:min(100%,345px);margin:auto}.fabric-desk .fabric-items{width:100%}}
+
+/* Keep a freely drawable pad, not a row of raised buttons on top of the artwork. */
+dialog.shelf161 .fabric-paper .loom162{touch-action:none}
+dialog.shelf161 .play-row .loom162 button{
+  touch-action:none;border:0;box-shadow:none!important;
+  border-radius:0;min-height:0;padding:0;color:transparent;transform:none;translate:none;
+  outline-offset:-4px
+}
+dialog.shelf161 .play-row .loom162 button:not(:nth-child(5n)){border-right:1px dashed #26495726}
+dialog.shelf161 .play-row .loom162 button:nth-child(-n+10){border-bottom:1px dashed #26495726}
+dialog.shelf161 .play-row .loom162 button:active{background:#027e9626!important}
+dialog.shelf161 .play-row .thread162{gap:6px;font-size:14px}
+dialog.shelf161 .play-row .thread162 button{white-space:nowrap;font-size:14px;padding:4px 8px;min-height:44px}
+dialog.shelf161 .fabric-paper{background:#4c8392;box-shadow:0 4px #305a69}
+dialog.shelf161 .fabric-paper canvas{background:#fff;box-shadow:0 2px #27516c55}
+dialog.shelf161 .fabric-paper:before,dialog.shelf161 .fabric-paper:after{height:16px;background:repeating-linear-gradient(45deg,#d3effccc,#d3effccc 4px,#fff9 4px,#fff9 8px)}
+
+
+dialog.shelf161 .play-row .thread162 .sym164{display:flex;align-items:center;justify-content:center;gap:4px;color:#234960;background:#eef5f8;padding:3px 7px}
+dialog.shelf161 .play-row .thread162 .sym164[aria-pressed=true]{color:#fff;background:#106b65}
+dialog.shelf161 .sym164 svg{width:32px;height:32px}
+.shelf161 .mirror164:before{content:'';pointer-events:none;position:absolute;top:-7px;bottom:-7px;left:50%;width:0;border-left:3px dashed #28656baa;z-index:1}
+.shelf161 .mirror164:after{content:'↔';position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:23px;color:white;font-weight:bold;pointer-events:none;line-height:1;border-radius:16px;background:#0b6864;padding:0 6px}
+@media(max-width:920px){dialog.shelf161 .play-row .thread162 button{padding-inline:5px;font-size:14px}dialog.shelf161 .sym164 svg{width:26px}}
+
+
+
+/* A live brush sample above the finger; it is never part of the artwork. */
+#oe-stage .dab164{position:absolute;top:0;left:0;width:182px;height:68px;z-index:5;pointer-events:none;user-select:none;display:grid;grid-template-columns:35px 22px 35px 27px 39px;grid-template-rows:38px 21px;align-items:center;justify-content:center;justify-items:center;border-radius:22px;background:#fff;border:2px solid #175863;box-shadow:0 4px 0 #0e485437;color:#154653;padding-top:2px}
+#oe-stage .dab164[hidden]{display:none}
+.dab164 i{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;font-size:18px;font-style:normal;font-weight:800;box-shadow:inset 0 0 0 1px #12294047}
+.dab164 b{font-size:17px}
+.dab164 i[data-hex=""]{box-shadow:none;border:2px dashed #759698}
+.dab164 i:last-of-type{width:36px;height:36px}
+.dab164 span{grid-column:1/-1;font-weight:800;font-size:15px}
+#oe-stage .dab164[data-step="2"]{background:#e2f8f1}

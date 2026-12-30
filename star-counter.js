@@ -63,7 +63,7 @@
     dot(49,46,'#baf8ff',1)+dot(224,132,'#ffb7a5',1.24)+dot(77,155,'#fff2b1',.85)
  }
  function paint(content,description){
-   if(!sky.hidden){sky.hidden=true;fleet.replaceChildren();drawer.replaceChildren()}
+   if(!sky.hidden){releaseStar();sky.hidden=true;fleet.replaceChildren();drawer.replaceChildren()}
    drawing.removeAttribute('hidden');
    drawing.setAttribute('aria-label',description);drawing.innerHTML=content;
    caption.textContent=description
@@ -144,15 +144,55 @@
    }
    group.innerHTML=html;return group
  }
+ // Move exactly one star, even when one row contains many. Drop or tap
+ // uses the same transaction and the same per-round undo history.
+ sky.setAttribute('role','group');
+ const releaseStar=Feel.carry(sky,'.launch161.supply',()=>{
+   if(!deal||sky.hidden)return;
+   const item=document.createElement('div');
+   item.className='parcel164';
+   item.setAttribute('aria-hidden','true');
+   item.innerHTML='<svg viewBox="0 0 28 28">'+dot(14,14)+'</svg>';
+   sky.append(item);sky.classList.add('flying');Feel.playTouch('lift');
+   let marked;
+   const at=e=>{
+     if(!e)return;
+     const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-ship]');
+     if(b&&fleet.contains(b))return b;
+   };
+   return {
+     move(e){
+       item.style.transform='translate3d('+(e.clientX-25)+'px,'+(e.clientY-65)+'px,0)';
+       const b=at(e);
+       if(b===marked)return;
+       marked?.classList.remove('aimed');marked=b;
+       if(b){
+         b.classList.add('aimed');
+         if(!b.disabled)Feel.playTouch('tick')
+       }
+     },
+     stop(e){
+       const ship=at(e);
+       sky.classList.remove('flying');item.remove();marked?.classList.remove('aimed');
+       if(!e||sky.hidden||!deal)return;
+       if(ship&&!ship.disabled)deliver(+ship.dataset.ship);
+       else caption.textContent=ship?'もう のったよ。ほかの ふねへ':'＋ の ふねで ゆびを はなそう'
+     }
+   }
+ });
  function dealArt(){
    const {a,b,rows,pending,parts}=deal,rest=a-b*rows,left=rest-pending.length,more=rest>=b;
    const fraction=parts&&rest>0&&!more,animated=!Feel.still()&&!Feel.light();
+   releaseStar();
    sky.classList.toggle('parts161',fraction);
+   drawer.classList.toggle('supply',more);
+   sky.setAttribute('aria-label',more?'ほしを １こずつ はこんで ふねに のせよう':'みんなに わけたよ');
    for(const [k,t] of [...fleet.children].entries()){
      const count=rows+Number(pending.includes(k)),glass=t.firstElementChild;
      t.setAttribute('aria-label',(k+1)+'ばんの ふね　'+count+'こ'+(fraction?' と '+b+'ぶんの'+rest:pending.includes(k)?'　くばったよ':more?'　１こ おく':''));
      t.disabled=!more||pending.includes(k);
      t.classList.toggle('waiting',more&&!pending.includes(k));
+     t.classList.toggle('served',pending.includes(k));
      const key=count+':'+fraction;
      if(glass.dataset.state===key)continue;
      const prior=Number(glass.dataset.count||0);
@@ -192,9 +232,10 @@
    history.push({rows,pending:pending.slice()});
    if(k!=null)pending.push(k);
    if(k==null||pending.length===b){deal.rows++;deal.pending=[]}
-   dealArt();sfx('click')
+   dealArt();if(k==null)sfx('click');else Feel.playTouch('place')
  }
  function divide(a,b){
+   releaseStar();
    deal={a,b,rows:0,pending:[],parts:false,history:[]};
    drawing.setAttribute('hidden','');sky.hidden=false;fleet.replaceChildren();
    const wide=b<=3?b:Math.ceil(b/2);
@@ -215,7 +256,36 @@
      if(qty>0&&!(sym==='×'&&Math.max(x,y)>12))paint(constellation(qty,start,sym==='−',sym==='×'?Math.max(1,x):6),sym==='×'?x+'こを '+y+'くみ':sym==='＋'?x+'こに '+y+'こ たしたよ':x+'こから '+y+'こ ひいたよ');
      else places(total)
    }else places(total);
-   tools('receipt','increase','pin',...(recent.length>1?['pair157']:[]))
+   tools('receipt','increase','pin',...(recent.length>1?['pair157']:[]));
+   if(small(total)&&num(total)>=4&&sym!=='÷'){
+     // Keep the expression unchanged while the child reorganises the same stars.
+     let groups=0;
+     const count=num(total),layouts=[5,2,3,4].filter(k=>k<=count);
+     const original=drawing.innerHTML,description=caption.textContent;
+     const toggle=document.createElement('button');
+     toggle.type='button';toggle.className='regroup163';
+     const update=()=>toggle.textContent=groups===layouts.length?'↶ もとの え':'↻ '+layouts[groups]+'こずつに';
+     toggle.onclick=()=>{
+       if(groups===layouts.length){
+         groups=0;drawing.innerHTML=original;
+         caption.firstChild.nodeValue=description;
+         drawing.setAttribute('aria-label',description)
+       }else{
+         const k=layouts[groups++],tail=count%k,sets=Math.floor(count/k);
+         const msg=k+'こずつ '+sets+'くみ'+(tail?' と '+tail+'こ':'');
+         const cols=k,rows=Math.ceil(count/k),unit=Math.min(38,162/rows);
+         let art='';
+         for(let j=0;j<rows;j++){
+           const len=Math.min(k,count-j*k),x=140-(cols/2)*unit,y=90+(j-rows/2)*unit;
+           art+='<rect x="'+x+'" y="'+(y+1)+'" width="'+(unit*len)+'" height="'+(unit-2)+'" rx="'+unit*.36+'" fill="#13294c" stroke="'+(len===k?'#a9dfea':'#ffd683')+'"/>';
+           for(let i=0;i<len;i++)art+=dot(x+unit*(i+.5),y+unit*.50,len===k?'#ffe08d':'#85f5ec',unit/35)
+         }
+         drawing.innerHTML=art;drawing.setAttribute('aria-label',msg);caption.firstChild.nodeValue=msg
+       }
+       update();Feel.click()
+     };
+     update();caption.append(toggle)
+   }
  }
  function drawLive(){
    deal=null;
@@ -429,7 +499,7 @@
    b.setAttribute('aria-label',names[key]||({C:'ぜんぶ けす','=':'けいさんする'})[key]||key)
  }
  function keydown(e){
-   if(e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
+   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
    const k=({'+':'＋','-':'−','*':'×','/':'÷',Enter:'=',Escape:'C'})[e.key]||e.key;
    if(e.key==='Enter'&&e.target.closest?.('button'))return;
    if(k==='Backspace'){e.preventDefault();back()}
@@ -437,6 +507,6 @@
  }
  window.StarCounter={
     enter(){if(!awake){awake=true;reset()}document.addEventListener('keydown',keydown)},
-    leave(){document.removeEventListener('keydown',keydown);clearTimeout(timer);if(!quiz)quizText.textContent=''}
+    leave(){releaseStar();document.removeEventListener('keydown',keydown);clearTimeout(timer);if(!quiz)quizText.textContent=''}
  }
 })();

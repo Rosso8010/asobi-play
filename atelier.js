@@ -201,7 +201,7 @@
     const prefix=mission?'trip-':'';
     const target=()=>recipes[level]?.[index];
     const mixFind=s=>get(mixRoot,s);
-    let requested=null,bowl=null,revealed=null,beforeUndo=null,previous=null,lastAttempt=null,gentle=false,revision=0;
+    let lastColor=null,requested=null,bowl=null,revealed=null,beforeUndo=null,previous=null,lastAttempt=null,gentle=false,revision=0;
     const levels=['はじめて','やさしい','むずかしい','めいじん','いろずかん','じゆう'];
     const needsPair=()=>mission?!!mission.pair:level===0;
     const pace=mission?'trip-mix':'mix';
@@ -253,8 +253,51 @@
         updatePaint('もくひょうは '+goalScore()+'%！');
       });
     }
+    let cancelDip=null;
+    function setupDip(){
+      const inks=mixFind('.paints'),pot=mixFind('.mix-pot'),dish=mixFind('.mix-dish');
+      const hint=pot.querySelector('span');
+      if(hint)hint.textContent='えのぐを はこんで くるくる';
+      // A fingertip can audition one extra drop. Keep the recognisable brush and
+      // dish. This trial never calls the paint engine, mission or save handlers.
+      cancelDip=Feel.carry(inks,'button[data-pigment]',b=>{
+        if(solved||sum(counts)>23||!pot.isConnected||pot.classList.contains('stirring'))return null;
+        const id=Number(b.dataset.pigment),next=counts.slice(),hasInk=sum(counts)>0;
+        next[id]++;
+        const bounds=pot.getBoundingClientRect(),old=counts.join(',');
+        const peek=document.createElement('div'),pip=document.createElement('div');
+        peek.className='dip164';peek.setAttribute('aria-hidden','true');
+        peek.innerHTML='<small>１てき たすと？</small><div>'+
+          (hasInk?'<i style="background:'+hex(paint(counts))+'"></i><b>＋</b>':'')+
+          '<i class="pigment164" style="background:'+hex(pigments[id])+'"></i><b>→</b>'+
+          '<i style="background:'+hex(paint(next))+'"></i></div><strong></strong>';
+        const message=peek.lastElementChild;
+        pip.className='pip164';pip.setAttribute('aria-hidden','true');pip.style.setProperty('--ink',hex(pigments[id]));
+        dish.append(peek);mixRoot.append(pip);b.classList.add('pour164');Feel.playTouch('lift');
+        const within=e=>e.clientX>=bounds.left&&e.clientX<=bounds.right&&e.clientY>=bounds.top&&e.clientY<=bounds.bottom;
+        let inside;
+        return {
+          move(e){
+            const next=within(e);
+            if(inside!==next){
+              inside=next;
+              pot.classList.toggle('pouring164',next);peek.classList.toggle('drop164',next);
+              message.textContent=next?'はなすと ＋１':'おさらに はこぼう';
+              if(next)Feel.playTouch('tick')
+            }
+            const x=clamp(e.clientX,30,innerWidth-30),y=clamp(e.clientY-51,30,innerHeight-30);
+            pip.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)'
+          },
+          stop(e){
+            pip.remove();peek.remove();pot.classList.remove('pouring164');b.classList.remove('pour164');
+            if(e&&within(e)&&old===counts.join(',')&&b.isConnected&&!b.disabled&&!solved)b.click();
+            else if(e)Feel.playTouch('back')
+          }
+        }
+      })
+    }
     function newPaint(l=level,i=0){
-      bowl?.release();RushStudio.stop();
+      cancelDip?.();bowl?.release();RushStudio.stop();
       if(!mission)store(pathKey,[l,i]);
       trail=[];comparison=[];
       previous=lastAttempt=null;gentle=!!mission?.gentle;beforeUndo=null;level=l;index=i;history=[];counts=cleanTray();solved=false;revealed=null;
@@ -279,7 +322,7 @@
         <div class="mix-stage">
           <div class="mix-dish">
             <button class="mix-pot" data-act="stir" aria-label="ゆびで まぜる。キーボードは スペースキー">
-              <canvas></canvas><span>ここで くるくる</span><i class="stir-ring" hidden aria-hidden="true"><svg viewBox="0 0 66 66" fill="none" stroke-width="10"><circle cx="33" cy="33" r="27" stroke="#ddd9cb"/><circle class="stir-fill" cx="33" cy="33" r="27" stroke="#0b766c" transform="rotate(-90 33 33)" pathLength="100" stroke-dasharray="0 100"/></svg></i><div class="paint-compare" hidden></div>
+              <canvas></canvas><span>ここで くるくる</span><i class="stir-ring" hidden aria-hidden="true"><svg viewBox="0 0 66 66" fill="none" stroke-width="10"><circle cx="33" cy="33" r="27" stroke="#ddd9cb"/><circle class="stir-fill" cx="33" cy="33" r="27" stroke="#0b766c" transform="rotate(-90 33 33)" pathLength="100" stroke-dasharray="0 100"/></svg></i><div class="paint-compare" hidden></div><div class="recipe163" hidden aria-hidden="true"></div>
               <svg class="paint-knife" viewBox="0 0 78 220" aria-hidden="true">
                 <defs>
                 <linearGradient id="${prefix}blade"><stop stop-color="#9ba7b3"/><stop offset=".41" stop-color="#eff4f7"/><stop offset=".48" stop-color="#fff"/><stop offset=".5" stop-color="#a3acb6"/><stop offset="1" stop-color="#d4dde5"/></linearGradient>
@@ -293,21 +336,23 @@
             </button>
             <div class="mix-percent" role="status" hidden></div>
           </div>
-          <div class="mix-guide"><div class="mix-msg" role="status"></div><small class="count"></small></div>
+          <div class="mix-guide"><div class="mix-msg" role="status"></div><small class="count"><span class="mix-level" aria-hidden="true"><i></i></span> <b></b></small></div>
         </div>
         <div class="paints">${[1,5,0,6,7,2,8,3,4].map(i=>`<button data-pigment="${i}" style="--pig:${hex(pigments[i])}" aria-label="${names[i]}を たす"><i></i><strong>${names[i]}</strong><b>0</b></button>`).join('')}</div>
         <div class="mix-tools">${action('prior','まえの いろ')}${action('undo','↶ もどす')+action('clear','あらう')+action('half','½ はんぶん')+(t?action('hint','ヒント'):action('keep','のこす'))+ (mission?'':action('draw','おえかきへ'))+(t?action('check','できた！','primary'):'')}</div></div>`;
       mixFind('select')?.addEventListener('change',e=>newPaint(+e.target.value));
       adjustPaint();
-      ratios=[];bowl=WetPaint.dish(mixFind('.mix-pot'),()=>updatePaint(),saveDish);loadDish();
+      ratios=[];bowl=WetPaint.dish(mixFind('.mix-pot'),()=>updatePaint(),saveDish);loadDish();setupDip();
       updatePaint();
     }
     function updatePaint(msg){
       const t=target(),num=sum(counts),ready=num>0&&bowl.ready();
       if(ready&&counts.filter(Boolean).length>=2&&!mission){
         const color=hex(paint(counts));
-        try{localStorage.setItem('asobi-last-mixed',color)}catch{}
-        document.dispatchEvent(new CustomEvent('paintChip',{detail:color}));
+        if(lastColor!==color){
+          try{localStorage.setItem('asobi-last-mixed',color);lastColor=color}catch{}
+          document.dispatchEvent(new CustomEvent('paintChip',{detail:color}));
+        }
       }
       if(!mission){
         const apply=mixFind('[data-act=draw]');
@@ -324,7 +369,9 @@
       mixFind('.mix-pot span').hidden=!!num;
       mixFind('.mix-pot').setAttribute('aria-disabled',String(!num));
       const amount=n=>Number.isInteger(n)?n:Math.round(n*100)/100;
-      mixFind('.count').innerHTML='<span class="mix-level" aria-hidden="true"><i style="width:'+num/24*100+'%"></i></span> '+amount(num)+' / 24滴';
+      const gauge=mixFind('.count');
+      gauge.querySelector('i').style.width=(num/24*100)+'%';
+      gauge.querySelector('b').textContent=amount(num)+' / 24てき';
       mixFind('.knife-tip').style.fill=ready?hex(paint(counts)):'transparent';
       const half=mixFind('[data-act=half]'),undo=mixFind('[data-act=undo]');
       half.disabled=solved||!ready||num<2||counts.some(n=>n%0.5);
@@ -336,16 +383,28 @@
       const pot=mixFind('.mix-pot'),compare=mixFind('.paint-compare');
       mixFind('.stir-ring').hidden=ready||!num;
       mixFind('.stir-fill').setAttribute('stroke-dasharray',bowl.ratio()*100+' 100');
-      compare.hidden=!(num&&(beforeUndo||revealed!==null));
+      // Remember what went in without revealing the resulting colour until the child stirs.
+      const base=history.at(-1),prior=base&&sum(base)&&ratios.at(-1)===1?hex(paint(base)):null;
+      const ingredients=mixFind('.recipe163'),mixture=counts.filter(Boolean).length>1;
+      ingredients.hidden=!mixture||revealed!==null||!ready;
+      if(!ingredients.hidden){
+        const row=counts.map((n,i)=>n?'<i style="--ink:'+hex(pigments[i])+'">'+amount(n)+'</i>':'').join('');
+        ingredients.innerHTML='<b>つかった いろ</b><div>'+row+'</div><div class="portion163">'+counts.map((n,i)=>n?'<em style="flex:'+n+';background:'+hex(pigments[i])+'"></em>':'').join('')+'</div>';
+      }
+      compare.hidden=!(num&&(beforeUndo||revealed!==null||ready&&(t||prior)&&!shortMix()));
+      compare.classList.toggle('split163',!compare.hidden&&revealed===null&&ready);
+      function shortMix(){return needsPair()&&counts.filter(Boolean).length<2}
       if(!compare.hidden){
-        const pair=beforeUndo?[beforeUndo,'まえ']:t?[hex(paint(t.c)),'みほん']:null;
-        if(pair)compare.innerHTML='<i style="background-color:'+pair[0]+'"></i>'+pair[1]+'<i style="background-color:'+hex(paint(counts))+'"></i>いま';
+        const pair=beforeUndo?[beforeUndo,'まえ']:t?[hex(paint(t.c)),'みほん']:prior?[prior,'まえ']:null;
+        if(pair&&compare.classList.contains('split163')){
+          compare.innerHTML='<i style="background:'+pair[0]+'"></i><i style="background:'+hex(paint(counts))+'"></i><b>'+pair[1]+'</b><b>いま</b>';
+        }else if(pair)compare.innerHTML='<i style="background-color:'+pair[0]+'"></i>'+pair[1]+'<i style="background-color:'+hex(paint(counts))+'"></i>いま';
         if(revealed!==null&&previous){
           const diff=revealed-previous.pct;
           compare.innerHTML='<i style="background-color:'+hex(paint(t.c))+'"></i>みほん <i style="background-color:'+previous.color+'"></i>まえ '+previous.pct+'% <i style="background-color:'+hex(paint(counts))+'"></i>いま '+revealed+'% ('+(diff>0?'＋':'')+diff+') '+Fine.diff(counts,previous.counts,names,pigments.map(c=>hex(c)));
         }
       }
-      const short=needsPair()&&counts.filter(Boolean).length<2;
+      const short=shortMix();
       if(needsPair())mixFind('.swatch-label strong').textContent='いろ '+Math.min(2,counts.filter(Boolean).length)+'/2'+(mission?'':'　もくひょう '+goalScore()+'%');
       const badge=mixFind('.mix-percent');
       badge.hidden=revealed===null;badge.classList.toggle('met',solved);
@@ -354,8 +413,14 @@
       badge.textContent=revealed===null?'':(short?'おためし ':'')+revealed+'%';
       mixFind('.mix-msg').textContent=(crowded&&(!msg||msg.includes('１しょく'))?remedy:msg)||(needsPair()&&counts.filter(Boolean).length<2?(num?'もう １しょく えらぼう':'２しょく えらんで まぜよう'):!num?'えのぐを えらんでね':!ready?'ゆびで くるくる！':t?'おなじ いろに なったかな？':'どんな いろが できたかな？');
       mixRoot.querySelectorAll('[data-pigment]').forEach(b=>{
-        const i=+b.dataset.pigment;
-        b.classList.remove('suggest');b.lastChild.textContent=amount(counts[i]);b.disabled=solved||num>23;
+        const i=+b.dataset.pigment,n=String(amount(counts[i]));
+        b.classList.remove('suggest');
+        if(b.lastChild.textContent!==n){
+          b.lastChild.textContent=n;
+          b.setAttribute('aria-label',names[i]+'を たす　いま '+n+'てき')
+        }
+        b.classList.toggle('has162',counts[i]>0);
+        if(b.disabled!==(solved||num>23))b.disabled=solved||num>23;
       });
       mixFind('.mix-revisit')?.remove();
       if(previous&&revealed!==null&&!short&&!beforeUndo){
@@ -516,7 +581,7 @@
         }
         case 'undo':if(history.length){revision++;beforeUndo=hex(paint(counts));counts=history.pop();rememberStep(-1);const prev=ratios.pop();if(bowl.hasUndo())bowl.undo();else bowl.restore(counts,pigments,paint(counts),prev);revealed=null;updatePaint();}break;
         case 'half':
-          remember();counts=counts.map(n=>n/2);rememberStep(-2);bowl.half();revealed=null;
+          beforeUndo=null;remember();counts=counts.map(n=>n/2);rememberStep(-2);bowl.half();revealed=null;
           updatePaint('いろは そのまま、りょうは はんぶん！');break;
         case 'clear':previous=lastAttempt=null;beforeUndo=null;counts=cleanTray();history=[];ratios=[];trail=[];comparison=[];revealed=null;bowl.clear();StudioSound.sound('wash');updatePaint();break;
         case 'hint':{
@@ -590,7 +655,7 @@
         const d=Playroom.dialog('おさらに '+sum(counts)+'てき のこっているよ'),row=d.querySelector('.play-row');
         Playroom.btn(row,'つづきから',()=>d.close());
         Playroom.btn(row,'あらって はじめから',()=>{d.close();mixFind('[data-act=clear]').click()});
-      }},leave(){bowl?.release();StudioSound.leave()}};
+      }},leave(){cancelDip?.();lastColor=null;bowl?.release();StudioSound.leave()}};
   }
   const trayPrefix='asobi-tray-v1-';
   const pendingTray=seed=>!!read(trayPrefix+seed,null)?.counts;

@@ -149,3 +149,44 @@
  .field161 .origin161{font-size:28px}
  .field161 p{margin:8px auto 0}
 }
+
+
+/* The character can be a playing piece. Individual stops still start on one tap. */
+.day-path:before{display:none}
+.day-path .thread164{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:-1;stroke-linecap:round;fill:none}
+.day-stop .day-name svg{min-height:0;max-height:min(49%,95px)}
+.day-stop .day-name{line-height:1.13}
+.day-stop .day-name div{font-size:clamp(15px,1.7vw,20px);border-radius:10px 15px 10px 15px;padding:4px 12px;background:#fffffff2}
+.day-stop .day-name small{font-size:.86em}
+#scr-journey .day-path .trail-node{max-width:166px;width:23%;height:80%;border-radius:33% 35% 23% 26% / 40% 42% 27% 28%;background:#fff;box-shadow:0 4px 0 var(--edge);overflow:visible}
+#scr-journey .day-path .trail-node small{font-size:14px}
+#scr-journey .day-path .trail-node b{font-size:clamp(15px,1.7vw,20px)}
+#scr-journey .day-path .trail-node:nth-child(odd){margin-bottom:5px}
+#scr-journey .day-path .trail-node:nth-child(even){margin-top:6px}
+#scr-journey .day-path .next .trail-flag{background:#963f18}
+#scr-journey .day-path .trail-node.next{background:#fff5cc;box-shadow:0 0 0 4px #fdb33d,0 5px 0 3px #b56327}
+#scr-journey .day-path .trail-node.won{background:#e0f8ec}
+#scr-journey .day-path .trail-node.won b:before{content:'✓ ';color:#07624d}
+#scr-journey .trail-footer .mover164{position:relative;border:2px dashed #4f9186;background:#f5ffff;padding:0 12px 0 4px;width:auto;display:flex;align-items:center;gap:2px;border-radius:27px;box-shadow:none}
+#scr-journey .mover164>span+span{font-size:24px;color:#137269}
+#scr-journey .trail-footer :is(.mover164,.next-stop163){touch-action:none;cursor:grab}
+#scr-journey .trail-footer .next-stop163{text-align:left;line-height:1.16}
+#scr-journey .travel-flight{height:62px;width:62px;position:fixed;left:0;top:0;pointer-events:none;z-index:62;animation:none}
+#scr-journey .carrying164 .mover164 .trip-hero{opacity:.25}
+#scr-journey .carrying164 .trail-node.stop164{box-shadow:0 0 0 4px #204960,0 0 0 7px #fff;outline:none;background:#b7f6e6;translate:0 -2px}
+#scr-journey .trail-footer b{font-size:clamp(17px,1.95vw,23px)}
+@media(orientation:portrait) and (min-width:650px){
+ #scr-journey .day-path .trail-node{height:70%;width:25%;max-height:155px}
+ #scr-journey .area2 .day-path .trail-node{width:21%;height:65%}
+ #scr-journey .day-path .trail-node:nth-child(odd){margin-bottom:10%}
+ #scr-journey .day-path .trail-node:nth-child(even){margin-top:9%}
+}
+@media(max-width:730px),(max-height:565px){
+ .day-stop .day-name div{font-size:12px;padding-inline:4px}
+ #scr-journey .day-path .trail-node b{font-size:12px}
+ #scr-journey .day-path .trail-node{font-size:12px;height:80%}
+ #scr-journey .trail-footer .mover164{padding-inline:2px}
+ #scr-journey .mover164>span+span{display:none}
+ #scr-journey .mover164 .trip-hero{width:44px;height:44px}
+ #scr-journey .mover164 .trip-hero svg{display:block}
+}

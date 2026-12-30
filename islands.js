@@ -2,14 +2,20 @@
 const home=document.querySelector('#scr-home'),grid=home.querySelector('.home-grid'),q=s=>home.querySelector(s);
 const zones=[
  ['ぼうけんの島','journey spark quest shop collection','島を めぐろう|しかけを ためそう|つぎつぎ あそぼう|まわして みよう|たからを かざろう',17,40,'#bc5345'],
- ['かずと しかけ','kazu koro bakery keisan calc','かたちに はめよう|レールを ひこう|パンを うろう|こたえを みつけよう|すうじで あそぼう',50,40,'#167b70'],
+ ['かずと しかけ','kazu koro bakery keisan calc','かたちに はめよう|レールを ひこう|パンを ふくろに|こたえを みつけよう|すうじで あそぼう',50,40,'#167b70'],
  ['アトリエ','mix oekaki','くるくる まぜよう|じゆうに かこう',83,40,'#c04072'],
- ['おとのもり','ear piano uta sampler','きいて まねっこ|ひいて みよう|うたって みよう|おとを あつめよう',26,88,'#8051ac'],
- ['ことばのおか','abc hiragana katakana kanji','ABCを かこう|あいうえお|アイウエオ|かんじに ちょうせん',73,88,'#2a65aa']
+ ['おとのもり','ear piano uta sampler','おとを まねっこ|けんばんを ひこう|うたと てびょうし|リズムを つくろう',26,88,'#8051ac'],
+ ['ことばのおか','abc hiragana katakana kanji','ABCを かこう|あ を なぞろう|ア を なぞろう|かんじに ちょうせん',73,88,'#2a65aa']
 ].map(([name,ids,hints,x,y,color])=>({name,ids:ids.split(' '),hints:hints.split('|'),x,y,color}));
 const card=id=>grid.querySelector('[data-go="'+id+'"]'),name=id=>card(id).querySelector('.card-name').textContent;
+const artCache=new Map();
 function art(id){
- const icon=card(id).querySelector('.big'),prefix='art'+(++serial)+'-';
+ const prefix='art'+(++serial)+'-';
+ if(!artCache.has(id))artCache.set(id,stamp(id));
+ return artCache.get(id).replaceAll('ART-PREFIX-',prefix)
+}
+function stamp(id){
+ const icon=card(id).querySelector('.big'),prefix='ART-PREFIX-';
  // Icons are internal SVG. Namespace references without re-walking every DOM descendant.
  let svg=icon.innerHTML;
  for(const el of icon.querySelectorAll('[id]')){
@@ -24,11 +30,28 @@ if(!['list','map','cards'].includes(view))view='map';
 const bar=document.createElement('nav'),stage=document.createElement('section'),port=document.createElement('dialog');
 bar.className='ferry';stage.className='atlas';port.className='port';port.setAttribute('aria-labelledby','port-name');
 home.insertBefore(stage,grid);home.append(bar,port);port.addEventListener('close',()=>{if(!port.open)port.replaceChildren()});
-const pilot='<button class="pilot" aria-label="ほしのこに きく"><svg viewBox="0 0 120 120"><defs><linearGradient id="sun155" x2="0" y2="1"><stop stop-color="#fff888"/><stop offset=".55" stop-color="#ffd33e"/><stop offset="1" stop-color="#ff9434"/></linearGradient></defs><path stroke="white" stroke-width="5" fill="url(#sun155)" d="M50 14Q60 -2 70 14L83 36 109 42Q123 45 111 59L93 78 95 101Q96 118 80 110L60 99 39 110Q22 118 25 100L27 78 9 59Q-3 44 13 41L37 36Z"/><path fill="#ff9177" d="M30 71a8 5 0 1 0 16 0a8 5 0 1 0 -16 0M74 71a8 5 0 1 0 16 0a8 5 0 1 0 -16 0"/><g fill="#372642"><circle cx="42" cy="59" r="5"/><circle cx="78" cy="59" r="5"/></g><path d="M52 68Q60 81 68 68" stroke="#372642" stroke-width="5" stroke-linecap="round" fill="none"/></svg></button>';
+const pilot='<button class="pilot" aria-label="ほしのこに きく"><svg viewBox="0 0 120 120"><defs><linearGradient id="sun155" x2="0" y2="1"><stop stop-color="#fff888"/><stop offset=".55" stop-color="#ffd33e"/><stop offset="1" stop-color="#ff9434"/></linearGradient></defs><path stroke="white" stroke-width="5" fill="url(#sun155)" d="M50 14Q60 -2 70 14L83 36 109 42Q123 45 111 59L93 78 95 101Q96 118 80 110L60 99 39 110Q22 118 25 100L27 78 9 59Q-3 44 13 41L37 36Z"/><path fill="#ff9177" d="M30 71a8 5 0 1 0 16 0a8 5 0 1 0 -16 0M74 71a8 5 0 1 0 16 0a8 5 0 1 0 -16 0"/><g class="gaze163" fill="#372642"><circle cx="42" cy="59" r="5.8"/><circle cx="78" cy="59" r="5.8"/><g fill="white"><circle cx="40" cy="57" r="1.8"/><circle cx="76" cy="57" r="1.8"/></g></g><path class="smile163" d="M52 68Q60 81 68 68" stroke="#372642" stroke-width="5" stroke-linecap="round" fill="none"/></svg></button>';
 const mark=(k)=>'<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="'+['M2 6L9 3 17 6 24 3V20L17 23 9 20 2 23ZM9 3V20M17 6V23','M6 5H23V20H6ZM2 8V24H19M10 15L14 10 17 13 19 11 21 15','M3 3H10V10H3ZM16 3H23V10H16ZM3 16H10V23H3ZM16 16H23V23H16Z'][k]+'"/></svg>';
 const theme=z=>'--ink:'+z.color+';--x:'+z.x+'%;--y:'+z.y+'%;--pos:'+((z.x-16)*1.47)+'% '+(z.y<50?'4%':'94%');
 function picks(z,ids=z.ids){return ids.map(id=>'<button data-start="'+id+'">'+art(id)+'<b>'+name(id)+'</b><small>'+z.hints[z.ids.indexOf(id)]+'</small></button>').join('')}
 const games=zones.flatMap(z=>z.ids);
+function chooseIsland(z){
+ const lower=z.y>50;
+ port.style.setProperty('--pos',(z.x===50?50:z.x<50?lower?8:0:lower?92:100)+'% '+(lower?72:13)+'%');
+ const buttons=z.ids.map((id,i)=>'<button data-start="'+id+'">'+art(id)+'<span><b>'+name(id)+'</b><small>'+z.hints[i]+'</small></span><i aria-hidden="true">›</i></button>').join('');
+ port.innerHTML='<section class="pier162" data-seats="'+z.ids.length+'"><header><b id="port-name">'+z.name+'</b><button class="port-close" aria-label="とじる">✕</button></header><div class="picks">'+buttons+'</div></section>';port.showModal()
+}
+function markLast(){
+ // Preserve all three hand-picked games even if the last one played is different.
+ const id=last==='rush'?'quest':last,prior=stage.querySelector('.return162');
+ if(prior&&prior.dataset.start===id&&!pinned.includes(id))return;
+ prior?.remove();
+ const z=zones.find(z=>z.ids.includes(id));if(!z||pinned.includes(id))return;
+ const back=document.createElement('button');back.className='return162';
+ back.dataset.start=id;back.style.cssText=theme(z);
+ back.innerHTML=art(id)+'<span>▶ '+name(id)+'</span>';
+ back.setAttribute('aria-label','もういちど '+name(id));q('.sea').append(back)
+}
 // Put the activity on the sign. The guide offers direct starts without hiding the island list.
 const signs=['なぞとき・ずかん','パンや・レール・けいさん','いろまぜ・おえかき','ピアノ・うた・リズム','あいうえお・ABC'];
 const trips=[
@@ -64,14 +87,14 @@ function shortcut(id,title){
  return '<button class="quickgame" data-start="'+id+'">'+art(id)+'<span><small>'+title+'</small>'+name(id)+'</span></button>'
 }
 let pinned=[];
-function shortcuts(){
- const history=recent(),often=games.filter(id=>id!==last&&history.filter(k=>k===id).length>1)
- .sort((a,b)=>history.filter(k=>k===b).length-history.filter(k=>k===a).length||history.indexOf(a)-history.indexOf(b));
+function shortcuts(history){
+ const count={};for(const id of history)count[id]=(count[id]||0)+1;
+ const often=[...new Set(history)].filter(id=>id!==last&&count[id]>1).sort((a,b)=>count[b]-count[a]);
  const fixed=currentPins();
  const fallback=[...new Set([last,...often,'kazu','koro','mix','ear','oekaki','journey','sampler'])].filter(id=>id&&!fixed.includes(id));
  const chosen=fixed.map(id=>id||fallback.shift());
  pinned=chosen;
- return chosen.map(id=>shortcut(id,fixed.includes(id)?'⚑ おきにいり':id===last?'もういちど':often.includes(id)?'よく あそぶ':'すぐ あそぶ')).join('')
+ return chosen.map(id=>[id,fixed.includes(id)?'⚑ おきにいり':id===last?'もういちど':often.includes(id)?'よく あそぶ':'すぐ あそぶ'])
 }
 function currentPins(){
  const ids=[get('asobi-pin-v1'),'',''];
@@ -131,28 +154,62 @@ function arrange(){
 }
 function pins(){
  if(!matchMedia('(orientation:portrait)').matches)return '';
- return '<div class="shore"><b>✦　ほかの あそび</b><div class="picks">'+['journey','mix','ear','oekaki','abc','spark','piano','bakery'].filter(id=>!pinned.includes(id)).slice(0,5).map(id=>picks(zones.find(z=>z.ids.includes(id)),[id])).join('')+'</div></div>'
+ return '<div class="shore"><b>✦　ほかの あそび</b><div class="picks">'+['journey','mix','ear','oekaki','abc','spark','piano','bakery'].filter(id=>!pinned.includes(id)&&id!==last).slice(0,5).map(id=>picks(zones.find(z=>z.ids.includes(id)),[id])).join('')+'</div></div>'
 }
-let previous='',lastScene='',fromHome=false;
+let previous='',lastScene='',ferryKey='',fromHome=false;
 matchMedia('(orientation:portrait)').addEventListener?.('change',()=>{previous='';if(home.classList.contains('active'))render()});
 function render(){
  last=get('asobi-last-mode-v1');if(!zones.some(z=>z.ids.includes(last)))last=null;
  const orientation=matchMedia('(orientation:portrait)').matches?'p':'l';
- const signature=view+'-'+zone+'-'+last+orientation+recent().join(',');if(previous===signature){q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}previous=signature;
+ const history=recent(),signature=view+'-'+zone+'-'+last+orientation+history.join(',');if(previous===signature){q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}previous=signature;
  home.dataset.world=view;stage.hidden=view==='list';
- bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+shortcuts()+'<button class="pinGame158" aria-label="ちかみちを えらぶ">⚑<small>ちかみち</small></button></div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>もういちど</small>'+name(last)+'</span>›</button>':'');
+ const slots=view==='map'?shortcuts(history):[],key=view+'|'+last+'|'+slots.join('|');
+ if(key!==ferryKey){
+ ferryKey=key;
+ bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+slots.map(pair=>shortcut(...pair)).join('')+'<button class="pinGame158" aria-label="ちかみちを えらぶ">⚑<small>ちかみち</small></button></div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>もういちど</small>'+name(last)+'</span>›</button>':'');
  const action=bar.querySelector('.quickgame');if(action&&last)bar.querySelector('.quickgame[data-start="'+last+'"]')?.classList.add('lastplay');
+ }
  if(view==='list'){stage.replaceChildren();lastScene='';return}
  if(view==='map'){
- const sceneKey='map'+orientation+(orientation==='p'?pinned.join(','):'');
- if(lastScene===sceneKey){q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}
+ const sceneKey='map'+orientation+(orientation==='p'?pinned.join(',')+'|'+(pinned.includes(last)?'':last):'');
+ if(lastScene===sceneKey){markLast();q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}
  lastScene=sceneKey;
- stage.innerHTML='<div class="sea">'+zones.map((z,i)=>'<button class="isle" data-island="'+i+'" style="'+theme(z)+'"><span><i class="badge159">'+art(z.ids[0])+'</i><span>'+z.name+'<small>'+signs[i]+'</small></span><b>›</b></span></button>').join('')+pilot.replace('</button>','<span>なにする？</span></button>')+'</div>'+pins();
+ stage.innerHTML='<div class="sea">'+zones.map((z,i)=>'<button class="isle" data-island="'+i+'" style="'+theme(z)+'"><span><i class="badge159">'+art(z.ids[0])+'</i><span>'+z.name+'<small>'+signs[i]+'</small></span><b aria-hidden="true">'+(z.y<50?'⌄':'⌃')+'</b></span></button>').join('')+pilot.replace('</button>','<span>なにする？</span></button>')+'</div>'+pins();markLast();
  }else{
  lastScene='cards'; let z=zones[zone],id=z.ids.includes(last)?last:z.ids[0];
  stage.innerHTML='<div class="routes">'+zones.map((a,i)=>'<button data-zone="'+i+'" style="'+theme(a)+'" aria-pressed="'+(i===zone)+'">'+a.name+'</button>').join('')+'</div><div class="feature" style="'+theme(z)+'"><button data-start="'+id+'"><strong>'+(id===last?'もういちど':'おすすめ')+'</strong>'+art(id)+'<b>'+name(id)+'</b><span>▶　あそぶ</span></button><div class="picks">'+picks(z,z.ids.filter(k=>k!==id))+'</div></div>'
  }
 }
+// Press an island, then slide onto one of its games. Tapping opens the full pier.
+Feel.carry(stage,'.isle',(isle,x,y)=>{
+ const sea=isle.closest('.sea'),z=zones[Number(isle.dataset.island)];
+ if(!sea||!z||port.open)return;
+ const tray=document.createElement('aside'),down=z.y<50;
+ tray.className='slide164 '+(down?'south':'north');
+ tray.style.cssText=theme(z)+';--games:'+z.ids.length;
+ tray.innerHTML='<strong aria-hidden="true"></strong><div>'+picks(z)+'</div>';
+ const clue=tray.firstChild,route=tray.lastChild;
+ sea.append(tray);isle.classList.add('leaving164');Feel.playTouch('lift');
+ let current;
+ function pointAt(e){
+   const btn=document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-start]');
+   return route.contains(btn||null)?btn:null
+ }
+ function preview(next){
+   if(current===next)return;
+   current?.classList.remove('moored164');current=next;
+   current?.classList.add('moored164');
+   if(current)Feel.playTouch('tick');
+   clue.textContent=current?'▶ '+name(current.dataset.start)+'　'+z.hints[z.ids.indexOf(current.dataset.start)]:down?'あそびへ　すいっ ↓':'あそびへ　すいっ ↑'
+ }
+ return {move(e){preview(pointAt(e))},stop(e){
+   const target=e&&pointAt(e);isle.classList.remove('leaving164');
+   try{
+     if(target){zone=zones.indexOf(z);target.click()}
+     else if(e&&Math.hypot(e.clientX-x,e.clientY-y)<30&&isle.contains(document.elementFromPoint(e.clientX,e.clientY)))isle.click();
+   }finally{tray.remove()}
+ }}
+});
 home.addEventListener('click',e=>{
  const b=e.target.closest('button');if(e.target===port){port.close();return}if(!b)return;
  const d=b.dataset;
@@ -162,7 +219,7 @@ home.addEventListener('click',e=>{
  else if(d.zone){zone=+d.zone;render();q('[data-zone="'+zone+'"]').focus({preventScroll:true})}
  else if(d.island){
  zone=+d.island;const z=zones[zone];port.style.cssText=theme(z);
- port.innerHTML='<section><header><b id="port-name">'+z.name+'</b><button class="port-close" aria-label="とじる">✕</button></header><div class="picks">'+picks(z)+'</div></section>';port.showModal()
+ chooseIsland(z);
  }else if(b.classList.contains('port-close'))port.close();
  else if(b.matches('.pilot')){point=0;offer()}else if(b.matches('.more160,.prev161'))offer(b.matches('.prev161')?-1:1)
 });

@@ -53,13 +53,16 @@ function open(cls,title,dispose){
  q('[data-d=back]').onclick=()=>panel.close();
  q('[data-d=say]').onclick=()=>speak(q('[role=status]').textContent);
  const dialog=panel;
- dialog.addEventListener('close',()=>{dispose();RushStudio.stop();dialog.remove()},{once:true});
+ dialog.addEventListener('close',()=>{
+   dispose();dialog.remove();
+   if(panel===dialog){panel=null;RushStudio.stop()}
+ },{once:true});
 }
 function message(t){q('[role=status]').textContent=t}
 const cloud='<svg viewBox="0 0 110 76" aria-hidden="true"><path fill="#9cc7eb" d="M25 69Q4 66 5 46Q7 27 22 28Q31 4 55 11Q79 5 88 28Q106 29 105 48Q103 71 79 69Z"/><path fill="#fff" d="M25 61Q5 59 5 41Q8 24 24 25Q30 5 51 10Q71 1 83 22Q102 21 105 41Q106 61 80 61Z"/><path fill="#eaf5ff" d="M9 44Q20 55 34 47Q55 57 73 47Q92 54 101 43Q98 60 79 60H26Q13 59 9 44"/></svg>';
 const rock='<svg viewBox="0 0 110 76" aria-hidden="true"><path fill="#383858" d="M7 48L32 17 65 9 96 25 105 53 75 70 33 67Z"/><path fill="#757694" d="M7 48L32 17 65 9 96 25 62 50 37 57Z"/><path fill="#bbbada" d="M7 48L32 17 65 9 33 40Z"/><path fill="#565677" d="M62 50L96 25 105 53 75 70Z"/></svg>';
 function sky(){
- let timer,level,map,plan,edit=-1,pin=-1,running=false,helped=false,miss=0;
+ let timer,level,map,plan,edit=-1,pin=-1,running=false,helped=false,miss=0,lastSketch=null;
  function cancel(){clearTimeout(timer);running=false}
  function stop(){if(running){cancel();render();message('ひとやすみ。やじるしは のこっているよ')}}
  function visibility(){if(document.hidden)stop()}
@@ -67,7 +70,7 @@ function sky(){
  document.addEventListener('visibilitychange',visibility);
  function save(){record.level=level;record.plans[level]=plan;store(key,record)}
  function change(n){
-   cancel();level=n;map=maps[n];plan=record.plans[n];edit=pin=-1;helped=false;miss=0;render();
+   cancel();lastSketch=null;level=n;map=maps[n];plan=record.plans[n];edit=pin=-1;helped=false;miss=0;render();
    message((map.need?'ばんごうの じゅんに よって、':'')+'はたへ いこう！　やじるしを ならべてね');
  }
  function coords(at){return [(at%map.w+.5)*100/map.w,(Math.floor(at/map.w)+.5)*100/map.h]}
@@ -75,17 +78,96 @@ function sky(){
  function render(){
    q('nav').innerHTML=maps.map((m,i)=>b('map'+i,(record.passed>>i&1?'✓ ':'')+(i+1),'aria-label="'+(i+1)+' '+m.name+'" aria-pressed="'+(i===level)+'"')).join('');
    const field=q('section');
-   field.innerHTML=TravelWorld.view(map.world).replaceAll('trip-sky','ds-trip')+'<strong>'+map.name+' ・ '+(map.need?'①②③'.slice(0,map.need)+' → ':'')+'⚑</strong><div class="ds-grid"></div><span class="ds-caption">◎ とまる ばしょを さわって よそう</span>';
+   field.innerHTML=TravelWorld.view(map.world).replaceAll('trip-sky','ds-trip')+'<strong>'+map.name+' ・ '+(map.need?'①②③'.slice(0,map.need)+' → ':'')+'⚑</strong><div class="ds-grid"></div><span class="ds-caption">★ みちを なぞる　◎ タッチで よそう</span>';
    const grid=q('.ds-grid');grid.style.setProperty('--w',map.w);grid.style.setProperty('--h',map.h);
    grid.innerHTML=[...map.tiles].map((v,i)=>b('tile'+i,v==='#'?rock:cloud+(v==='F'?'<i class="ds-flag"></i>':Number(v)?'<b>'+v+'</b>':''),'aria-label="'+(Math.floor(i/map.w)+1)+'だんめ '+(1+i%map.w)+'ばん '+({F:'はた',S:'はじめ','#':'いわ','.':'くも'}[v]||v)+'" '+(v==='#'?'disabled':'aria-pressed="'+(pin===i)+'"'))).join('')+'<div class="ds-player">'+TravelArt.star+'</div>';
    place(q('.ds-player'),map.start);
-   q('aside').innerHTML='<div class="ds-line"><strong>すすむ じゅん</strong>'+b('undo','↶ １つ','aria-label="ひとつ もどす"')+'</div><div class="ds-seq"></div><div class="ds-arrows">'+Object.keys(arrows).map(k=>b(k,arrows[k],'aria-label="'+words[k]+'"')).join('')+'</div><div class="ds-line">'+b('hint','ヒント')+b('run','▶ うごかす','class="ds-primary"')+'</div>';
+   grid.children[map.start].classList.add('launch-pad164');
+   q('aside').innerHTML='<div class="ds-line">'+(lastSketch!==null?b('restore','まえの みち'):'<strong>すすむ じゅん</strong>')+b('undo','↶ １つ','aria-label="ひとつ もどす"')+'</div><div class="ds-seq"></div><div class="ds-arrows">'+Object.keys(arrows).map(k=>b(k,arrows[k],'aria-label="'+words[k]+'"')).join('')+'</div><div class="ds-line">'+b('hint','ヒント')+b('run','▶ うごかす','class="ds-primary"')+'</div>';
    slots();
  }
  function slots(){
    q('.ds-seq').innerHTML=Array.from({length:map.max},(_,i)=>b('edit'+i,arrows[plan[i]]||i+1,'aria-label="'+(i+1)+'ばん '+(words[plan[i]]||'から')+'" aria-pressed="'+(edit===i)+'" '+(plan[i]?'':'disabled'))).join('');
    q('[data-d=undo]').disabled=!plan.length;q('[data-d=run]').disabled=!plan.length;
  }
+ // Sketch a plan, not a solution. The star never advances until ▶ is pressed.
+ // Encode every crossed cell of an aligned stroke, even on sparsely sampled touches.
+ const board=panel;
+ function trail(grid,cells){
+   const line=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   const path=document.createElementNS(line.namespaceURI,'polyline');
+   line.classList.add('draft164');line.setAttribute('aria-hidden','true');
+   line.setAttribute('viewBox','0 0 100 100');line.setAttribute('preserveAspectRatio','none');
+   line.append(path);grid.append(line);
+   return ()=>{
+     path.setAttribute('points',cells.map(n=>coords(n).join(',')).join(' '));
+     for(const t of grid.querySelectorAll('button'))t.classList.remove('end164');
+     if(cells.length>1)grid.children[cells.at(-1)].classList.add('end164');
+   }
+ }
+ Feel.carry(board,'.ds-grid button:not(:disabled)',button=>{
+   if(running||panel!==board)return;
+   const first=+button.dataset.d.slice(4),grid=q('.ds-grid');
+   const previous=walk(map,plan).steps;
+   const append=first!==map.start&&previous.length===plan.length+1&&first===previous.at(-1).at;
+   if(first!==map.start&&!append){message('★ から くもを なぞろう');return}
+   let draft=append?plan:'';
+   const cells=append?previous.map(s=>s.at):[map.start];
+   const box=grid.getBoundingClientRect();
+   const tile=e=>{
+     if(!e)return -1;
+     const x=Math.floor((e.clientX-box.left)*map.w/box.width),y=Math.floor((e.clientY-box.top)*map.h/box.height);
+     return x<0||x>=map.w||y<0||y>=map.h?-1:y*map.w+x;
+   };
+   const oldMessage=q('[role=status]').textContent;
+   const priorInk=grid.querySelector('.draft164'),priorEnd=grid.querySelector('.end164');
+   priorInk?.remove();
+   grid.classList.add('drawing164');
+   const draw=trail(grid,cells);
+   const slots=[...q('.ds-seq').children];
+   const preview=()=>{
+     draw();
+     slots.forEach((node,i)=>{
+       const v=arrows[draft[i]]||String(i+1);
+       if(node.textContent!==v)node.textContent=v;
+       node.classList.toggle('ink164',i<draft.length)
+     })
+   };
+   let touched=false;
+   function extend(e){
+     const target=tile(e),start=cells.at(-1);
+     if(target<0||target===start)return;
+     const dx=target%map.w-start%map.w,dy=Math.floor(target/map.w)-Math.floor(start/map.w);
+     if(dx&&dy){message('たてか よこに なぞろう');return}
+     const key=dy?(dy>0?'d':'u'):(dx>0?'r':'l'),step=dy?Math.sign(dy)*map.w:Math.sign(dx);
+     let hint='';
+     for(let curr=start+step;curr!==target+step;curr+=step){
+       if(curr===cells.at(-2)){cells.pop();draft=draft.slice(0,-1)}
+       else if(draft.length>=map.max){hint='やじるしが いっぱい。１つ もどる？';break}
+       else if(map.tiles[curr]==='#'){hint='いわが あるよ。どっちに まがる？';break}
+       else{cells.push(curr);draft+=key}
+       touched=true
+     }
+     if(cells.at(-1)!==start){preview();Feel.playTouch('tick')}
+     message(hint||draft.length+' ほ　'+[...draft].map(k=>arrows[k]).join(' '))
+   }
+   preview();
+   return {move:extend,stop(e){
+     if(!board.open||board!==panel||!grid.isConnected)return;
+     const valid=tile(e)>=0;
+     if(valid)extend(e);
+     if(valid&&touched&&plan!==draft){
+       lastSketch=plan;plan=draft;edit=-1;save();render();
+       if(plan)trail(q('.ds-grid'),cells)();
+       message(plan?'やじるしを みて　▶ で ためそう':'ほしから もういちど なぞろう');Feel.playTouch('place')
+     }else{
+       grid.querySelector('.draft164')?.remove();grid.classList.remove('drawing164');grid.querySelector('.end164')?.classList.remove('end164');
+       if(priorInk){grid.append(priorInk);priorEnd?.classList.add('end164')}
+       slots.forEach((node,i)=>{node.textContent=arrows[plan[i]]||String(i+1);node.classList.remove('ink164')});
+       if(!valid||touched)message(oldMessage)
+     }
+   }}
+ });
  function run(){
    running=true;edit=-1;render();
    const {steps,reason}=walk(map,plan),player=q('.ds-player'),grid=q('.ds-grid');
@@ -126,6 +208,7 @@ function sky(){
    if(k.startsWith('map')||k==='next'){change(k==='next'?level+1:+k.slice(3));save();return}
    if(running){if(k==='run')stop();return}
    if(k==='run'){run();return}
+   if(k==='restore'&&lastSketch!==null){[plan,lastSketch]=[lastSketch,plan];edit=-1;save();render();message('みちを とりかえたよ');return}
    if(k.startsWith('tile')){
      const i=+k.slice(4);pin=pin===i?-1:i;
      q('.ds-grid').querySelectorAll('button').forEach((el,j)=>el.setAttribute('aria-pressed',pin===j));
@@ -145,7 +228,7 @@ function sky(){
      else {message('かえたい やじるしを さわろう');return}
    }else return;
    edit=-1;save();sfx('pop');
-   if(q('.ds-trace')||q('.focus-here')||q('[data-d=next]'))render();else slots();
+   if(q('.ds-trace')||q('.focus-here')||q('[data-d=next]')||q('.draft164'))render();else slots();
    message(plan?'うごかして ためそう。やじるしを さわると かえられるよ':'どっちに すすむ？');
  });
  change(record.level);
@@ -156,7 +239,9 @@ const colors=['#d43669','#ed7424','#ffbf17','#159474','#1489c6','#6250b7','#3036
 const labels=['べに','だいだい','きん','みどり','あお','すみれ','こん','しろ'];
 const shapes=['しずく','ひしがた','まる','はっぱ'];
 function print(apply){
- open('ds-print','ほしの もよう',()=>{});
+ open('ds-print','ほしの もよう',disposePrint);
+ const surface=panel;
+ let buttons,samples;
  const data=read(draft),groups=[],past=[],future=[],rings=[8,16,24],spots=[];
  let color=valid(data.color,colors.length),shape=valid(data.shape,4),copies=valid(data.copies,4),snap=valid(data.snap,3),mode=valid(data.mode,4);
  if(data.copies===undefined)copies=2;
@@ -165,7 +250,7 @@ function print(apply){
  }
  const goals=[[],[0,4,8,16],[0,2,4,6,10,14,18,22],[1,3,5,7,8,12,16,20,25,28,31,34,37,40,43,46]];
  const goalsNames=['じゆう','ふたご','かざぐるま','ゆきの はな'];
- const scales=[1,2,4,8],mark=['●','◐','✤','✺'];
+ const scales=[1,2,4,8];
  const tau=Math.PI*2;
  rings.forEach((n,r)=>{
    for(let j=0;j<n;j++){
@@ -232,19 +317,44 @@ function print(apply){
    if(complete){if(!(record.flowers&1<<mode-1)){record.flowers|=1<<mode-1;store(key,record)}
      message('わっかが ぜんぶ さいたよ！　いろや かたちを かえても いいね')}
  }
+ // Show the actual rotation on the button, including the positions opposite the finger.
+ function constellation(n){
+   const dots=Array.from({length:n},(_,i)=>{
+     const a=tau*i/n;
+     return '<circle cx="'+(18+12*Math.sin(a)).toFixed(2)+'" cy="'+(18-12*Math.cos(a)).toFixed(2)+'" r="'+(n===8?3:4)+'"/>'
+   }).join('');
+   return '<svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="12" fill="none" stroke="currentColor" opacity=".42" stroke-width="1.5"/>'+dots+'</svg>'+n
+ }
  function menu(){
    q('nav').innerHTML=goalsNames.map((name,i)=>b('mode'+i,name,'aria-pressed="'+(mode===i)+'"')).join('');
    const row=(key,items,choice)=>'<div class="ds-options">'+items.map((item,i)=>b(key+i,item,'aria-pressed="'+(i===choice)+'"')).join('')+'</div>';
    q('aside').innerHTML='<div class="ds-line"><strong>１かいで いくつ？</strong><span class="ds-count"></span>'+b('hint','ヒント')+'</div>'+
-     row('copies',mark.map((m,i)=>m+' '+scales[i]),copies)+
+     row('copies',scales.map(constellation),copies)+
      '<div class="ds-options">'+shapes.map((v,i)=>b('shape'+i,'<canvas width="80" height="80"></canvas>','aria-label="'+v+'" aria-pressed="'+(i===shape)+'"')).join('')+'</div>'+
      '<div class="ds-options ds-colors">'+colors.map((v,i)=>b('color'+i,'<i style="background:'+v+'"></i>','aria-label="'+labels[i]+'" aria-pressed="'+(i===color)+'"')).join('')+'</div>'+
      '<strong>ゆびの おてつだい</strong>'+row('snap',['ひろく','ふつう','こまかく'],snap)+
      '<div class="ds-line">'+b('undo','↶','aria-label="ひとつ もどす"')+b('redo','↷','aria-label="やりなおす"')+b('clear','消す','aria-label="もようを けす。もどせるよ"')+b('apply','絵に おす','class="ds-primary"')+'</div>';
-   q('aside').querySelectorAll('canvas').forEach((el,i)=>stamp(el.getContext('2d'),40,40,0,color,i));
-   draw();
+   samples=[...q('aside').querySelectorAll('canvas')];
+   buttons=[...panel.querySelectorAll('[data-d][aria-pressed]')];
+   tint();draw()
  }
- function invite(){message(mode?'てんせんの わっかに もようを さかせよう':'すきな てんに タッチ。ぐるっと もようが さくよ')}
+ function tint(){
+   samples.forEach((el,i)=>{
+     const c=el.getContext('2d');c.clearRect(0,0,80,80);stamp(c,40,40,0,color,i)
+   })
+ }
+ function refresh(choice){
+   const pressed=['mode'+mode,'shape'+shape,'copies'+copies,'color'+color,'snap'+snap];
+   for(const btn of buttons){
+     const value=String(pressed.includes(btn.dataset.d));
+     if(btn.getAttribute('aria-pressed')!==value)btn.setAttribute('aria-pressed',value)
+   }
+   if(choice==='color')tint();
+   if(['shape','color','copies'].includes(choice)){
+     if(complete)message('わっかが ぜんぶ さいたよ！　いろや かたちを かえても いいね')
+   }else draw()
+ }
+ function invite(){message(mode?'てんせんの わっかに もようを さかせよう':'てんに タッチ。ゆびを ずらして、はなすと さくよ')}
  function historyStep(){
    past.push(groups.slice());if(past.length>24)past.shift();future.length=0
  }
@@ -258,14 +368,83 @@ function print(apply){
    draw();save();sfx('pop');
    if(!complete)message(scales[copies]+'こ さいたね！　'+(mode?'つぎの わっかは どこ？':'こんどは いくつ さかせる？'));
  }
- cv.addEventListener('click',e=>{
-   const rect=cv.getBoundingClientRect(),x=472*(e.clientX-rect.left)/rect.width,y=472*(e.clientY-rect.top)/rect.height;
-   let index=-1,dist=[52,29,15][snap];cursor=-1;
-   spots.forEach((p,i)=>{const d=Math.hypot(x-p.x,y-p.y);if(d<dist){index=i;dist=d}});
-   if(index<0){if(snap&&++misses>=2)q('[data-d=snap0]').classList.add('ds-suggest');message(snap?'「ひろく」で てんに すいつくよ':'おさらの てんを おしてみよう');return}
+ // Stamp locations are predictions until the same finger lifts. A vector overlay
+ // follows the snapped group without modifying either the drawing or its undo history.
+ let held=null;
+ const inkFace=[
+   'M0 -28 C58 34 -58 34 0 -28Z','M0 -28L20 0 0 28 -20 0Z',
+   'M-21 0a21 21 0 1 0 42 0a21 21 0 1 0 -42 0','M14 -26Q27 13 -14 26Q-27 -13 14 -26Z'
+ ];
+ function closestPoint(e,rect){
+   const x=472*(e.clientX-rect.left)/rect.width,y=472*(e.clientY-rect.top)/rect.height;
+   if(x<0||x>472||y<0||y>472)return -1;
+   let index=-1,dist=[52,29,15][snap]**2;
+   for(let i=0;i<spots.length;i++){
+     const p=spots[i],d=(x-p.x)**2+(y-p.y)**2;
+     if(d<dist){index=i;dist=d}
+   }
+   return index
+ }
+ function hover(e){
+   if(!held||held.id!==e.pointerId)return;
+   const i=closestPoint(e,held.box);
+   if(i===held.at)return;
+   held.at=i;
+   if(i<0){held.layer?.remove();return}
+   if(!held.layer){
+     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+     svg.setAttribute('class','ds-trial164');svg.setAttribute('viewBox','0 0 472 472');
+     svg.setAttribute('aria-hidden','true');
+     svg.innerHTML=Array.from({length:scales[copies]},(_,j)=>
+       '<g><circle r="30" fill="white" fill-opacity=".8" stroke="#16455e" stroke-width="'+(j?2:3)+'" stroke-dasharray="'+(j?'4 4':'none')+'"/>'+
+       '<path d="'+inkFace[shape]+'" fill="'+colors[color]+'" stroke="'+(color===7?'#967965':'#fff')+'" stroke-width="2"/></g>'
+     ).join('');
+     held.layer=svg
+   }
+   if(!held.layer.isConnected)cv.after(held.layer);
+   mirrored([i,copies]).forEach((point,j)=>{
+     const p=spots[point];held.layer.children[j].setAttribute('transform','translate('+p.x+' '+p.y+') rotate('+360*p.j/p.n+')')
+   })
+ }
+ function release(e){
+   if(!held||e?.pointerId!=null&&held.id!==e.pointerId)return;
+   const h=held;held=null;h.layer?.remove();
+   if(cv.hasPointerCapture?.(h.id))cv.releasePointerCapture(h.id)
+ }
+ function choosePoint(index){
+   cursor=-1;
+   if(index<0){
+     if(snap&&++misses>=2)q('[data-d=snap0]').classList.add('ds-suggest');
+     message(snap?'「ひろく」で てんに すいつくよ':'おさらの てんを おしてみよう');return
+   }
    misses=0;q('[data-d=snap0]').classList.remove('ds-suggest');add(index)
- });
+ }
+ cv.onpointerdown=e=>{
+   if(held||e.button!==0||!e.isPrimary)return;
+   const box=cv.getBoundingClientRect();
+   held={id:e.pointerId,box,at:-1};
+   try{cv.setPointerCapture(e.pointerId)}catch{}
+   hover(e)
+ };
+ cv.onpointermove=hover;
+ cv.onpointerup=e=>{
+   if(!held||held.id!==e.pointerId)return;
+   const rect=cv.getBoundingClientRect(),i=closestPoint(e,rect),started=held.at>=0;
+   release(e);
+   if(i>=0||!started&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom)choosePoint(i)
+ };
+ cv.onpointercancel=cv.onlostpointercapture=release;
+ cv.onpointerleave=e=>{if(!cv.hasPointerCapture?.(e.pointerId))release(e)};
+ window.addEventListener('resize',release);window.addEventListener('blur',release);
+ document.addEventListener('visibilitychange',release);
+ function disposePrint(){
+   release();
+   window.removeEventListener('resize',release);window.removeEventListener('blur',release);
+   document.removeEventListener('visibilitychange',release);
+   for(const c of surface.querySelectorAll('canvas')){c.width=0;c.height=0}
+ }
  cv.onkeydown=e=>{
+   if(held)return;
    if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;
    e.preventDefault();const {j,n}=spots[Math.max(0,cursor)];
    if(cursor===-1)cursor=0;
@@ -276,17 +455,17 @@ function print(apply){
  };
  panel.addEventListener('click',e=>{
    const k=e.target.closest('button')?.dataset.d;
-   if(!k||k==='say'||k==='back')return;
+   if(!k||k==='say'||k==='back'||held)return;
    if(k==='apply'){
      draw(true);
-     try{if(apply(cv)){panel.close();return}message('みえる レイヤーを えらんでね')}finally{draw()}return;
+     try{if(apply(cv)){surface.close();return}message('みえる レイヤーを えらんでね')}finally{if(surface.open)draw()}return;
    }
    const match=/^(shape|color|mode|snap|copies)(\d)$/.exec(k);
    if(match){
      const i=+match[2];
      if(match[1]==='shape')shape=i;
      if(match[1]==='color')color=i;
-     if(match[1]==='snap'){snap=i;misses=0}
+     if(match[1]==='snap'){snap=i;misses=0;q('[data-d=snap0]').classList.remove('ds-suggest')}
      if(match[1]==='copies')copies=i;
      if(match[1]==='mode')mode=i;
      invite();
@@ -300,7 +479,7 @@ function print(apply){
        message(mode&&!complete?(copies?'こい わくの むかいに もようを おくと どうなる？':'こい わくに おしてみよう。２こなら どうなる？'):'１かいで さく かずを かえてみよう');return
      }
    }
-   const keyboard=!e.detail;menu();save();if(keyboard)q('[data-d="'+k+'"]')?.focus()
+   refresh(match?.[1]);save();
  });
  invite();menu();
 }

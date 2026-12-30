@@ -107,3 +107,22 @@ button:disabled .dome161:empty:after{content:'0'}
  .fleet161.two161 .dome161{width:min(80%,79px)}
  .launch161>span b{font-size:18px}
 }
+
+
+#scr-calc .counter161 button.regroup163{background:#15385d;color:#b3fff1;border:1px solid #a0eada;box-shadow:0 3px 0 #0b2249}
+#cl-tools:has(#cl-pin:not([hidden])):not(:has(#cl-pair157:not([hidden]))) #cl-pin{grid-column:1/-1}
+
+
+#cl-space{grid-template-rows:minmax(108px,1fr) clamp(46px,7vh,54px)}
+.launch161.supply{cursor:grab;touch-action:none;position:relative;gap:5px;border:2px solid #95afef;background:#1d2456;padding-inline:7px}
+.launch161.supply::before,.launch161.supply::after{content:'↑';flex:none;color:#b3edff;font-weight:900;font-size:22px}
+.launch161.supply svg{min-width:0}
+.flying .launch161.supply svg g:last-child{opacity:.22}
+#cl-space .parcel164{width:50px;height:50px;pointer-events:none;position:fixed;top:0;left:0;z-index:48}
+.parcel164 svg{display:block;width:100%;height:100%}
+.flying .waiting .dome161{border:3px dashed #ccfcff}
+#cl-space .aimed .dome161{background:#167270;border:3px solid #ffde75}
+#cl-space .served .dome161:after{content:'✓';position:absolute;bottom:0;right:1px;background:#d3f9dd;color:#16513a;border-radius:45%;width:23px;height:23px;font-size:17px;line-height:23px}
+#cl-space .served.aimed .dome161{border-color:#fff6d1;background:#664454}
+#cl-space .aimed .pilot161{translate:0 -3px}
+body.motion-off #cl-space .aimed .pilot161{translate:none}

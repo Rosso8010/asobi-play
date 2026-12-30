@@ -107,7 +107,7 @@ const Garden=(()=>{
    const actor=document.createElement('div');actor.className='story-move';
    card.querySelector('.story-move')?.remove();
    const n='一二三四五六七八九十'.indexOf(ch)+1;
-   const copies=n||1;
+   const copies='七八十'.includes(ch)?1:n||1;
    for(let i=0;i<copies;i++){
      let item=document.createElement('span');item.textContent=m.symbol;actor.append(item);
      if(!still())item.animate([{transform:'translate(-55px,30px) scale(.5)',opacity:0},{transform:'translate(0,-14px) scale(1.12)',opacity:1,offset:.62},{transform:'none'}],{duration:620,delay:i*100,fill:'backwards'});

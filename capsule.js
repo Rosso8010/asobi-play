@@ -116,7 +116,10 @@ const CapsuleArt=(()=>{
      // The crank pointer and the bezel are separate parts.
      dot(307,410,64,brass(346,128),outline,4);dot(307,410,55,dark,outline,2);
      for(let j=0;j<18;j++)local(307,410,tau*j/18,()=>rect(-2,-53,4,8,2,ivory));
-     path('M292 342l15 13 15 -13Z',red,outline,2);
+     // An enamel direction arrow is part of the fixed plate.
+      path('M255 373A65 65 0 0 1 353 366',null,outline,12);
+      path('M255 373A65 65 0 0 1 353 366',null,'#fffbdd',6);
+      path('M341 374l23 6 -4 -24Z','#fffbdd',outline,3);
    }
    function knob(angle){
      const a=angle-Math.PI*.17;
@@ -132,7 +135,7 @@ const CapsuleArt=(()=>{
      const c=document.createElement('canvas');c.width=w;c.height=h;const prev=ctx;
      ctx=c.getContext('2d');ctx.scale(scale,scale);ctx.lineJoin=ctx.lineCap='round';fn();ctx=prev;return c;
    }
-   const base=layer(body),glass=layer(cover);
+   let base=layer(body),glass=layer(cover);
    function shell(i,upper){
      return layer(()=>{
        ctx.translate(24,24);
@@ -199,7 +202,54 @@ const CapsuleArt=(()=>{
      }
    }
    for(let k=0;k<90;k++)advance(false);
-   function draw(t=0,opening=0){
+   // Repaint just the drive plate and its two indicators while the finger moves.
+   // The pile of capsules stays put until a turn actually commits.
+   let held=0,pending=0;
+   function restore(x,y,w,h){
+     ctx.clearRect(x,y,w,h);
+     for(const art of [base,glass])ctx.drawImage(art,x*scale,y*scale,w*scale,h*scale,x,y,w,h)
+   }
+   function crank(amount){
+     if(phase!=='idle'||amount===held)return;
+     held=amount;
+     const paint=()=>{
+       pending=0;if(phase!=='idle')return;
+       ctx.setTransform(scale,0,0,scale,0,0);
+       restore(236,333,142,159);knob(held*Math.PI*.5);
+       restore(189,23,109,82);
+       const done=Math.abs(held)>=1;
+       const n=Math.floor(Math.abs(held)*5+.0001);
+       // Keep the turn progress visible above the child's finger.
+       restore(61,301,337,24);
+       const reach=[-1,0,1,3,4,6][n];
+       for(let i=-reach;i<=reach;i++){
+         const x=229+i*26;
+         if(done||i===0)star(x,313,10,'#ffd348','#432e3e');
+         else dot(x,313,7.5,'#ffd348','#63361f',1.6)
+       }
+       for(let i=0;i<5;i++){
+         const lit=i<n;
+         rect(258+i*22,473,12,9,4,lit?(done?'#018b73':'#ffd735'):'#9f6948',lit?'#603835':null,1);
+       }
+       star(230,66,39,'#ffc145','#fff3b2');
+       for(const x of [217,243]){
+          if(done)path('M'+(x-5)+' 65q5 -10 10 0',null,'#3d2d36',3.8);
+          else oval(x+held*1.6,64+Math.abs(held),3.8,5,'#3d2d36');
+          oval(x+(x<230?-6:6),71,5,3,'#ff8b64')
+       }
+       if(done){
+         path('M223 69h14q-7 15 -14 0','#783737','#422c34',2);
+         path('M265 60l8 8 16 -20',null,'#214f46',11);
+         path('M265 60l8 8 16 -20',null,'#fcffec',6)
+       }else path('M225 69q5 7 10 0',null,'#422c34',3);
+     };
+     if(!amount){
+       if(pending)cancelAnimationFrame(pending);
+       // Commit the exact same raster as first entry, including the rim edges.
+       pending=0;draw()
+     }else if(!pending)pending=requestAnimationFrame(paint)
+   }
+   function draw(t=0,opening=0,origin=0){
      ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,460,560);ctx.drawImage(base,0,0,460,560);
      for(const p of balls)ball(p);
      if(prize&&!opening){
@@ -216,7 +266,7 @@ const CapsuleArt=(()=>{
        }
      }
      ctx.drawImage(glass,0,0,460,560);
-     knob(tau*ease(t/1.24));
+     knob(origin+(origin<0?-tau-origin:tau-origin)*ease(t/1.24));
      if(prize&&opening>0){
        const u=ease(opening/.58),x=150+80*u,y=420-119*u;
        ctx.save();ctx.globalCompositeOperation='source-atop';
@@ -240,19 +290,32 @@ const CapsuleArt=(()=>{
    }
    draw();
    return {
-     roll(done){
+     crank,
+     roll(done,direction=0){
        if(phase!=='idle')return;
-       animate('roll',2050,f=>{
+       if(pending)cancelAnimationFrame(pending);
+       pending=0;
+       const origin=direction*Math.PI*.5;
+       animate('roll',direction?1650:2050,f=>{
          const goal=Math.floor(246*f);
          while(step<goal){step++;advance(true)}
-         draw(2.05*f);
+         draw(2.05*f,0,origin);
        },()=>{phase='ready';done()});
      },
      open(done){
        if(phase!=='ready')return;
        animate('open',860,f=>{draw(2.05,clamp(f*1.28))},done);
      },
-     stop(){cancelAnimationFrame(frame);phase='stopped'}
+     stop(){
+       if(phase==='stopped')return;
+       cancelAnimationFrame(frame);cancelAnimationFrame(pending);phase='stopped';
+       // No further frame can use this machine. Drop the display and both 2×
+       // sheets even while the tab's button handlers are being unwound.
+       for(const buffer of [canvas,base,glass,...pieces.flat()]){
+         buffer.width=buffer.height=0;
+       }
+       pieces.length=0;base=glass=ctx=null;
+     }
    };
  }
  return {create,themes};

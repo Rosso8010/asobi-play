@@ -18,7 +18,7 @@ const PlayWords=(()=>{
 })();
 
 const PlayLab=(()=>{
-  function myWord(it,ink,g,dpr,play,abc=-1,items=[]){
+  function myWord(it,ink,g,dpr,play,abc=-1,openMatch=null){
     let word=it.word.split('…').pop().trim();
     const i=word.indexOf(it.ch);
     if(i<0)return play();
@@ -37,35 +37,9 @@ const PlayLab=(()=>{
       if(!PREF.calm&&!matchMedia('(prefers-reduced-motion: reduce)').matches) c.animate?.([{transform:'translateY(-70px)',opacity:.35},{transform:'translateY(0)',opacity:1}],{duration:550,easing:'ease-out'});
       Playroom.btn(d,'♪ '+it.ch+'　'+it.ch.toLowerCase(),()=>speak(it.ch,'en-US',.78));
       Playroom.btn(d,'♪ '+word,()=>speak(word,'en-US',.78));
-      if(abc<26&&items.length>=26)Playroom.btn(d,'えで ２たく',function(){
-        this.remove();
-        const answers=document.createElement('div');answers.className='initial157';row.after(answers);
-        const dragLetter=document.createElement('canvas');dragLetter.width=dragLetter.height=120;
-        dragLetter.getContext('2d').drawImage(c,0,0,120,120);dragLetter.className='letter158';answers.before(dragLetter);
-        let hold=null;
-        dragLetter.onpointerdown=e=>{if(hold)return;hold=e;dragLetter.setPointerCapture(e.pointerId)};
-        dragLetter.onpointermove=e=>{
-          if(e.pointerId!==hold?.pointerId)return;
-          dragLetter.style.transform='translate('+(e.clientX-hold.clientX)+'px,'+(e.clientY-hold.clientY)+'px)';
-          const pick=[...answers.children].find(b=>{const r=b.getBoundingClientRect();return r.left<=e.clientX&&e.clientX<=r.right&&r.top<=e.clientY&&e.clientY<=r.bottom});
-          for(const b of answers.children)b.classList.toggle('hover158',b===pick&&!b.disabled)
-        };
-        dragLetter.onpointerup=dragLetter.onpointercancel=dragLetter.onlostpointercapture=e=>{
-          if(e.pointerId!==hold?.pointerId)return;
-          hold=null;dragLetter.style.transform='';
-          const b=answers.querySelector('.hover158');b?.classList.remove('hover158');if(e.type==='pointerup')b?.click()
-        };
-        const other=(abc+1+Math.floor(Math.random()*25))%26;
-        const msg=d.querySelector('p');msg.textContent=it.ch+'で はじまる えは どっち？';
-        for(const n of Math.random()<.5?[abc,other]:[other,abc]){
-          const name=items[n].word.split('…').pop().trim();
-          const b=Playroom.btn(answers,'',()=>{
-            speak(name,'en-US',.8);b.setAttribute('aria-pressed','true');
-            msg.textContent=n===abc?it.ch+' から はじまるね！ '+name:name+' は '+items[n].ch+' から はじまるよ';
-            b.append(document.createTextNode(name));b.disabled=true;
-            if(n===abc){b.prepend(dragLetter);dragLetter.onpointerdown=null;sfx('star');for(const x of answers.children)x.disabled=true}
-          });b.setAttribute('aria-label',name);b.append(Playroom.wordPic(n))
-        }
+      if(abc<26&&openMatch)Playroom.btn(d,'えで ２たく',()=>{
+        d.close();
+        openMatch()
       });
       Playroom.btn(d,'こもじを さがそう',()=>{d.close();Fine.letters(it.ch,abc,word)});
     }else{

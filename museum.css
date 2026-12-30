@@ -183,3 +183,112 @@
 
 .quiet-crank,.quiet-crank *,.quiet-crank:after{animation:none!important}
 #shop-body .crank-guide{min-height:58px;align-items:center;color:var(--accent);font-size:19px;font-weight:bold}
+
+
+/* The real crank remains a normal tap target, including keyboard activation. */
+#shop-body .gacha-stage .gacha-handle{touch-action:none;cursor:grab}
+#shop-body .gacha-stage.winding164 .gacha-handle{cursor:grabbing;outline:4px dashed #fff8d8!important;outline-offset:4px!important;box-shadow:0 0 0 9px #52343786!important}
+#shop-body .gacha-stage.latched164 .gacha-handle{outline:5px solid #f6ffe6!important;box-shadow:0 0 0 10px #01776e!important}
+
+
+/* One writing surface shared by title and caption. Keep both fields in view. */
+.studio-overlay.studio-writing.caption-layer164{padding:7px 10px;container-type:size}
+.studio-overlay.caption-layer164 .studio-dialog.caption164{
+ width:min(916px,100%);max-height:100%;padding:12px 18px 14px;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:10px;
+ overflow:auto;overscroll-behavior:contain;background:#fbfdfd;color:#213f56;
+ border:3px solid white;box-shadow:0 10px 28px #0a345b39
+}
+.studio-dialog.caption164 header{margin:0}
+.studio-dialog.caption164 h2{font-size:clamp(18px,2.6vw,24px);line-height:1.2}
+.studio-dialog.caption164 :is(button,select){margin:0;min-height:46px;min-width:44px}
+.studio-dialog.caption164 input,.studio-dialog.caption164 textarea,
+.hero-picker.kana-host .star-form input{
+  min-height:46px;font:inherit;font-size:19px;font-weight:700;
+  background:white;color:#213f56;caret-color:#007a75;user-select:text;-webkit-user-select:text;
+  border-radius:13px;border:2px solid #a4c1cb;box-shadow:inset 0 2px 0 #123a5511
+}
+.studio-dialog.caption164 .card-entry164{display:grid;gap:15px;grid-template-columns:minmax(128px,31%) minmax(0,1fr);align-items:stretch}
+.studio-dialog.caption164 .my-picture164{
+ display:grid;place-items:center;min-height:0;padding:8px;
+ background:#7dbeaf;border-radius:18px;box-shadow:inset 0 -3px 0 #20395735
+}
+.studio-dialog.caption164 .my-picture164[data-frame=sky]{background:#416caa}
+.studio-dialog.caption164 .my-picture164[data-frame=berry]{background:#c95777}
+.studio-dialog.caption164 .my-picture164[data-frame=rainbow]{background:#378a80}
+.studio-dialog.caption164 .studio-card-preview{width:100%;height:clamp(96px,20vh,181px);max-height:100%;border-radius:12px;object-fit:contain;background:white;box-shadow:none}
+.studio-dialog.caption164 .caption-fields164{display:grid;gap:8px;align-items:center}
+.studio-dialog.caption164 .caption-fields164 label{
+ display:grid;align-items:center;grid-template-columns:90px minmax(0,1fr);gap:6px;
+ color:#416278;line-height:1.25;margin:0;font-size:17px;font-weight:700
+}
+.studio-dialog.caption164 .caption-fields164 label.is-writing164{color:#006f66;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.studio-dialog.caption164 .caption-fields164 label.is-writing164 :is(input,textarea){border-color:#007769;box-shadow:0 0 0 2px #beece1}
+.studio-dialog.caption164 .caption-fields164 :is(input,textarea){text-decoration:none;display:block;margin:0;padding:8px 12px;resize:none;line-height:1.35}
+.studio-dialog.caption164 textarea{height:81px}
+.studio-dialog.caption164 .studio-keyboard{margin:0}
+.studio-dialog.caption164 .card-controls164{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.studio-dialog.caption164 .card-controls164 label{display:flex;align-items:center;gap:8px;font-weight:700;margin:0}
+.studio-dialog.caption164 .card-controls164 :is(select,button){font-size:17px;line-height:1.3;padding:6px 12px;border-radius:14px;min-height:48px}
+.studio-dialog.caption164 .card-controls164 button{background:#076b65;color:#fff;border-color:#065d56;box-shadow:0 3px #0b4d51}
+.studio-dialog.caption164 .card-controls164 p{font-size:14px;color:#476478;line-height:1.3;margin:0}
+.studio-dialog.caption164 .card-controls164 .write-error164{width:100%;color:#873a23}
+.studio-dialog.caption164 .studio-kana-grid,.hero-picker.kana-host .studio-kana-grid{margin-top:6px;gap:5px}
+.studio-dialog.caption164 .studio-kana-grid button,.hero-picker.kana-host .studio-kana-grid button{
+  background:#fff;border-radius:12px;border:1px solid #a2c6cf;
+  font:inherit;font-weight:800;font-size:20px;line-height:1.1;
+  color:#193e59;padding:0;min-width:0;min-height:45px;box-shadow:0 2px #c2d9df;touch-action:manipulation
+}
+.studio-dialog.caption164 .studio-kana-grid button[data-contact],.hero-picker.kana-host .studio-kana-grid button[data-contact]{
+ background:#d9f7ed;box-shadow:inset 0 2px #a6d9ca
+}
+.studio-dialog.caption164 .studio-kana-actions,.hero-picker.kana-host .studio-kana-actions{
+  justify-content:center;gap:5px;margin:7px 0 0
+}
+.studio-dialog.caption164 .studio-kana-actions:empty{display:none}
+.studio-dialog.caption164 .studio-kana-actions button,.hero-picker.kana-host .studio-kana-actions button{
+  min-width:46px;min-height:45px;margin:0;font-size:15px;padding:4px 10px;line-height:1.15;
+  border:1px solid #bed5d9;background:#edf6fa;color:#20465d;box-shadow:0 2px #cee0e4
+}
+.studio-dialog.caption164 .studio-kana-actions button:first-child,.hero-picker.kana-host .studio-kana-actions button:first-child{background:#deeaff;color:#154b86}
+.studio-dialog.caption164 .studio-kana-actions[aria-label] button,.hero-picker.kana-host .studio-kana-actions[aria-label] button{background:#ffeab2;border-color:#ccab50;color:#623909}
+.studio-dialog.caption164 .studio-keyboard small{margin:4px 0 0;color:#355773;line-height:1.2;font-size:14px}
+.studio-dialog.caption164 .studio-keyboard .studio-device[aria-pressed=true]~small{visibility:visible}
+.hero-picker.kana-host :is(.star-form,.studio-keyboard) button{min-width:46px;min-height:46px}
+.hero-picker.kana-host .star-form input{height:48px}
+dialog.hero-picker.kana-host{background:#fbfdfc}
+.hero-picker.kana-host .star-form{background:#fbfdfc}
+.hero-picker.kana-host h2{display:flex;gap:10px;align-items:center}
+.name-guide164{display:grid;place-items:center;width:45px;aspect-ratio:1}
+.name-guide164 svg,.name-guide164 img{width:100%;height:100%;object-fit:contain}
+@media (max-height:760px){
+ .studio-overlay.caption-layer164 .studio-dialog.caption164{gap:6px;padding:9px 14px 12px}
+ .studio-dialog.caption164 .studio-card-preview{height:92px}
+ .studio-dialog.caption164 .caption-fields164{gap:5px}
+ .studio-dialog.caption164 textarea{height:58px;min-height:52px}
+ .studio-dialog.caption164 .studio-kana-grid{gap:4px}
+ .studio-dialog.caption164 .studio-kana-grid button{min-height:44px}
+}
+@container (max-height:485px){
+ .studio-writing .studio-dialog.caption164 .my-picture164{display:none}
+ .studio-writing .studio-dialog.caption164 .card-entry164{grid-template-columns:minmax(0,1fr)}
+ .studio-writing .studio-dialog.caption164 textarea{height:58px;min-height:48px}
+ .studio-writing .studio-dialog.caption164{gap:5px}
+}
+@media (max-width:715px){
+ .studio-dialog.caption164 .card-controls164 p:not(.write-error164){display:none}
+ .studio-dialog.caption164 .caption-fields164 label{grid-template-columns:70px minmax(0,1fr);font-size:15px}
+ .studio-dialog.caption164 .card-entry164{grid-template-columns:minmax(90px,24%) minmax(0,1fr)}
+ .studio-dialog.caption164 .studio-kana-actions button{padding-inline:6px;font-size:14px}
+}
+@media (max-width:559px){
+ .studio-dialog.caption164 .studio-kana-grid,.hero-picker.kana-host .studio-kana-grid{
+  grid-template-columns:repeat(5,minmax(44px,1fr));column-gap:4px
+ }
+ .studio-dialog.caption164 .studio-kana-grid button,.hero-picker.kana-host .studio-kana-grid button{grid-area:auto!important}
+ .studio-dialog.caption164 .card-entry164{grid-template-columns:minmax(0,1fr)}
+ .studio-dialog.caption164 .my-picture164{display:none}
+ .studio-dialog.caption164 .card-controls164{justify-content:center;gap:5px}
+ .studio-dialog.caption164 .caption-fields164{gap:4px}
+ .name-guide164{width:36px}
+}

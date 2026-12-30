@@ -11,12 +11,12 @@ const Playroom=(()=>{
     el.style.backgroundSize=n*100+'% '+n*100+'%';
     el.style.backgroundPosition=j%n*step+'% '+Math.floor(j/n)*step+'%';return el;
   }
-  function dialog(title){
+  function dialog(title,defer=false){
     const d=document.createElement('dialog');d.className='play-dialog';
     d.innerHTML='<button class="close-play">とじる ×</button><h2></h2><div class="play-row"></div><p role="status"></p>';
     d.querySelector('h2').textContent=title;d.querySelector('button').onclick=()=>d.close();
     d.onclose=()=>{d.querySelector('video')?.pause();d.remove()};
-    document.body.append(d);d.showModal();return d;
+    document.body.append(d);if(!defer)d.showModal();return d;
   }
   function btn(parent,caption,action){
     const b=document.createElement('button');b.type='button';b.textContent=caption;b.onclick=action;parent.append(b);return b;

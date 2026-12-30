@@ -99,3 +99,11 @@
 .kr-meter.low .kr-tape{border-color:#bf581a}
 #kr-start:disabled{background:#697575}
 @media(min-width:701px){.kr-meter .kr-tape{width:auto}.kr-meter strong{min-width:10.4em}}
+
+/* The preview is not a score. Keep it separate from the top bar for the actual run. */
+#scr-koro .kr-meter .railProbe163{font-size:clamp(13px,1.7vw,17px);white-space:nowrap;color:#493790;
+background:#f0edff;border:1px solid #b7a8ed;border-radius:22px;padding:5px 10px;font-variant-numeric:tabular-nums}
+#scr-koro .kr-meter{background:#fbfefe;color:#084d54;border-block-color:#bfdddf}
+#scr-koro .kr-meter.low{color:#84361a}
+#scr-koro .kr-meter .kr-tape{background:#e4ecef}
+@media(max-width:600px){#scr-koro .kr-meter .railProbe163{font-size:12px;padding:4px}}

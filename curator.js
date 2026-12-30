@@ -47,15 +47,39 @@ window.Curator=(()=>{
     const prev=button(deck,'‹',()=>step(-1),'specimen-step');prev.setAttribute('aria-label','まえの みほん');
     const main=button(deck,'',()=>catalog({...options,demo,select:choose}),'specimen-focus');
     const next=button(deck,'›',()=>step(1),'specimen-step');next.setAttribute('aria-label','つぎの みほん');
+    let touch=null,blockClick=false;
+    main.addEventListener('pointerdown',e=>{
+      if(e.button!==0||touch)return;
+      blockClick=false;touch={id:e.pointerId,x:e.clientX,y:e.clientY};main.setPointerCapture(e.pointerId)
+    });
+    const clear=()=>{touch=null;main.style.removeProperty('--pull163')};
+    main.addEventListener('pointermove',e=>{
+      if(e.pointerId!==touch?.id)return;
+      const dx=Math.max(-45,Math.min(45,e.clientX-touch.x));
+      if(!Feel.still()&&!PREF.calm)main.style.setProperty('--pull163',dx+'px')
+    });
+    main.addEventListener('pointerup',e=>{
+      if(e.pointerId!==touch?.id)return;
+      const dx=e.clientX-touch.x,dy=e.clientY-touch.y;clear();
+      blockClick=Math.hypot(dx,dy)>16;
+      if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy))step(dx>0?-1:1)
+    });
+    for(const type of ['pointercancel','lostpointercapture'])main.addEventListener(type,e=>{if(e.pointerId===touch?.id)clear()});
+    main.addEventListener('click',e=>{
+      if(blockClick&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+      blockClick=false
+    },true);
     let demo;
     function step(by){
       choose(items[(items.indexOf(demo)+by+items.length)%items.length]);sfx('pop')
     }
     function choose(x){
+      // Daily picks can come from a separately created array of specimens.
+      x=items.find(item=>item.id===x.id)||x;
       demo=x;main.dataset.sample=x.id;main.replaceChildren();
       main.setAttribute('aria-label',artLabel(x)+'。みほんを えらびなおす');
       const name=el('span','sample-name');
-      name.append(el('small','',has(x)?'★ じぶんの てんじ':'みほん'),el('b','',reading(x)),el('small','browse','▦　えらぶ'));
+      name.append(el('small','',has(x)?'★ じぶんの てんじ':'みほん　'+(items.indexOf(x)+1)+' / '+items.length),el('b','',reading(x)),el('small','browse','▦　えらぶ'));
       main.append(sprite(x,series),name);select(x)
     }
     choose(options.demo);return deck
@@ -67,9 +91,14 @@ window.Curator=(()=>{
     const i=borders.findIndex(n=>Number(x.id.slice(3))<=n);
     [...group.children].forEach((b,k)=>{
       b.classList.toggle('marked160',i===k);
-      b.textContent=(i===k?'⌖ ':'')+b.textContent.replace(/^⌖ /,'')
+      b.querySelector('.region-pin164')?.remove();
+      if(i===k)b.prepend(el('span','region-pin164','⌖'))
     });
-    const msg=stage.querySelector('.museum-pref-note');if(msg)msg.textContent='⌖ '+x.name+' は どこかな？'
+    const map=stage.querySelector('.collection-map>svg');
+    if(map){
+      map.querySelector('.sample164')?.classList.remove('sample164');
+      map.querySelector('path[data-pref="'+x.id+'"]')?.classList.add('sample164')
+    }
   }
   function region(zoom,group){
     const i=borders.findIndex(n=>Number(zoom.dataset.focus.slice(3))<=n);
@@ -84,10 +113,42 @@ window.Curator=(()=>{
     const island=button(controls,'しま ＋',()=>{if(state===2)spot=(spot+1)%rings.length;state=2;show()});
     const lens=el('div','island-lens');box.prepend(lens);
     const label=el('strong','island-label');box.append(label);
+    // A single-region name leaves no large target for its smaller islands.
+    // Keep the real map, plus one directly selectable outline per coast ring.
+    const list=parent.querySelector('.area-list'),side=el('div','atlasSide164');
+    list.before(side);side.append(list);
+    const shelf=el('section','isles164'),heading=el('div','islesTop164'),pieces=el('div','islesGrid164');
+    heading.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#174e68" stroke-width="3.8" stroke-linecap="round"><path d="M27 29l13 13" stroke-width="8"/><circle cx="19" cy="19" r="15" fill="#c2edee"/><path d="M12 19h14M19 12v14"/></g></svg><b>しまを のぞこう</b><small>１つずつ おおきく みえるよ</small>';
+    shelf.append(heading,pieces);shelf.hidden=true;side.append(shelf);
+    function stamps(){
+      pieces.replaceChildren();
+      const single=choice&&!list.classList.contains('paired164')&&rings.length>1;
+      shelf.hidden=!single;side.classList.toggle('atlasSingle164',!!single);
+      if(!single)return;
+      pieces.style.setProperty('--isles-count',rings.length);
+      pieces.style.setProperty('--isles-columns',rings.length>5?Math.ceil(rings.length/2):rings.length);
+      rings.forEach((ring,i)=>{
+        const btn=button(pieces,'',()=>{
+          const same=state===2&&spot===i;
+          spot=i;state=same?0:2;show();Feel.playTouch('tick')
+        });
+        btn.setAttribute('aria-label',choice.reading+'、ちずの '+(i+1)+'ばんを おおきく みる');
+        btn.dataset.isle=i;
+        const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);
+        const w=Math.max(...xs)-x,h=Math.max(...ys)-y,pad=Math.max(w,h)*.11+.05;
+        const view=document.createElementNS(svg.namespaceURI,'svg'),path=document.createElementNS(svg.namespaceURI,'path');
+        view.setAttribute('viewBox',[x-pad,y-pad,w+pad*2,h+pad*2].join(' '));view.setAttribute('aria-hidden','true');
+        path.setAttribute('d','M'+ring.map(p=>p.join(',')).join('L')+'Z');
+        path.setAttribute('vector-effect','non-scaling-stroke');
+        view.append(path);btn.append(el('b','',String(i+1)),view)
+      })
+    }
     let choice,state=0,spot=0,rings=[];
     function show(){
       lens.replaceChildren();svg.style.display=state?'none':'';lens.hidden=!state;
       outline.disabled=!choice;island.disabled=rings.length<2;
+      if(!shelf.hidden)for(const [i,b] of Array.from(pieces.children).entries())b.setAttribute('aria-pressed',state===2&&i===spot);
+      lens.classList.toggle('atlasClose164',state===2&&!shelf.hidden);
       [all,outline,island].forEach((b,i)=>b.setAttribute('aria-pressed',state===i));
       if(!choice){label.textContent='♪ で なまえと かたちを しらべる';return}
       label.textContent=choice.reading+(state===2?'　'+(spot+1)+' / '+rings.length:'');
@@ -104,6 +165,10 @@ window.Curator=(()=>{
         circle.setAttribute('cx',box.x+box.width/2);circle.setAttribute('cy',box.y+box.height/2);
         const r=mini.viewBox.baseVal;circle.setAttribute('r',Math.max(r.width,r.height)*.09);
         circle.setAttribute('fill','#ffb93c99');circle.setAttribute('stroke','#ad4416');circle.setAttribute('vector-effect','non-scaling-stroke');circle.setAttribute('stroke-width','2.5');
+        if(!shelf.hidden){
+          const margin=Math.max(r.width,r.height)*.115;
+          mini.setAttribute('viewBox',[r.x-margin,r.y-margin,r.width+2*margin,r.height+2*margin].join(' '));
+        }
         mini.append(circle);whole.classList.add('island-inset');lens.append(whole)
       }
     }
@@ -112,7 +177,8 @@ window.Curator=(()=>{
       if(pref?.id===choice?.id&&pref)return;
       choice=pref;spot=0;
       rings=pref?pref.rings.filter(r=>r.length>2).slice().sort((x,y)=>area(y)-area(x)):[];
-      if(!choice||state===2&&rings.length<2)state=0;show()
+      if(!choice||state===2&&rings.length<2)state=0;
+      stamps();show()
     }
     function area(r){
       let a=0;

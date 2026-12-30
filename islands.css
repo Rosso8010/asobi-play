@@ -164,3 +164,96 @@ body:not(.motion-off) :is(.picks,.feature,.routes,.ferry,.stencil-grid,#kr-tools
  #scr-home .travel161 button{font-size:15px;padding:5px 9px}
  #scr-home .island-art161{height:80px}
 }
+/* Keep the whole island tappable. Only the sign moves under a finger. */
+#scr-home .isle>span{color:#16334c;background:#fff;border:2px solid #fff;outline:1px solid #18374b38;box-shadow:0 4px var(--ink),0 6px 9px #12344240;padding:.31em .48em;gap:.35em;border-radius:24px}
+#scr-home .isle .badge159{width:2.24em;height:2.24em}
+#scr-home .isle small{color:#36516c;font-size:clamp(12px,1.44vw,19px);font-weight:600}
+#scr-home .isle:is(:active,[data-contact])>span{box-shadow:0 1px var(--ink);outline:4px solid #ffdd53}
+#scr-home .sea .return162{position:absolute;display:flex;align-items:center;bottom:4%;left:50%;transform:translateX(-50%);max-width:21%;gap:4px;height:54px;padding:3px 14px 3px 3px;white-space:nowrap;background:#173e59;color:#fff;box-shadow:0 3px #122c41;border:2px solid white;border-radius:28px;font-size:clamp(14px,1.6vw,18px)}
+#scr-home .sea .return162 span:last-child{overflow:hidden;text-overflow:ellipsis}
+#scr-home .sea .return162 .emblem{flex:none}
+@media(max-height:470px){#scr-home .sea .return162{bottom:0;height:44px;padding:0 8px}#scr-home .return162 .emblem{display:none}#scr-home .sea .return162 span:last-child{display:block!important}}
+#scr-home .return162 .emblem{width:44px;height:44px}
+#scr-home .ferry .dock .quickgame{background:white;box-shadow:0 3px #9cb6c6}
+#scr-home .ferry .dock .lastplay{background:#e4f7f4!important;box-shadow:0 3px #007b71}
+#scr-home .port:has(.pier162){background:#ecf6fa;box-shadow:0 6px #375c73;max-height:96dvh;overflow:auto}
+#scr-home .pier162 header{padding:16px 20px;min-height:clamp(90px,19dvh,145px);background-size:165% auto;align-items:flex-start}
+#scr-home .pier162 header b{background:#14374f;font-size:clamp(20px,2.5vw,27px);border:2px solid white}
+#scr-home .pier162 .picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 17px 23px}
+#scr-home .pier162 .picks button{display:flex;flex-direction:row;justify-content:start;gap:12px;text-align:left;max-width:none;border-radius:24px;padding:7px 12px 7px 4px;background:white;box-shadow:0 4px #b4cbd5;min-height:100px}
+#scr-home .pier162 .picks button:is(:first-child:nth-last-child(odd)){grid-column:1/-1}
+#scr-home .pier162 .picks .emblem{width:clamp(72px,13dvh,119px);height:clamp(72px,13dvh,119px);flex:none;border-radius:40%;background:#eef9f7}
+#scr-home .pier162 .picks b{color:#11384e;display:block;font-size:clamp(17px,2.1vw,24px);line-height:1.4}
+#scr-home .pier162 .picks small{color:#40586a;font-size:clamp(14px,1.64vw,18px);line-height:1.4;display:block}
+#scr-home .pier162 .picks i{margin-left:auto;flex:none;text-align:center;width:32px;line-height:32px;color:white;background:var(--ink);font-size:26px;border-radius:50%;font-style:normal}
+#scr-home .pier162 .picks button[data-contact] .emblem{background:#ffebad}
+@media(max-width:860px){#scr-home .isle>span{font-size:clamp(12px,1.88vw,17px)}#scr-home .pier162 .picks{gap:12px;padding:12px 12px 20px}#scr-home .pier162 .picks button{gap:6px}}
+@media(max-width:680px){#scr-home .pier162 .picks{grid-template-columns:1fr}#scr-home .pier162 .picks .emblem{width:62px;height:62px}#scr-home .pier162 .picks button{min-height:74px}#scr-home .isle small{font-size:10px}#scr-home .sea .return162 span:last-child{display:none}#scr-home .sea .return162{padding:2px}}
+@media(max-height:495px){#scr-home .pier162 header{min-height:55px;padding:6px 12px}#scr-home .pier162 .picks button{min-height:60px;padding:2px 10px}#scr-home .pier162 .picks .emblem{width:56px;height:56px}}
+
+
+/* The guide follows only its five preceding island buttons. Avoid making
+   every change to data-contact in the whole app a :has() dependency. */
+#scr-home .pilot .smile163{transform-box:fill-box;transform-origin:center}
+#scr-home .sea>.isle[data-contact] ~ .pilot .smile163{fill:#6d3637}
+#scr-home .isle[data-contact] .badge159{background:#dbf6ed;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.motion-off):not(.calm) .sea .gaze163{transition:transform 110ms ease-out}
+ .sea>.isle[data-island="0"][data-contact] ~ .pilot{--gaze163:-5px,-5px}
+ .sea>.isle[data-island="1"][data-contact] ~ .pilot{--gaze163:0,-7px}
+ .sea>.isle[data-island="2"][data-contact] ~ .pilot{--gaze163:5px,-5px}
+ .sea>.isle[data-island="3"][data-contact] ~ .pilot{--gaze163:-5px,3px}
+ .sea>.isle[data-island="4"][data-contact] ~ .pilot{--gaze163:5px,3px}
+ body:not(.motion-off):not(.calm) .sea .gaze163{transform:translate(var(--gaze163,0,0))}
+}
+
+
+/* The island sign also works as a handle. Touching water never launches a game. */
+#scr-home .sea .isle{touch-action:none;-webkit-touch-callout:none}
+#scr-home .sea .isle>span>b{display:grid;place-items:center;line-height:1.24;font-family:system-ui;font-size:1.06em;padding-bottom:.24em;height:1.26em}
+#scr-home .sea .isle:is([data-island="3"],[data-island="4"])>span>b{padding:.23em 0 0}
+#scr-home .sea .isle:is(.leaving164,[data-contact])>span{outline:4px solid white;box-shadow:0 0 0 8px var(--ink);translate:0 3px}
+#scr-home .sea .slide164{position:absolute;z-index:8;inset-inline:2%;display:flex;align-items:center;flex-direction:column;gap:7px;pointer-events:none}
+.slide164.south{bottom:3%}.slide164.north{top:3%;flex-direction:column-reverse!important}
+#scr-home .slide164 strong{background:#123650;color:white;border-radius:24px;padding:.32em 1.3em;font-size:clamp(16px,2vw,21px);line-height:1.38;box-shadow:0 2px #092639}
+.slide164>div{display:grid;grid-template-columns:repeat(var(--games),minmax(0,1fr));width:min(calc(var(--games) * 205px),100%);border:4px solid white;background:#e8f5fa;box-shadow:0 5px 0 #16344bbc;border-radius:30px;padding:7px;gap:8px;pointer-events:auto}
+#scr-home .slide164 [data-start]{position:relative;display:grid;justify-items:center;align-content:center;gap:0;border:3px solid transparent;min-width:0;border-radius:22px;background:white;color:#16364f;padding:4px 0 8px;box-shadow:0 2px #bdd6db;font-size:clamp(14px,1.78vw,22px)}
+.slide164 .emblem{width:clamp(68px,13dvh,108px);height:clamp(68px,13dvh,108px);font-size:52px}
+.slide164 small{display:none}
+#scr-home .slide164 button.moored164{border-color:#072c45;background:var(--ink);color:white;box-shadow:0 3px #092837}
+#scr-home .slide164 button.moored164 .emblem{translate:0 -5px}
+@media(max-height:550px),(max-width:670px){.slide164 .emblem{width:50px;height:50px}.slide164>div{gap:3px;padding:3px}#scr-home .slide164 [data-start]{font-size:12px}#scr-home .slide164 strong{font-size:13px}}
+/* Open pier. The upper row is centered on three different playable objects. */
+@media(min-width:681px) and (min-height:530px){
+ #scr-home .port:has(.pier162){width:min(910px,94vw);background:#f1f8fb}
+ #scr-home .pier162 header{background-size:228% auto;min-height:clamp(78px,17dvh,156px)}
+ #scr-home .pier162 .picks{gap:clamp(11px,2dvh,17px);padding:clamp(11px,2.5dvh,21px) 18px 24px}
+ #scr-home .pier162 .picks button{position:relative;isolation:isolate;overflow:hidden;flex-direction:column;text-align:center;border-radius:28px;gap:1px;align-items:center;justify-content:center;min-height:0;padding:3px 8px clamp(7px,1.8dvh,17px);border:2px solid white;background:#fff;box-shadow:0 4px #aac8d5}
+ #scr-home .pier162[data-seats="5"] .picks{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #scr-home .pier162[data-seats="5"] .picks button:nth-child(n){grid-column:span 2}
+ #scr-home .pier162[data-seats="5"] .picks button:nth-last-child(-n+2){grid-column:span 3;flex-direction:row;text-align:left;gap:10px;padding:11px}
+ #scr-home .pier162 .picks :is(button,button[data-contact]) .emblem{width:clamp(80px,17.2dvh,165px);height:clamp(80px,17.2dvh,165px);position:relative;background:none}
+ #scr-home .pier162[data-seats="2"] .emblem{width:clamp(120px,30dvh,239px);height:clamp(120px,30dvh,239px)}
+ #scr-home .pier162 .emblem:before{content:"";z-index:-1;position:absolute;inset:14% -16% 8%;border-radius:50% 56% 44% 59% / 60% 50% 56% 47%;background:#d7f4f3;rotate:-7deg}
+ #scr-home .pier162 button:nth-child(2n) .emblem:before{rotate:5deg;background:#fde6de}
+ #scr-home .pier162 button:nth-child(3n) .emblem:before{background:#e6e7fd}
+ #scr-home .pier162 button:nth-child(4n) .emblem:before{background:#e4f2d9}
+ #scr-home .pier162 .picks button:nth-last-child(-n+2) .emblem:before{inset-inline:-4%}
+ #scr-home .pier162 .picks i{position:absolute;right:11px;top:11px;display:grid;place-items:center;text-align:center;width:28px;height:28px;line-height:1;font-family:system-ui}
+ #scr-home .pier162 .picks button:is(:focus-visible,[data-contact]){border-color:var(--ink);box-shadow:0 4px var(--ink)}
+ #scr-home .pier162 .picks button:is([data-contact],:active) .emblem:before{background:#c7effb;rotate:0deg}
+ #scr-home .pier162 .picks b{font-size:clamp(21px,2.5vw,27px)}
+ #scr-home .pier162 .picks small{font-size:clamp(16px,1.76vw,21px);font-weight:600}
+}
+@media(min-width:681px) and (max-width:880px){#scr-home .pier162[data-seats="5"] .picks button:nth-last-child(-n+2){flex-direction:column;text-align:center;gap:1px;padding:3px 8px 13px}}
+
+
+
+#scr-home .sea button.isle:is(.leaving164,:focus:not(:focus-visible)){outline:0!important;box-shadow:none!important}
+
+
+
+@media(min-width:681px) and (min-height:530px){
+ #scr-home .pier162[data-seats="5"] .picks button:nth-child(-n+3) .emblem{width:min(71%,clamp(80px,17.2dvh,165px));height:auto;aspect-ratio:1}
+ #scr-home .pier162[data-seats="5"] .picks button:nth-child(-n+3) .emblem:before{inset-inline:-12%}
+}

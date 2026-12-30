@@ -274,15 +274,15 @@
 .starbus161{position:relative;flex-shrink:0;width:min(58%,89vh,670px);aspect-ratio:62/30}
 .busBody161{display:block;width:100%;height:100%}
 .starbus161>b{position:absolute;display:flex;align-items:center;justify-content:center;right:9%;top:36%;width:10%;height:17%;color:#fff7c0;line-height:1;font-size:clamp(22px,3.5vw,48px)}
-.seats161{position:absolute;left:9%;top:12%;width:68%;height:50%;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);gap:4% 2%}
-.seats161 span{display:grid;place-items:center;border-radius:18% 18% 12% 12%;background:#fefae7;overflow:hidden;box-shadow:0 0 0 3px #803f20,inset 0 4px 1px #d2dfcc}
-.seats161 span:empty:before{content:'';display:block;width:48%;height:5px;border-radius:8px;background:#d1c8a5}
-.seats161 svg{height:90%;width:94%;animation:seat161 .16s ease-out}
+.starbus161 .seats161{position:absolute;left:9%;top:12%;width:68%;height:50%;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);gap:4% 2%}
+.starbus161 .seats161 span{display:grid;place-items:center;border-radius:18% 18% 12% 12%;background:#fefae7;overflow:hidden;box-shadow:0 0 0 3px #803f20,inset 0 4px 1px #d2dfcc}
+.starbus161 .seats161 span:empty:before{content:'';display:block;width:48%;height:5px;border-radius:8px;background:#d1c8a5}
+.starbus161 .seats161 svg{height:90%;width:94%;animation:seat161 .16s ease-out}
 @keyframes seat161{from{transform:translateY(30%)}}
 .starbus161.full{animation:go161 .42s ease-out}
 @keyframes go161{33%{transform:translate(-1%,1%) rotate(-.4deg)}75%{transform:translate(2%,-1%) rotate(.4deg)}}
-.still .seats161 svg,.still .starbus161.full,.calm .starbus161.full{animation:none}
-@media(prefers-reduced-motion:reduce){.seats161 svg,.starbus161.full{animation:none}}
+.still .starbus161 .seats161 svg,.still .starbus161.full,.calm .starbus161.full{animation:none}
+@media(prefers-reduced-motion:reduce){.starbus161 .seats161 svg,.starbus161.full{animation:none}}
 .starbus161.clue .seats161 span:empty{outline:3px dashed #145777;outline-offset:-6px}
 .ticketSum161{width:36%;background:#fffdf4;color:#184259;border:4px solid white;box-shadow:0 6px 0 #4e75674d;padding:18px 8px;text-align:center;border-radius:28px;display:grid;gap:14px;font-size:clamp(17px,2.45vw,31px);font-weight:900}
 .ticketSum161.over{color:#8d4221}
@@ -354,4 +354,16 @@
  .cord161{padding-block:20px}
  .cord161 span{max-width:16vh}
  #rush-dom .beads161 button:not(.undo161){width:18vh}
+}
+
+
+#rush-dom button.rb-helper161{touch-action:none;cursor:grab}
+.rb-plant161.soil164:after{content:"";position:absolute;inset:9% 19% 2%;border:4px dashed #176753;border-radius:47% 47% 30% 30%;pointer-events:none}
+.rb-plant161.soil164.water164:after{border-style:solid;border-color:#117766;background:#8dffd621;box-shadow:0 0 0 3px white}
+.rb-garden161 .sow164{position:absolute;top:0;left:0;width:60px;height:60px;z-index:7;pointer-events:none}
+.rb-garden161 .rb-plant161{isolation:isolate;z-index:1}
+.rb-garden161 .rb-gift161{left:10%;top:18%}
+.rb-invite161{background:#fffeff}
+@media(orientation:portrait){
+ .rb-garden161 .rb-plant161{width:min(89%,55vh)}
 }

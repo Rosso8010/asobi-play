@@ -39,9 +39,12 @@ const PlayMotion=(()=>{
    }
    return {c,v,h,glow,path,oval,rect,line,at,shine,eye}
  }
- function board(canvas,w,h,density=2){
-   canvas.width=w*density;canvas.height=h*density;
-   const c=canvas.getContext('2d');c.scale(density,density);c.lineJoin='round';c.lineCap='round';
+ function board(canvas,w,h,density=2,keepBuffer=false){
+   // Repeated bridge attempts have a constant backing size and draw an entire frame.
+   if(!keepBuffer||canvas.width!==w*density||canvas.height!==h*density){
+     canvas.width=w*density;canvas.height=h*density;
+   }
+   const c=canvas.getContext('2d');c.setTransform(density,0,0,density,0,0);c.lineJoin='round';c.lineCap='round';
    return art(c)
  }
  // Finite shots never run in the background or hold up scores.
@@ -138,12 +141,20 @@ const PlayMotion=(()=>{
 
  // A half-built span uses six real boards and a capped end.
  function bridge(canvas,player,count,cross,demo,quiet,arrived,extend=false){
-   const {c,at,v,h,line,rect,oval,shine,path}=board(canvas,1000,400,1.5);
+   // The river uses only x=80..944, y=96..320 of the 1000x400 scene, including
+   // the shadow and final glints. Keep 1.5 pixels per world unit and translate
+   // by whole device pixels. The matching viewport is .timber in spark.css.
+   const {c,at,v,h,line,rect,oval,shine,path}=board(canvas,864,224,1.5,true);
+   c.translate(-80,-96);
+   let waiting=false;
    const wait=demo?630:0,n=count*6,wood='#663724',rope='#804121';
    const length=568,dx=length/12,edge=216;
    function draw(now){
-     c.clearRect(0,0,1000,400);
-     const t=now-wait+(extend?246:0),u=clamp((t-805)/1160),x=150+680*u;
+     const t=now-wait+(extend?246:0);
+     if(t<0&&waiting)return;
+     waiting=t<0;
+     c.clearRect(80,96,864,224);
+     const u=clamp((t-805)/1160),x=150+680*u;
      const hop=Math.abs(Math.sin(u*6*pi)),touch=(1-hop)**2;
      if(cross){
        player.style.left=x/10+'%';player.style.top=46-hop*8.5+'%';
@@ -416,7 +427,7 @@ const PlayMotion=(()=>{
    return {wings,net,mole,chick,shine,quiet}
  }
  // Tap toys keep progress in the question. Animation can be interrupted by another tap.
- function growth(canvas,kind,total,clock){
+ function growth(canvas,kind,total,clock,recipe=[]){
    const {c,at,oval,path,rect,line,shine,v,h,glow,eye}=board(canvas,480,432);
    c.translate(80,106);
    const {chick}=animals(c);
@@ -470,39 +481,52 @@ const PlayMotion=(()=>{
    }
    function jumpOffset(end){return Math.sin(pi*end)*44}
    function flower(n,u,end,bump){
-     const amount=n?(n-1+u)*6/total:0,grow=clamp(amount/4.5),open=ease((amount-3.3)/2.7);
-     const y=195-104*grow,x=160+9*bump;
-     oval(160,296,97,12,'#76392a4d');
-     c.beginPath();c.moveTo(160,247);c.quadraticCurveTo(145,164,x,y);
-     c.strokeStyle=leaf;c.lineWidth=12;c.stroke();c.strokeStyle='#8cc752';c.lineWidth=6;c.stroke();
-     for(const i of [-1,1]){
-       at(157,210-29*grow+(i===1?-16:0),-.12*i,()=>{
-         path('M0 0 Q7 -48 69 -39 Q55 10 0 0Z',v(-40,45,'#cbe550','#53ad5e','#269469'),leaf,3);
-         path('M4 -2Q30 -22 57 -32',null,'#e6fda1',2.5)
-       },i*(.44+grow*.66),.55+grow*.57)
+     // One real step -> one petal, starting at twelve o'clock and growing clockwise.
+     // Shape as well as colour identifies the two motifs in the repeated sequence.
+     const growth=n?(n-1+u)/total:0,cx=160+5*bump,cy=128-83*growth;
+     const petals=total===9?.81:total===6?1:1.12;
+     oval(160,295,101,13,'#76392a40');
+     c.beginPath();c.moveTo(160,225);c.quadraticCurveTo(149,158,cx,cy);
+     c.strokeStyle=leaf;c.lineWidth=15;c.stroke();c.strokeStyle='#78be5b';c.lineWidth=8;c.stroke();
+     for(const sign of [-1,1]){
+       at(156,198-(sign===1?18:1),-.16,()=>{
+         path('M0 0Q0-51 75-45Q61 12 0 0Z',v(-48,56,'#b0ea71','#56b96f','#259972'),leaf,3);
+         path('M4-3Q32-25 59-35M28-20l4-14M36-24l10 1',null,'#edffa9',3);
+       },sign*(.73+growth*.52),.75+growth*.48)
      }
-     if(amount>1){
-       const size=.18+.82*clamp((amount-1)/4);
-       at(x,y,0,()=>{
-         for(let j=0;j<10;j++){
-           const angle=tau*j/10;
-           at(0,0,(angle>pi?angle-tau:angle)*(.1+.90*open),()=>{
-             oval(0,-41,22,39,v(-80,78,j%2?'#ffbcab':'#ffd4e4','#ff648e','#c93974'),'#b13864',2.8);
-             path('M-10 -46 Q-13 -59 -3 -68',null,'#ffffff89',4)
-           })
-         }
-         if(open>.02)at(0,0,0,()=>{
-           oval(0,0,32,32,glow(-9,-18,48,'#fff397','#ffbe2b','#fb8122'),'#ad4a22',3);
-           eye(-12,-3,4,0,end>.65);eye(12,-3,4,0,end>.65);
-           path('M-6 8Q0 16 6 8',null,ink,3);
-         },open)
-       },size*(1+.08*bump))
+     at(cx,cy,0,()=>{
+       for(let i=0;i<n;i++){
+         const sun=recipe[i]===1;
+         const size=i===n-1?.12+.88*u+.09*bump:1;
+         at(0,0,tau*i/total,()=>{
+           if(sun){
+             path('M0-20C-33-31-47-92-16-100Q0-107 16-100C47-92 33-31 0-20Z',v(-106,85,'#ffcc91','#ff8b60','#e45b52'),'#aa4e41',3.8);
+             oval(0,-74,12,12,'#ffe79c','#a95435',2);
+             for(let i=0;i<8;i++){const a=i*pi/4,x=Math.cos(a),y=Math.sin(a);line(16*x,-74+16*y,20*x,-74+20*y,'#fff3b8',3)}
+           }else{
+             path('M0-20C-33-38-49-72 0-111C49-72 33-38 0-20Z',v(-105,85,'#a8f8ff','#55c5ee','#7198e9'),'#266592',3.8);
+             path('M0-91Q-25-58 0-56Q25-58 0-91Z','#f0ffff','#2c80b2',2);
+             path('M-20-72L-16-79',null,'#ffffffc7',4)
+           }
+         },petals*size,size)
+       }
+       if(!n){
+         path('M-2-31Q-13-65-34-60Q-33-32-2-31M-3-29Q8-74 37-65Q34-31-3-29Z','#7ed67c',leaf,3)
+       }
+       oval(0,0,37,37,glow(-9,-18,55,'#fff7ab','#ffdc56','#ffa645'),'#9a512d',4);
+       eye(-14,-4,4.8,0,end>.56);eye(14,-4,4.8,0,end>.56);
+       oval(-22,6,5,3,'#f48750');oval(22,6,5,3,'#f48750');
+       path(end>.5?'M-8 6Q0 23 8 6Z':'M-6 7Q0 15 6 7',end>.5?ink:null,ink,3.6)
+     },.86+.14*growth);
+     path('M85 222H235L221 280Q218 296 206 296H114Q102 296 99 280Z',h(85,150,'#be5a3d','#faaf73','#f3804d','#b34928'),'#874030',4);
+     oval(160,219,86,17,'#ef9d70','#813523',4);oval(160,218,74,11,'#773b29');
+     rect(73,219,174,26,9,v(219,26,'#ffd6b5','#ff9154','#d05f36'),'#93422d',3);
+     const step=Math.min(24,113/total);
+     for(let j=0;j<total;j++){
+       const x=160+(j-(total-1)/2)*step;
+       if(j<n)shine(x,268,step*.47,recipe[j]?'#fff693':'#c3fbff');
+       else oval(x,268,step*.27,step*.27,'#ab4928')
      }
-     path('M85 222H235L221 280Q218 296 206 296H114Q102 296 99 280Z',h(85,150,'#af4c30','#ffb576','#f37b42','#b34928'),'#91452f',4);
-     oval(160,219,86,17,'#e59953','#813523',4);
-     oval(160,218,74,11,'#773b29');
-     rect(73,219,174,26,9,v(219,26,'#ffdaa2','#ff9154','#cd592b'),'#944128',3);
-     for(let i=-2;i<=2;i++)shine(160+i*21,267,8,'#fff0aa');
    }
    function rocket(n,u,end,bump){
      const lift=ease((end-.14)/.86),fuel=n?n-1+u:0;
@@ -531,12 +555,17 @@ const PlayMotion=(()=>{
      },1-.44*lift)
    }
    const paint=kind==='egg'?egg:kind==='rocket'?rocket:flower;
-   let frame=0;
+   let frame=0,resume=0;
    return n=>{
-     cancelAnimationFrame(frame);
+     cancelAnimationFrame(frame);clock.clearTimeout(resume);
      const start=clock.now(),duration=n===total?800:230;
      function draw(){
        if(!canvas.isConnected)return;
+       if(clock.isPaused?.()){
+         // The quest clock is frozen under the break sheet. Let its own resume
+         // queue wake this animation once, instead of requesting an unchanged frame.
+         resume=clock.setTimeout(draw,1);return
+       }
        const f=!n||still()?1:clamp((clock.now()-start)/duration);
        c.clearRect(-80,-106,480,432);
        const end=n===total?ease(f):0;

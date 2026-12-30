@@ -108,3 +108,154 @@ body:has(.screen.active .finishRow161:not([hidden])) #shared-star-toast{bottom:a
  #scr-hiragana .signed161 .read-play,#scr-abc .signed161 .read-play{left:7px;font-size:15px;padding:4px}
  .finishRow161 button.kj-next-stage{font-size:16px;gap:4px}
 }
+
+/* Letter workshop. Keep the paper exactly aligned with the existing stroke data. */
+#abc-stage,.book-abc{--deskInk:#1b608e;--deskBase:#e0f2fa;--deskRim:#83bdde}
+#hg-stage,.book-hiragana{--deskInk:#9b4051;--deskBase:#ffede9;--deskRim:#ec998d}
+#kt-stage,.book-katakana{--deskInk:#076653;--deskBase:#e0f5ec;--deskRim:#82cbb2}
+#kj-stage,.book-kanji{--deskInk:#774428;--deskBase:#f9f1e3;--deskRim:#d2a369}
+.stage.workbook164{background:var(--deskBase);border-radius:27px}
+.workbook164 canvas.fill{background:radial-gradient(circle at 1px 1px,#31588311 1px,transparent 1.5px) 0 0/18px 18px,linear-gradient(#ffffffed 0 68px,#ffffff4a 68px),var(--deskBase)}
+.workbook164 .word-picture .frame164,.example164 .frame164{display:grid;width:100%;height:100%;min-width:0;min-height:0;place-items:center}
+.frame164 .stamp164,.frame164 .plush,.frame164>svg,.figure164 .stamp164{display:flex;width:100%!important;height:100%!important;min-height:0;min-width:0;justify-content:center;align-items:center;line-height:1.1;pointer-events:none}
+#scr-hiragana .workbook164 .word-picture,#scr-abc .workbook164 .word-picture,#scr-kanji .workbook164 .word-picture,#scr-katakana .workbook164 .word-picture{
+ pointer-events:auto;touch-action:manipulation;background:white;border-radius:21px;border:2px solid var(--deskRim);box-shadow:0 4px var(--deskRim);
+ display:grid;grid-template-rows:minmax(0,1fr) auto;gap:1px;width:var(--icon164,106px);height:calc(var(--icon164,106px) + 19px);padding:3px 5px 6px;place-items:center;
+ font-size:calc(var(--icon164,106px)*.49);color:var(--deskInk);cursor:pointer;top:var(--artY,73px);left:var(--artX,14px)
+}
+.workbook164 .word-picture[hidden]{display:none!important}
+.workbook164 button.word-picture:active,.workbook164 button.word-picture[data-contact]{translate:0 2px}
+.workbook164 button.word-picture.word-done:after{display:none}
+.workbook164 .name164{display:block;color:var(--deskInk);font-weight:850;line-height:1.18;font-size:clamp(14px,1.65vw,20px);white-space:nowrap}
+.workbook164 .name164:after{content:' ›';font-weight:900}
+.workbook164 .trace-extra{background:#fff;color:var(--deskInk);border:2px solid var(--deskRim);box-shadow:0 3px var(--deskRim)}
+.workbook164 .traceTools158 button{border-radius:16px}
+.workbook164 .traceTools158 button.side160{color:white;background:var(--deskInk);border-color:var(--deskInk)}
+.workbook164[data-desk=wide]{--icon164:clamp(114px,min(14vw,19vh),160px);--artY:81px;--artX:clamp(24px,4vw,60px)}
+body .screen .workbook164[data-desk=wide] .traceTools158{left:var(--artX);top:calc(var(--artY) + var(--icon164) + 35px);gap:10px}
+body .screen .workbook164[data-desk=wide] .traceTools158 button{width:var(--icon164);padding:4px 3px;font-size:clamp(15px,1.65vw,20px)}
+.workbook164[data-desk=tall]{--artY:5px;--artX:11px;--icon164:82px}
+.workbook164[data-desk=tall] .name164{font-size:12px}
+.workbook164[data-desk=tall] .name164:after{content:''}
+.workbook164[data-desk=tall] .trace-extra{top:42px}
+body .screen .workbook164[data-desk=tall] .traceTools158{flex-direction:row;left:112px;top:76px;bottom:auto;gap:7px}
+body .screen .workbook164[data-desk=tall] .traceTools158 button{width:auto;min-width:83px;font-size:16px;line-height:1.15;padding:5px 10px}
+.workbook164[data-desk=small]{--icon164:69px;--artY:74px;--artX:10px}
+.workbook164[data-desk=small] .name164{font-size:11px}
+.workbook164[data-desk=small] .name164:after{content:''}
+@media(max-height:625px){.workbook164[data-desk=wide]{--icon164:109px;--artY:74px}}
+/* Fold-out games use a single illustration, one clue and a small set of choices. */
+dialog.book164{width:min(726px,95vw);background:var(--deskBase);color:#14364a;border:4px solid white}
+.book164 .page164{display:flex;flex-flow:column;align-items:stretch;gap:16px}
+.book164 .story164,.book164 .rack164,.book164 .turn164{display:flex;align-items:center;justify-content:center;gap:clamp(7px,1.6vw,21px)}
+.book164 .story164{background:#fff;border-radius:24px;min-height:137px;padding:10px;gap:19px;font-size:clamp(21px,4vw,41px);min-width:0}
+.story164 .from164{font-size:clamp(22px,3.4vw,37px);letter-spacing:.025em;display:grid;place-items:center;min-width:96px}
+.from164 b,.ends164 .tested b,.story164 .turned{color:var(--deskInk);background:var(--deskBase);border-radius:10px;padding-inline:3px}
+.book164 .turn164{flex-wrap:wrap}
+.book164 .example164,.figure164{display:grid;place-items:center;flex:none;width:clamp(74px,16vh,132px);height:clamp(74px,16vh,132px);font-size:clamp(45px,9vh,84px)}
+.rack164 .figure164{width:clamp(56px,10vh,86px);height:clamp(56px,10vh,86px);font-size:clamp(40px,7vh,70px)}
+.book164 .rack164 button{border:2px solid var(--deskRim);box-shadow:0 5px var(--deskRim);background:#fff;color:var(--deskInk);font-size:clamp(38px,6vw,58px);min-width:clamp(65px,13vw,112px);min-height:78px;flex:0 1 auto;display:grid;place-items:center;padding:6px 13px;font-weight:850;opacity:1;border-radius:22px;line-height:1.25}
+.book164 .rack164 button:active:enabled{translate:0 4px;box-shadow:0 1px var(--deskRim)}
+.book164 .rack164 .found{background:var(--deskInk);color:#fff}
+.book164 .turn164 button{min-height:46px;padding:6px 15px;font-size:18px;line-height:1.2}
+.book164 .story164 .sentence164{font-size:clamp(23px,3.8vw,37px);line-height:1.62}
+.book164 .story164 :is(.sentence164,.split164) b{display:inline-block;min-width:1.25em;border-radius:10px;color:var(--deskInk);background:var(--deskBase);outline:2px dashed var(--deskRim);margin-inline:5px}
+.book164 .rack164 button.pair164{min-width:46px;font-size:clamp(24px,4vw,39px);gap:3px}
+.book164 .rack164 .pair164 i{font-style:normal;font-size:18px;opacity:.8}
+.book164 .pair164[aria-pressed=true] span,.book164 .pair164[aria-pressed=false] b{opacity:.52}
+.book164 .pair164[aria-pressed=false] span,.book164 .pair164[aria-pressed=true] b{background:var(--deskBase);border-radius:8px;padding:0 3px}
+.book-hiragana .rack164 button{min-width:0;font-size:clamp(16px,2.4vw,24px);padding:5px 8px 10px;flex:1;border-radius:20px}
+.book-hiragana .rack164 .tested b,.book-hiragana .rack164.ends164 button b{border-bottom:4px solid var(--deskRim);border-radius:2px}
+.book164 p{min-height:1.5em;line-height:1.4;margin-bottom:4px}
+@media(max-width:600px),(max-height:555px){
+ .book164 .page164{gap:11px}.book164 .story164{min-height:82px;gap:4px}
+ .book164 .story164 .from164{min-width:48px;font-size:19px}
+ .book164 .example164,.story164 .figure164{width:64px;height:64px;font-size:42px}
+ .book164 .rack164 button{padding:5px 6px}.book164 .rack164 button.pair164{padding:3px;font-size:21px}
+ .book164 .turn164 button{font-size:15px}
+}
+
+
+
+/* The top corner stays clear of the inset square on a tall iPad. */
+#scr-kanji .workbook164[data-desk=tall] .word-picture{height:66px;width:87px;font-size:33px;padding:2px 4px 4px}
+#scr-kanji .workbook164[data-desk=tall] .trace-extra{top:29px}
+dialog.book164 .rack164 button.pair164[aria-pressed=true]{background:#0c6458;color:white;border-color:#0c6458;box-shadow:0 4px #053c33}
+dialog.book164 .rack164 .pair164[aria-pressed=true] b{background:none;color:white;border-bottom:3px solid #91f0db;border-radius:0}
+dialog.book164 .rack164 .pair164[aria-pressed=true] span,dialog.book164 .rack164 .pair164[aria-pressed=false] b{opacity:.77}
+dialog.book164 .turn164 button[aria-pressed=true]{background:var(--deskInk);color:white}
+dialog.book164 .rack164 button.tested:not(.found){border-style:dashed}
+.book164 .turn164 button:active{translate:0 2px}
+@media (max-width:620px){#scr-abc .signed161 .read-play{bottom:82px}}
+
+
+
+.book-hiragana .rack164 button.particle164{font-size:clamp(32px,5vw,48px);max-width:132px;padding-block:15px}
+
+
+
+dialog.book164 .rack164 .pair164.stretch164{min-width:28px;align-self:stretch;opacity:1;color:#456470;border:none;background:none;box-shadow:none;font-weight:900}
+
+
+
+dialog.tally164{background:#f5f9fb;width:min(94vw,830px);max-height:96dvh}
+dialog.tally164 .play-row{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px}
+dialog.tally164 .sheet164{width:clamp(330px,61dvh,450px);aspect-ratio:1;background:white;border-radius:25px;position:relative;border:2px solid #d2e3e9}
+.sheet164 svg{display:block;width:100%;height:100%}
+dialog.tally164 .sheet164 button{position:absolute;translate:-50% -50%;min-width:44px;width:max(44px,12%);min-height:44px;height:max(44px,12%);border-radius:50%;padding:0;display:grid;place-items:center;font-size:24px;font-weight:900;box-shadow:none;background:transparent;line-height:1;border:2px dashed #1c3447ad}
+dialog.tally164 .sheet164 button:not(:disabled):active{background:#fffa;transform:scale(.95)}
+dialog.tally164 .sheet164 button:disabled{background:#0c655d;color:white;border:3px solid #fff;opacity:1}
+dialog.tally164 .marks164{width:min(30vw,226px);display:grid;align-content:center;gap:13px;color:#114f64}
+.marks164 output{font-size:clamp(32px,6vw,57px);font-weight:bold;line-height:1.24;text-align:center}
+dialog.tally164 .marks164 button{background:#d7f4ee;min-height:50px;font-size:clamp(15px,2vw,21px);border-radius:17px}
+dialog.tally164 p{font-size:clamp(16px,2.2vw,22px);margin:5px}
+@media(max-width:740px),(orientation:portrait){dialog.tally164 .marks164{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.marks164 output{grid-column:1/-1}dialog.tally164 .sheet164{width:min(88vw,49dvh,444px)}}
+
+/* Lift one picture onto the wide white page or sweep through the kana. */
+dialog.book164 .rack164 button{touch-action:none}
+.book164 .cards164 button{position:relative}
+.book164 .cards164 button:enabled::before{content:'';position:absolute;left:50%;top:-1px;width:12px;height:7px;translate:-50% -50%;clip-path:polygon(0 100%,50% 0,100% 100%);background:var(--deskInk)}
+.book164.posting164 .story164{outline:3px dashed var(--deskInk);outline-offset:-3px}
+.book164.posting164 .story164.docked164{outline:4px solid var(--deskInk);background:#f1fffb}
+.book164 .cards164 .lift164{opacity:.56;border-style:dashed}
+.book164 .inHand164{position:absolute;left:0;top:0;z-index:4;pointer-events:none;display:grid;place-items:center;width:65px;height:65px;background:var(--deskInk);color:#fff;font-size:43px;line-height:1.15;border-radius:18px;border:3px solid white;box-shadow:0 4px 6px #15344c40}
+.book164 .inHand164 .figure164{width:56px;height:56px;font-size:40px}
+.book164 .another164{display:inline-grid;vertical-align:middle;place-items:center;width:36px;height:36px;font-size:25px;margin-inline-end:7px;line-height:1}
+.book164.sweep164 .edge164{outline:3px solid var(--deskInk);outline-offset:3px}
+.book164.sweep164 .pair164{transition:none}
+.book-abc .split164,.book-abc .rack164 button{font-family:"Avenir Next","Trebuchet MS","Segoe UI",sans-serif}
+
+/* My letter becomes the first letter on the picture card, without moving its neighbour. */
+dialog.play-dialog.seal164{width:min(674px,95vw);padding:18px 24px 15px;border:4px solid #fff;border-radius:32px;background:#e4f5fb;color:#123954}
+.seal164 h2{padding:4px 88px;font-size:clamp(22px,3vw,30px);line-height:1.3;margin:0 0 10px}
+.seal164 .close-play{position:absolute;right:14px;top:12px;margin:0;min-height:44px;padding:6px 13px;background:#fff}
+.seal164 .stampBoard164{display:flex;flex-direction:column;gap:12px;align-items:center}
+.seal164 .post164{position:relative;display:flex;gap:34px;align-items:center;justify-content:center;height:clamp(76px,13vh,108px);color:#206589;line-height:1;font-size:36px;font-weight:900}
+.seal164 .post164 span{align-self:flex-end}
+.seal164 .post164 .letter158{height:100%;width:auto;aspect-ratio:1;margin:0;box-sizing:border-box;border:2px solid #3d86a8;box-shadow:0 4px #91bdcf;touch-action:none;background:#fff;cursor:grab;border-radius:21px;transition:box-shadow 90ms}
+.seal164 .post164.inTransit164 .letter158{cursor:grabbing;border:3px solid #14705d;box-shadow:0 5px 12px #23465435;background:#f3fff7;pointer-events:none}
+.seal164 .pairDone164 strong{font-size:clamp(32px,5vw,46px);letter-spacing:.05em;line-height:1.1;color:#0a695a}
+.seal164 .initial157{width:100%;flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,22px)}
+.seal164 .initial157>button{display:flex;flex-direction:column;align-items:stretch;justify-content:space-evenly;width:100%;height:clamp(180px,31vh,260px);padding:7px 8px;gap:4px;background:#fff;border:3px solid #a1cbdc;box-shadow:0 4px #a1cbdc;border-radius:25px;min-width:0;margin:0;opacity:1}
+.seal164 .initial157>button:active:enabled{box-shadow:0 1px #a1cbdc;translate:0 3px}
+.seal164 .initial157>button.aim164{border-color:#0a7e69;box-shadow:0 4px #0a7e69;background:#f1fff6}
+.seal164 .initial157>button.joined164{border-color:#117555;box-shadow:0 4px #117555;background:#edfff6}
+.seal164 .initial157>button.peek164{border-color:#90b3bf;background:#f4f9fd}
+.seal164 .initial157>button .cardFace164{width:100%;height:auto;flex:1;min-height:0;display:grid;place-items:center}
+.seal164 .cardFace164 .stamp164{width:100%;height:clamp(90px,17vh,155px);max-height:100%}
+.seal164 .initial157>button .slot164{width:100%;height:54px;min-height:54px;display:flex;align-items:center;justify-content:center;font-size:clamp(19px,3vw,30px);font-weight:800;color:#163750}
+.seal164 .slot164 b{display:grid;place-items:center;min-width:47px;min-height:47px;border:2px dashed #497b94;background:#f1f8fd;border-radius:14px}
+.seal164 .peek164 .slot164 b{background:#ffebcd;border-style:solid;border-color:#eebf80;color:#7a4819;margin-right:2px}
+.seal164 .initial157 .slot164 canvas.letter158{display:block;width:54px;height:54px;touch-action:auto;border:2px solid #98cdb7;border-radius:14px;margin:0 2px 0 0;box-sizing:border-box;pointer-events:none}
+.seal164 p[role=status]{min-height:1.4em;margin:13px 0 6px;line-height:1.4;font-size:clamp(17px,2.2vw,22px);font-weight:800}
+.seal164 .pairTools164{display:flex;justify-content:center;align-items:center;gap:13px}
+.seal164 .pairTools164 button{min-height:46px;line-height:1.1;padding:8px 17px;margin:0;background:#fff;border:2px solid #bfd9e6;color:#184c64;border-radius:17px}
+@media(max-height:670px){dialog.play-dialog.seal164{padding:12px 18px 14px}.seal164 h2{font-size:24px;margin-bottom:7px}.seal164 .close-play{top:7px}}
+@media(max-width:580px){dialog.play-dialog.seal164{padding:12px 9px 14px}.seal164 h2{font-size:21px;padding:50px 0 0}.seal164 .initial157 button .slot164{font-size:clamp(14px,3.9vw,22px)}.seal164 .initial157 .slot164 canvas.letter158,.seal164 .slot164 b{min-width:32px;min-height:32px;width:32px;height:32px}}
+
+/* The real printed text remains in the accessibility tree. */
+.converted164 .myKana164{position:relative;display:inline-block}
+.converted164:not(.printed164) .myKana164.turned{color:transparent;background:#d3f4ea;box-shadow:0 3px #82c7bb}
+.myKana164 canvas{height:1.15em;width:1.15em;pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.converted164.printed164 canvas{display:none}
+.book-katakana .converted164{white-space:nowrap}

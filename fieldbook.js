@@ -2,7 +2,7 @@
 // Three short, independently selectable stretches of the daily walk.
 window.FieldBook=(()=>{
   const scenes=[
-    ['あさの おか','やさしい','#fff8db','#e2a732','#246957',
+    ['あさの おか','やさしい','#dff5fb','#e2a732','#246957',
       '<path fill="#cbe6bf" d="M0 66Q145 6 285 73T595 66T870 50T1160 45V120H0"/><path fill="#8fd0ae" d="M0 86Q100 66 260 84T604 84T1010 72V120H0"/><path fill="#62b690" d="M0 100Q310 122 520 95T1000 98V120H0"/>',
       '<path fill="#ffed9d" d="m40 1 9 12 16-5 2 16 12 8-9 13 3 16-16 3-10 14-13-9-16 5-3-15L2 51l8-14L6 20l15-4L29 3l11 6Z"/><circle cx="40" cy="39" r="25" fill="#ffbb41" stroke="#f39a2b" stroke-width="2"/><path d="M7 57Q15 51 22 55Q30 43 42 54Q57 54 57 66H8Z" fill="#fff" />'],
     ['ひるの うみ','ふつう','#c4eff6','#129481','#13526e',
@@ -12,13 +12,42 @@ window.FieldBook=(()=>{
       '<path fill="#7668ac" d="M0 43 150 77 260 35 375 72 514 32 652 85 795 51 870 79 1000 39V120H0Z"/><path fill="#477d99" d="M0 81H1000V120H0Z"/><path fill="#345679" d="M0 107Q142 78 284 103T561 101T889 96L1000 100V120H0"/><path fill="#ffe197" d="m151 13 2 6 8 2-8 2-2 7-2-7-8-2 8-2Zm521 6 4 9 10 3-10 3-4 9-3-9-10-3 10-3Zm294-7 3 8 9 3-9 2-3 9-3-9-8-2 8-3Z"/>',
       '<path fill="#ffe28e" d="M48 5A34 34 0 1 0 75 46Q53 58 42 41T48 5Z"/><path fill="#fff8c9" d="m64 5 4 11 10 4-10 4-4 10-4-10-10-4 10-4Zm-9 27 3 6 6 3-6 3-3 6-3-6-6-3 6-3Z"/>']
   ];
+  // Small landmarks line the route, drawn in the same ink as the postcards.
+  // The path lives inside the flexible stops column, independent of the sign's width.
+  const edges=[
+    '<path fill="#b4ded1" d="M0 54 67 21l29 12 48-28 55 42 66-27 63 14 77-22 92 35 102-23 117 20 114-24 170 30v50H0"/>'+
+    '<path fill="#e6fff9" d="m126 11 18-6 22 17-14-4-7 6-8-10-18 9Z"/>',
+    '<path fill="#fffefa" d="M62 38q5-12 24-10c5-29 44-21 44 1 16-7 37 6 36 10Zm517-9q8-12 20-9 17-20 35 2 20-3 23 7Z"/>'+
+    '<path fill="#7ac2c3" d="M0 49q44-15 98 6h141l39-29 57 30 78-10 45 16 88-7 78-21 68 21 56-8 45 8 37-15 61 6 21-8 56 24v16H0"/>',
+    '<circle cx="380" cy="35" r="2.6" fill="#ffeca8"/><path fill="#f9f7cd" d="m623 6 2 7 7 2-7 2-2 7-2-7-7-2 7-2ZM203 21l3 7 6 2-6 2-3 8-3-8-6-2 6-2ZM938 12l2 5 4 2-4 2-2 6-2-6-4-2 4-2Z"/>'
+  ];
+  function vignettes(i){
+    const trees=(x,y,night)=>'<g transform="translate('+x+' '+y+')">'+
+      '<path stroke="'+(night?'#225175':'#875739')+'" stroke-linecap="round" stroke-width="5" d="M0 0v-18"/>'+
+      '<path fill="'+(night?'#243c60':'#20886e')+'" d="M0-47 -13-26 -7-27 -19-10Q0-5 19-10L7-27 13-26Z"/>'+
+      '<path d="M0-44 -8-28 0-30M-3-24l-10 11 10-2" fill="'+(night?'#397593':'#73c292')+'"/></g>';
+    if(i===0){
+      const bloom=(x,y)=>'<g transform="translate('+x+' '+y+')"><path stroke="#298170" stroke-width="3" d="M0 0q1-9-3-12M-7-6l7 4"/><circle cx="-3" cy="-12" r="5" fill="#fff"/><circle cx="-3" cy="-12" r="2.4" fill="#eb7f40"/></g>';
+      return trees(172,105)+trees(975,109)+trees(156,118)+bloom(196,111)+bloom(449,116)+bloom(719,106)+bloom(735,114)+bloom(956,119)
+    }
+    if(i===1)return '<path fill="none" stroke="#267391" stroke-linecap="round" stroke-width="3" d="M171 20q9-4 16 4 5-9 15-7m247 6q9-1 13 7 5-8 15-6m248-14q7-1 11 5 3-7 10-5"/>'+
+      '<path fill="#f5fbf4" d="M0 105q22-17 51 0 31-12 60 6 24-11 42 0 16-12 39 4l30 7H0Z"/>'+
+      '<g transform="translate(970 53)"><path fill="#f7f5df" d="M-8 4H8L12 44H-12Z"/><path fill="#d85f4e" d="M-10 14H10L11 23H-11ZM-13 7V1L0-10 13 1V7Z"/><path fill="#2a516b" d="M-4 44V31H4V44ZM-27 50 -14 39H11L26 50Z"/></g>'+
+      '<path stroke="#cffbfa" stroke-width="4" fill="none" stroke-linecap="round" d="M942 104h18m11 5h14m-266-6h21m-308 5h39m-25 6h12"/>';
+    return trees(16,104,true)+trees(33,118,true)+trees(965,111,true)+trees(987,98,true)+
+      '<path stroke="#91ccd9" stroke-width="3.5" fill="none" stroke-linecap="round" d="M156 95h24m-39 7h22m607-3h31m166 12h15M380 104h24m-16 7h12"/>';
+  }
+  function stringTrail(row,night){
+    const way=row===2?'M110 52 C235 14 261 81 373 62 S515 17 624 45 S792 85 890 49':'M148 50 C300 12 340 89 501 58 S709 21 849 51';
+    return '<svg class="thread164" aria-hidden="true" viewBox="0 0 1000 110" preserveAspectRatio="none"><path d="'+way+'" stroke="'+(night?'#f1e8b7':'#fffef5')+'" stroke-width="17"/><path d="'+way+'" stroke="'+(night?'#a0724d':'#a86d38')+'" stroke-width="5" stroke-dasharray="5 17"/></svg>'
+  }
   function walk(tasks,now){
     const rows=scenes.map(([place,level,sky,edge,ink,landmark,sign],index)=>{
       const first=index*3,last=first+(index===2?4:3),active=now>=first&&now<last;
       return '<section class="day-stop area'+index+(active?' on-path':'')+'" style="--sky:'+sky+';--edge:'+edge+';--ink:'+ink+'" aria-label="'+place+' '+level+'">'+
-        '<svg aria-hidden="true" viewBox="0 0 1000 120" preserveAspectRatio="none" class="day-view">'+landmark+'</svg>'+
+        '<svg aria-hidden="true" viewBox="0 0 1000 120" preserveAspectRatio="none" class="day-view">'+edges[index]+landmark+vignettes(index)+'</svg>'+
         '<div class="day-name"><svg aria-hidden="true" viewBox="0 0 80 80">'+sign+'</svg><div><b>'+place+'</b><small>'+level+'</small></div></div>'+
-        '<div class="day-path">'+tasks.slice(first,last).join('')+'</div></section>'
+        '<div class="day-path">'+tasks.slice(first,last).join('')+stringTrail(index,index===2)+'</div></section>'
     });
     return '<div class="day-trip">'+rows.join('')+'</div>'
   }
