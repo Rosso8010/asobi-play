@@ -99,7 +99,7 @@ const Fine=(()=>{
             msg.textContent=p.name+'　'+p.reading;speak(p.reading,'ja-JP',.85)
           });
           listen.onfocus=mark;listen.className='pref-voice157';listen.setAttribute('aria-label',p.name+'を きく');
-          if(p.id===hit){mark();b.classList.add('nearby')}
+          if(p.id===hit){mark();b.classList.add('nearby');requestAnimationFrame(()=>{if(b.isConnected)list.scrollTop+=b.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-b.offsetHeight)/2})}
           if(!focus&&inspect)mark()
         });
         if(atlasShapes)v.setAttribute('viewBox',atlasShapes[i].zoom);
@@ -151,7 +151,7 @@ const Fine=(()=>{
       if(atlasShapes)badge.replaceChildren(compass,shape(i),read)
     }
     areas.forEach((name,i)=>{
-      const b=button(nav,name,()=>{locate(-1);zoom(i)});
+      const b=button(nav,'⌕ '+name,()=>{locate(-1);zoom(i)});
       b.setAttribute('aria-label',name+'（'+yomi[i]+'）を おおきく');
       if(atlasShapes)b.prepend(shape(i));
       b.onfocus=()=>{if(b.matches(':focus-visible'))locate(i)};b.onblur=()=>locate(-1);
@@ -266,12 +266,12 @@ const Fine=(()=>{
       if(apple){LetterDesk.countPaper(item.ch,read);return}
       if(!done)return;if(mode==='kanji')read();else speak(item.word.split(' … ').pop(),mode==='abc'?'en-US':'ja-JP',.84)};
   }
-  function letters(ch,i,word){
-    const {row,msg,d}=panel('「'+ch+'」の こもじは どっち？');row.append(Playroom.wordPic(i));
+  function letters(ch,i,word,ink){
+    const {row,msg,d}=panel('「'+ch+'」の こもじは どっち？');const twins=el('div','pair166');row.append(twins);twins.append(ink||el('strong','',ch),el('strong','','？'),Playroom.wordPic(i));
     const right=ch.toLowerCase(),other=String.fromCharCode(97+(ch.charCodeAt(0)-65+1+Math.floor(Math.random()*25))%26);
     (Math.random()<.5?[right,other]:[other,right]).forEach(c=>{
       const pick=button(row,c,()=>{
-        if(c===right){sfx('yay');msg.textContent=ch+' と '+c+' は なかま！';pick.classList.add('nearby');row.querySelectorAll('button').forEach(b=>b.disabled=true);
+        if(c===right){twins.children[1].textContent=c;sfx('yay');msg.textContent=ch+' と '+c+' は なかま！';pick.classList.add('nearby');row.querySelectorAll('button').forEach(b=>b.disabled=true);
           button(d,'♪ '+ch,()=>speak(ch,'en-US',.78));button(d,'♪ '+word,()=>speak(word,'en-US',.78))}
         else{msg.textContent='「'+c+'」の おおもじは '+c.toUpperCase()+' だよ';sfx('pop')}
       });pick.className='large-case'

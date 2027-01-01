@@ -111,7 +111,7 @@ const RushBook=(()=>{
          const known=easy?total:group.length*2;
          canvas.setAttribute('aria-label',(n===total?'さいた はな':'そだつ め')+' '+n+' / '+total+'　はなびら '+steps.slice(0,n).map(k=>mark[k]).join(' '));
          cells.forEach((el,i)=>{
-           const show=i<known||i<n||i===n&&help;
+           el.classList.remove('retry166');const show=i<known||i<n||i===n&&help;
            if(el.shown!==show){el.shown=show;el.innerHTML=show?logo(steps[i]):'？'}
            el.classList.toggle('partner163',i===n-group.length&&n<total&&(help||repeat>0));
            if(i===n&&repeat>0&&n>=group.length)el.classList.add('echo163');else el.classList.remove('echo163');
@@ -131,6 +131,11 @@ const RushBook=(()=>{
            draw(false);
            const prev=cells[Math.max(0,n-group.length)];
            if(n>=group.length)prev.classList.add('match');
+           if(!help&&n>=group.length*2){
+             const trial=cells[n];trial.innerHTML=logo(k);trial.shown=null;trial.classList.add('retry166');
+             trial.setAttribute('aria-label',mark[k]+'　ここだけ かえてみよう');
+             caption.textContent='↔ ここだけ かえてみよう';RushStudio.cue('try');return
+           }
            caption.textContent=help?'しるしを みてみよう':n>=group.length?'まえの ならびと くらべよう':'かたちを みくらべよう';
            RushStudio.cue('try');return
          }

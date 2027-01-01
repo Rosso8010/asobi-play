@@ -591,6 +591,16 @@ const Bakery=(()=>{
       }
       const status=left<0?(-left)+'えん おおい':left===0?'✓ ぴったり':q.style==='easy'?'あと '+left+'えん':'いま たりない';
       if(tag.textContent!==status)tag.textContent=status;
+      const order=find('.bk-order');
+      let bill=order.querySelector('.bill166');
+      if(!bill){
+        bill=document.createElement('div');bill.className='bill166';
+        bill.innerHTML='<span>もらった <b></b></span><span>おつり <b></b></span>';
+        bill.querySelector('b').textContent=sum(q.paid)+'円';order.append(bill)
+      }
+      const value=bill.lastElementChild.lastElementChild;
+      const memo=q.style==='till'&&left>0?'あと '+left+'円':status;
+      if(value.textContent!==memo)value.textContent=memo;
     }
   }
   const single=(op,n,i,side)=>btn(op+':'+i,faceMoney(n,side??i)+'<small>'+n+'</small>','bk-single'+(n===1000?' wide':''),'data-value="'+n+'" aria-label="'+n+'えん '+(i+1)+'まいめ"');

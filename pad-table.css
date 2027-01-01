@@ -117,7 +117,7 @@ dialog.interval161{width:min(92vw,690px)}
 .timeLine164 i{display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);font-weight:900;font-style:normal;background:#fcaba5;color:#281938;border:2px solid white;box-shadow:0 1px 0 1px #2219418c;line-height:1;font-size:15px;width:28px;height:28px;border-radius:50%}
 .timeLine164 i[data-face="1"]{background:#ffdb7b;border-radius:50% 50% 20% 20%}
 .timeLine164 i[data-face="2"]{background:#9eedde;border-radius:7px}
-.timeLine164 i[data-face="3"]{background:#dcbbff;border-radius:12px}
+.timeLine164 i[data-face="10"]{background:#dcbbff;border-radius:12px}
 .timeLine164 .dense164{width:20px;height:20px;font-size:13px}
 .timeLine164 .same164{width:14px;height:10px;line-height:0;font-size:0;border-width:1px}
 .timeMap164 .timeBand164.watch164 strong{color:#ffea9e;text-decoration:underline}

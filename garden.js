@@ -100,6 +100,23 @@ const Garden=(()=>{
    const layer=d.querySelector('.play-row');
    layer.innerHTML='<svg viewBox="0 0 109 109" width="280" height="280" stroke-width="7" stroke-linecap="round" fill="none">'+paths.map(p=>'<path stroke="#deded4" d="'+p+'"/>').join('')+'<path stroke="#00897b" d="'+paths[index]+'"/></svg>';
    const path=layer.querySelector('path:last-child'),len=path.getTotalLength();
+   const svg=path.ownerSVGElement;
+   svg.style.touchAction='none';let id=null,ink=null;
+   function trace166(e){
+     if(id!==e.pointerId)return;
+     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+     ink.setAttribute('d',(ink.getAttribute('d')||('M'+p.x+' '+p.y))+'L'+p.x+' '+p.y)
+   }
+   svg.onpointerdown=e=>{
+     if(id!==null)return;
+     ink?.remove();ink=document.createElementNS(svg.namespaceURI,'path');
+     ink.setAttribute('stroke','#f76936');ink.setAttribute('stroke-width','5');svg.append(ink);
+     id=e.pointerId;svg.setPointerCapture(id);trace166(e)
+   };
+   svg.onpointermove=trace166;svg.onlostpointercapture=e=>{if(id===e.pointerId)id=null};
+   Playroom.btn(d,'↶ かきなおす',()=>ink?.remove());
+   d.querySelector('p').textContent='みどりの せんを なぞって みよう';
+
    function replay(){path.style.strokeDasharray=len;path.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:2300,easing:'ease-in-out'})}
    if(!still()){Playroom.btn(d,'もういちど ▶',replay);replay()}
  }

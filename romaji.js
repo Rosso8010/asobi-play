@@ -130,14 +130,14 @@ function read(){
  try{v=JSON.parse(localStorage.getItem(storage))}catch{}
  v=v&&v.v===1?v:{};
  const c=range(v.c,courses.length);
- return {v:1,c,page:range(v.page,pageCount(c)),turn:range(v.turn,size+1),bits:range(v.bits,32),
+ return {v:1,ways:Array.from({length:5},(_,i)=>range(v.ways?.[i],512)),practice:range(v.practice,32),c,page:range(v.page,pageCount(c)),turn:range(v.turn,size+1),bits:range(v.bits,32),
    review:v.review===true&&range(v.turn,size+1)<size,guide:v.guide!==false,variant:range(v.variant,512),length:range(v.length,80)}
 }
 function save(){
  // Store a lesson number and an offset into a built-in word. Never record typed strings or mistakes.
  if(task&&writer){
    deck.length=typed.length;
-   deck.variant=task.paths.indexOf(writer.route)
+   deck.variant=writer.route.original??task.paths.indexOf(writer.route)
  }else{deck.length=deck.variant=0}
  try{localStorage.setItem(storage,JSON.stringify(deck));ui.removeAttribute('data-nosave')}
  catch{ui.dataset.nosave=''}
@@ -188,6 +188,9 @@ function paintWord(wrong=''){
  const line=q('.rm-type');
  line.setAttribute('aria-label',done?typed:guide?keys.split('').join(' '):typed);
  const cursor=typed.length;
+ const fingers=['QAZ','WSX','EDC','RFVTGB','YHNUJM','IK','OL','P'];
+ const finger=fingers.findIndex(group=>group.includes(writer.next[0]));
+ ui.querySelectorAll('[data-code]').forEach(k=>k.classList.toggle('finger166',guide&&!done&&finger>=0&&fingers[finger].includes(k.dataset.code)));
  line.innerHTML=route.parts.map((syllable,i)=>{
    let pos=route.parts.slice(0,i).join('').length;
    return '<span aria-hidden="true">'+[...syllable].map(k=>{
@@ -219,6 +222,7 @@ function makeTask(restore=false){
  }
  task=compile(sheet()[deck.turn]);typed='';
  if(restore&&task.paths[deck.variant])typed=task.paths[deck.variant].keys.slice(0,deck.length);
+ if(deck.review&&task.paths[deck.ways[deck.turn]]){const prev=task.paths[deck.ways[deck.turn]];task.paths.forEach((x,i)=>x.original=i);task.paths=[prev,...task.paths.filter(x=>x!==prev)]}
  writer=follow(task,typed);
  if(writer.done)deck.bits|=1<<deck.turn;
  q('.rm-label').textContent=(deck.review?'もういちど　':'てがみ　')+(deck.turn+1)+' / '+size;
@@ -232,14 +236,14 @@ function finish(){
  let block=q('.rm-complete');
  if(!block){block=document.createElement('section');block.className='rm-complete';q('.rm-room').append(block)}
  block.innerHTML='<h2 tabindex="-1">'+(posted===size?'ぜんぶ とどいたよ！':posted?posted+'まい とどいたよ！':'きょうの てがみ')+'</h2>'+
- '<p>もういちど うちたい ことばを えらべるよ</p><div class="rm-stack'+(words.some(w=>w.length>=5)?' rm-long':'')+'">'+
- words.map((word,i)=>button('review','<i>'+(deck.bits>>i&1?'✓':i+1)+'</i><b>'+word+'</b><small lang="en">'+compile(word).paths[0].parts.join('<wbr>')+'</small>','data-index="'+i+'"')).join('')+'</div>'+
+ '<p>↻ は ためした ことば。もういちど うってみよう</p><div class="rm-stack'+(words.some(w=>w.length>=5)?' rm-long':'')+'">'+
+ words.map((word,i)=>button('review','<i>'+(deck.practice>>i&1?'↻':deck.bits>>i&1?'✓':i+1)+'</i><b>'+word+'</b><small lang="en">'+(compile(word).paths[deck.ways[i]]||compile(word).paths[0]).parts.join('<wbr>')+'</small>','data-index="'+i+'"')).join('')+'</div>'+
  '<div class="rm-result-actions">'+action('home','おしまい','home')+action('retry','おなじ ５まい','retry')+
  action('forward',deck.page+1<pageCount(deck.c)?'つぎの ５まい':deck.c+1<courses.length?'つぎの コース':'コースを えらぶ','next')+'</div>';
  block.firstChild.focus({preventScroll:true});save()
 }
 function newDeck(c,page=0){
- Object.assign(deck,{c,page,bits:0,turn:0,review:false});makeTask()
+ Object.assign(deck,{c,page,bits:0,ways:[0,0,0,0,0],practice:0,turn:0,review:false});makeTask()
 }
 function feedback(k,ok){
  const prev=q('[data-code].rm-last');prev?.classList.remove('rm-last','rm-soft');clearTimeout(pulse);
@@ -252,10 +256,10 @@ function enterKey(k){
  if(!loaded()||writer.done)return;
  const update=follow(task,typed+k);
  feedback(k,!!update);
- if(!update){drawClue(k);return}
+ if(!update){deck.practice|=1<<deck.turn;drawClue(k);return}
  typed+=k;writer=update;
  if(writer.done){
-   deck.bits|=1<<deck.turn;row();
+   deck.ways[deck.turn]=writer.route.original??task.paths.indexOf(writer.route);deck.bits|=1<<deck.turn;row();
    if(motions())flight=q('.rm-plane').animate?.([{transform:'translate(0,0) rotate(0)'},{transform:'translate(5%,-14%) rotate(-7deg)',offset:.55},{transform:'translate(0,0)'}],{duration:360,easing:'ease-out'});
    sfx('star')
  }
@@ -302,6 +306,35 @@ function padEvents(on){
  document[op]('visibilitychange',dropTouches);
  dropTouches()
 }
+function freeLetter(){
+ const {el,btn,sheet}=Play166,{d,body,h}=sheet('じぶんの てがみ');
+ const look=new Map();
+ for(const [kana,list] of Object.entries(syllables))for(const s of list)look.set(s,kana);
+ look.set('NN','ん');look.set('XN','ん');look.set('XTU','っ');look.set('LTU','っ');
+ const out=el('output','letter166'),note=el('p','','ローマ字で てがみを かこう。「ん」は NN だよ');
+ const board=el('div','freeKeys166');let text='',pending='';
+ function showWord(){out.replaceChildren(document.createTextNode(text),el('small','',pending));send.disabled=!!pending||!text}
+ function add(k){
+   if(text.length>=60)return;
+   if(pending==='N'&&!/[AIUEONY]/.test(k)){text+='ん';pending=''}
+   if(pending===k&&/^[KSTCHFRPMBGDZJ]$/.test(k)){text+='っ';pending=''}
+   const v=pending+k;
+   if(look.has(v)){text+=look.get(v);pending=''}
+   else if([...look.keys()].some(x=>x.startsWith(v)))pending=v;
+   else{note.textContent='つぎは '+ [...look.keys()].filter(x=>x.startsWith(pending)).slice(0,4).join(' ・ ');return}
+   note.textContent='じぶんの てがみ　'+text.length+' / 60';showWord();Feel.playTouch('tick')
+ }
+ for(const keys of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
+   const line=el('div','');for(const k of keys)line.append(btn(k,()=>add(k)));board.append(line)
+ }
+ const back=()=>{if(pending)pending=pending.slice(0,-1);else text=text.slice(0,-1);showWord()};
+ const send=btn('星の子へ とどける',()=>{
+    h.textContent='★ てがみが とどいたよ！';body.replaceChildren(out,el('p','','よんだよ。ありがとう！'),btn('もう１つ かく',()=>{d.close();freeLetter()}));sfx('star')
+ },'go166');
+ body.append(out,note,board,btn('ひとつ けす',back),btn('くうはく',()=>{if(!pending&&text&&text.length<60){text+='　';showWord()}}),send);
+ d.onkeydown=e=>{if(!board.isConnected||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;if(/^[a-z]$/i.test(e.key)){e.preventDefault();add(e.key.toUpperCase())}else if(e.key==='Backspace'){e.preventDefault();back()}};
+ showWord()
+}
 function shelfDialog(){
  dropTouches();
  if(q('dialog[open]'))return;
@@ -328,7 +361,7 @@ function shelfDialog(){
    if(b.dataset.post==='pack'&&(deck.c!==index||deck.page!==i||deck.turn===size||deck.review))newDeck(index,i)
  });
  d.addEventListener('close',()=>d.remove(),{once:true});
- ui.append(d);list();d.showModal()
+ d.querySelector('header').insertBefore(Play166.btn('✉ じぶんで かく',e=>{e.stopPropagation();d.close();freeLetter()},'nv166'),d.querySelector('header').lastChild);ui.append(d);list();d.showModal()
 }
 function eventKey(e){
  if(!active||document.hidden||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;

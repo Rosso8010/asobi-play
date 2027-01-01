@@ -15,6 +15,8 @@ window.PadTable=(()=>{
    'M9 26L3 20M27 12L25 4M79 14L85 5M91 34L100 31',
    'M20 24Q11 33 20 42M11 17Q-2 33 11 49M84 24Q93 33 84 42M93 17Q106 33 93 49'
  ];
+ faces.splice(3,0,...["<path fill=\"#ffbd62\" d=\"m11 49 57-24 25 15-3 21-56 24-23-15z\"/><path d=\"m12 49 23 15 57-24M35 64v21M45 67l31-13M34 17l19 25\"/><circle cx=\"29\" cy=\"14\" r=\"9\" fill=\"#e6624b\"/>","<g fill=\"#7be3ff\"><circle cx=\"42\" cy=\"54\" r=\"31\"/><circle cx=\"78\" cy=\"22\" r=\"14\"/></g><path stroke=\"white\" stroke-width=\"7\" d=\"M22 51q3-12 15-15M73 19l3-2\"/>","<circle cx=\"52\" cy=\"48\" r=\"41\" fill=\"#663b88\"/><circle cx=\"52\" cy=\"48\" r=\"31\" fill=\"#fff2c3\"/><circle cx=\"52\" cy=\"48\" r=\"10\" fill=\"#ff6e76\"/><path d=\"m15 85 24-25m50 25L66 60\" stroke-width=\"8\"/>","<path stroke=\"#443156\" stroke-width=\"14\" d=\"M70 75H18L52 15 86 75\"/><path stroke=\"#f7f4ff\" stroke-width=\"6\" d=\"M70 75H18L52 15 86 75\"/><path d=\"m60 54 36-16\" stroke-width=\"6\"/>","<path stroke-width=\"9\" stroke=\"#383359\" d=\"M48 80C-41 54 121 27 82 59S-2 53 61 29 54 86 23 46 95 8 69 22\"/><path d=\"M30 80h45l8 9H22z\" fill=\"#f66b84\"/><circle cx=\"64\" cy=\"17\" r=\"12\" fill=\"#ffe497\"/>","<g transform=\"rotate(30 52 48)\"><rect x=\"45\" y=\"45\" width=\"14\" height=\"46\" rx=\"7\" fill=\"#f9b96c\"/><ellipse cx=\"52\" cy=\"33\" rx=\"24\" ry=\"30\" fill=\"#5dd5aa\"/><path fill=\"#ffe781\" d=\"m28 33 12-9 12 9 12-9 12 9-3 11-9-7-12 9-12-9-9 7z\"/></g>","<path fill=\"#ffe065\" d=\"M12 54 7 35 30 45Q28 13 58 11 85 9 84 42L98 50 82 56Q78 83 48 82 20 82 12 54Z\"/><path fill=\"#ffa348\" d=\"M23 46q29-4 34 14-22 14-34-14Z\"/><circle cx=\"64\" cy=\"34\" r=\"4\" fill=\"#39283a\"/>"]);
+ strike.splice(3,0,...Array(7).fill('M9 26L3 20M27 12L25 4M79 14L85 5M91 34L100 31'));
  function icon(i,live=false){return '<svg aria-hidden="true" class="pd-art" viewBox="0 0 104 96" fill="none" stroke="#412852" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">'+faces[i]+(live?'<path class="hitInk164" d="'+strike[i]+'" stroke="#fffdf5" stroke-width="5"/>':'')+'</svg>'}
  // Use contact time even if the main thread processed several contacts together.
  // Older WebKit can report Unix timestamps instead of DOMHighResTimeStamp.
@@ -88,8 +90,8 @@ window.PadTable=(()=>{
      const rail=line.querySelector('.between'),track=rail.querySelector('i');
      rail.setAttribute('role','slider');rail.tabIndex=0;
      rail.setAttribute('aria-label',i+'つめの あと。つぎまでの じかん');
-     rail.setAttribute('aria-valuemin','0');rail.setAttribute('aria-valuemax','2000');
-     track.style.setProperty('--old-gap',gaps[i]/20+'%');
+     rail.setAttribute('aria-valuemin','0');rail.setAttribute('aria-valuemax','6000');
+     track.style.setProperty('--old-gap',gaps[i]/60+'%');
      const minus=Playroom.btn(line,'−',()=>change(-100)),plus=Playroom.btn(line,'＋',()=>change(100));
      minus.setAttribute('aria-label',i+'つめの あとを 0.1びょう みじかく');
      plus.setAttribute('aria-label',i+'つめの あとを 0.1びょう ながく');
@@ -97,30 +99,30 @@ window.PadTable=(()=>{
        const gap=preview[i];
        short.textContent=!gap?'いっしょに':gap<250?'すぐ':gap<600?'すこし':gap<1100?'ゆっくり':'たっぷり';
        exact.textContent=gap?gap/1000+'秒':'';
-       meter.style.width=(preview[i]/20)+'%';
+       meter.style.width=(preview[i]/60)+'%';
        rail.setAttribute('aria-valuenow',preview[i]);
        rail.setAttribute('aria-valuetext',gap?short.textContent+' '+gap/1000+' びょう':short.textContent);
        rail.dataset.way=preview[i]===gaps[i]?'':preview[i]>gaps[i]?'→':'←';
        line.classList.toggle('changed162',preview[i]!==gaps[i]);
-       minus.disabled=preview[i]<=0;plus.disabled=preview[i]>=2000;
+       minus.disabled=preview[i]<=0;plus.disabled=preview[i]>=6000;
      }
-     function change(ms){if(drag)return;stop();preview[i]=Math.max(0,Math.min(2000,preview[i]+ms));draw();showTime();msg.textContent='「まえ」と「いま」を くらべてみよう'}
+     function change(ms){if(drag)return;stop();preview[i]=Math.max(0,Math.min(6000,preview[i]+ms));draw();showTime();msg.textContent='「まえ」と「いま」を くらべてみよう'}
      rail.onkeydown=e=>{
-       const n={ArrowLeft:-50,ArrowRight:50,ArrowUp:50,ArrowDown:-50,Home:-2000,End:2000}[e.key];
+       const n={ArrowLeft:-50,ArrowRight:50,ArrowUp:50,ArrowDown:-50,Home:-6000,End:6000}[e.key];
        if(n!=null){e.preventDefault();change(n)}
      };
      function move(e){
        if(drag?.id!==e.pointerId||drag.node!==rail)return;
        const {left,width,offset}=drag;
        const x=Math.max(0,Math.min(width,e.clientX-left-offset));
-       const value=Math.round(x/width*40)*50;
-       const next=Math.abs(x-gaps[i]*width/2000)<3?gaps[i]:value;
+       const value=Math.round(x/width*120)*50;
+       const next=Math.abs(x-gaps[i]*width/6000)<3?gaps[i]:value;
        if(preview[i]!==next){preview[i]=next;draw();showTime()}
      }
      rail.onpointerdown=e=>{
        if(e.button!==0||!e.isPrimary||drag)return;
        const {left,width}=track.getBoundingClientRect();if(width<10)return;
-       stop();const delta=e.clientX-left-width*preview[i]/2000;
+       stop();const delta=e.clientX-left-width*preview[i]/6000;
        drag={node:rail,id:e.pointerId,i,left,width,offset:Math.abs(delta)<16?delta:0,was:preview[i],redraw:draw};
        rail.setPointerCapture(e.pointerId);rail.classList.add('sliding163');
        window.addEventListener('resize',resetDrag);

@@ -605,12 +605,12 @@
     const clear=count();
     const task=route[now],steps=['いろを まぜる','おとを きく','かずを かんがえる','ABCを えらぶ','ひらがなを えらぶ','カタカナを えらぶ','かんじを えらぶ'];
     const cardFor=(i,prefix)=>icon(route[i].kind)+'<span><small>'+prefix+'</small>'+steps[kinds.indexOf(route[i].kind)]+'</span>';
-    const nextStop=task?make('mover',cardFor(now,'つぎの あそび'),'class="next-stop163"'):'';
+    const nextStop='';
     const group=i=>i<3?0:i<6?1:2;
     const focus=grade===3&&!flat157;
     const routeHTML=route.map(({kind,d},i)=>{
       const id=i,done=completed()[id],label=titles[kinds.indexOf(kind)];
-      return make('start',`<span class="trail-flag">${done?'⚑ ':''}${id+1}</span>${i===2||i===5?'<i class="tea-break" aria-label="ここで ひとやすみ">🍵</i>':''}${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
+      return make('start',`<span class="trail-flag">${done?'⚑ ':''}${id+1}</span>${id===now?'<span class="guide166" aria-hidden="true">'+hero()+'</span>':''}${i===2||i===5?'<i class="tea-break" aria-label="ここで ひとやすみ">🍵</i>':''}${icon(kind)}<b>${label}</b>${grade!==3?'':'<small>'+grades[d]+'</small>'}`,
         `data-task="${i}" data-sky="${i<3?'あさ':i<6?'ひる':'ゆう'}" class="trail-node ${focus&&group(i)===group(now)?'near157':''} ${done?'won':id===now?'next':''}" aria-label="${id+1} ${label} ${grades[d]} ${done?'クリア':''}"`);
     });
     screen.style.setProperty('--sky',skies[grade]);
@@ -623,7 +623,7 @@
       </div>`}
       <div class="trail-footer">${ship}<b>${clear===10?'この地図を クリア！':date.split('-').slice(1).join('/')+'　きょうの 10もん'}</b>${nextStop}
       ${grade===3?make('layout157',flat157?'みち':'いちらん','class="layout157"'):''}
-      ${make('resume',now<0?'もういちど':count()||Atelier.pendingTray(route[now].seed)?resumeLabel(route[now],now+1):depart(route[now]),'class="travel-go"')}</div>
+      ${make('resume',now<0?'もういちど':cardFor(now,(now+1)+'　'+(count()||Atelier.pendingTray(route[now].seed)?'つづきから':'しゅっぱつ')+' →'),'class="travel-go one166"')}</div>
       <div class="travel-warning" role="status">${badSave?'きろくを ほぞんできませんでした':''}</div>
     </div>`;
     const body=find('.journey-body'),dock=find('.next-stop163');
@@ -1111,7 +1111,7 @@ if(typeof window!=="undefined")window.PlayLevel=(()=>{
     const travel=id.startsWith('trip-'),items=copy[id]||copy.letters;
     const dialog=document.createElement('dialog');dialog.className='pace-sheet';
     dialog.setAttribute('aria-label','むずかしさを えらぶ');
-    const note=id==='trip-ear'?'ひとつずつ なら、つづきから できるよ':id==='kazu'||id==='calc'?'つぎの「もんだい」から かわるよ':id==='rush'?'つぎの あそびから かわるよ':travel&&id!=='trip-mix'?'この １もんを えらびなおすよ':id==='mix'||id==='trip-mix'?'まぜた いろは そのままだよ':id==='keisan'?'あたらしい もんだいで はじめるよ':id==='ear'?'つぎに おとを きくときに かわるよ':'あとから もどせるよ';
+    const note=id==='trip-ear'?'ひとつずつ なら、つづきから できるよ':id==='kazu'||id==='calc'?'つぎの「もんだい」から かわるよ':id==='rush'?'つぎの あそびから かわるよ':travel&&id!=='trip-mix'?'この １もんを えらびなおすよ':id==='mix'||id==='trip-mix'?'まぜた いろは そのままだよ':id==='keisan'?'やさしく → この しきで ヒント。ほかは つぎから':id==='ear'?'つぎに おとを きくときに かわるよ':'あとから もどせるよ';
     dialog.innerHTML='<header>'+TravelArt.friend('think')+'<h2>どれで あそぶ？</h2><button class="pace-close">とじる</button></header>'+
       '<p>'+note+'</p>'+options.map((text,i)=>'<button data-step="'+(i-1)+'" aria-pressed="'+(i-1===value(id))+'"><i>'+['−','●','＋'][i]+'</i><span>'+text+'<small>'+items[i]+'</small></span></button>').join('');
     document.body.append(dialog);activeSheet=dialog;

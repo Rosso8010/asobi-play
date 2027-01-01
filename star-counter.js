@@ -216,7 +216,7 @@
      caption.textContent=pending.length?'あと '+(b-pending.length)+'そう　のこり '+left:more?rows+'こずつ　のこり '+left:rows+'こずつ　あまり '+left
    }
    const split=!more&&left>0;
-   tools(...(more||rows?['deal']:[]),...(split?['parts']:[]),...(more||rows?['undo']:[]),'resume');
+   tools(...(b===3&&a>=6&&a<=8?[...(a>6?['fewer166']:[]),...(a<8?['more166']:[])]:[]),...(more||rows?['deal']:[]),...(split?['parts']:[]),...(more||rows?['undo']:[]),'resume');
    find('parts').textContent=fraction?'あまりへ':'わけて みる';
    find('parts').setAttribute('aria-pressed',String(!!fraction));
    find('deal').textContent=more?pending.length?'のこりの ふねに くばる':'１こずつ くばる':'もういちど';
@@ -449,7 +449,11 @@
  }
  function action(name,id,fn){actions.push(btn(tool,name,fn,id))}
  action('５ ＋ ２','example',()=>example('＋'));
- action('７ ÷ ３','divide',()=>example('÷'));
+ function share166(n){
+   quiz=null;quizText.textContent='';blank();acc=read(n);op='÷';input='3';eq()
+ }
+ action('７ ÷ ３','divide',()=>share166(7));
+ action('−１','fewer166',()=>share166(deal.a-1));action('＋１','more166',()=>share166(deal.a+1));
  action('↶ しきを かえる','receipt',()=>change(last));
  action('＋１だけ かえる','increase',()=>{
    if(!last)return;const n=plus(last.b,1);

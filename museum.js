@@ -281,12 +281,17 @@
    const free=button('まわして　かたちさがし',()=>turn(true),'free-preview');
    free.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path d="M7 17a14 14 0 1 1 1 11M2 14l5 6 7-6" stroke="#0c6359" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="21" cy="20" r="9" fill="white"/><path d="M12 20a9 9 0 0 1 18 0" fill="#eb5c58"/></svg>');
    let demo=items.find(x=>x.id===chosenSamples[series])||dailySample(series);
+   const note=el('div','crank-copy',feature(demo,series)+'　★０で あそべるよ');
+   const look166=button('',()=>preview(b,series,demo),'focus166');
+   function change166(){
+     look166.replaceChildren(sprite(demo,series),el('span','',feature(demo,series)),el('b','','くらべる ›'))
+   }
+   change166();stage.append(look166);
    const deck=Curator.specimens({items,series,demo,sprite,has:x=>owned(s,x.id),select:x=>{
-     demo=x;chosenSamples[series]=x.id;
+     demo=x;chosenSamples[series]=x.id;change166();note.textContent=feature(x,series);
      free.setAttribute('aria-label','ほしを つかわずに まわす　'+demo.name+' の かたちさがし')
    }});
    const controls=el('div','crank-controls');
-   const note=el('div','crank-copy','ハンドルも まわせるよ　ほしは へらないよ');
    controls.append(deck,free,note);
    const links=el('div','crank-links');
    links.append(button('てんじを みる　'+count+' / '+items.length,()=>show('collection')),spin);

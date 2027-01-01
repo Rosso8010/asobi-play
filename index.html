@@ -1009,7 +1009,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <div id="scr-draw3d" class="screen art-screen">
   <div class="topbar" style="background:#e9e6ff">
     <button class="homebtn" data-go="oekaki">◀</button><span class="ttl">🪐 3Dおえかき</span>
-    <button id="d3-ar" class="actbtn">📷 カメラに かさねる</button><button id="d3-clear" class="actbtn">🧽 けす</button><button id="d3-idea" class="friend-tip">★ ヒント</button>
+    <button id="finish166" class="nv166">◈ そざい</button><button id="d3-ar" class="actbtn">📷 カメラに かさねる</button><button id="d3-clear" class="actbtn">🧽 けす</button><button id="d3-idea" class="friend-tip">★ ヒント</button>
     <button id="d3-undo" class="actbtn">↶ １ぴつ</button><button id="d3-save" class="quizbtn">💾 さくひんに</button>
   </div>
   <div class="art-layout">
@@ -1184,7 +1184,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
       <p class="hint">ろくおんした こえを へんしんさせて あそべるよ!<br>📁 のこす を おすと、つぎも きけるよ。</p>
     </div>
     <div class="uta-sec">
-      <h2><i class="plush music"></i> きょくを きく</h2><div id="uta-controls" class="play-row"><button id="uta-preview" aria-pressed="false">５びょう しちょう</button><button id="uta-end">■ きょくを とめる</button><button id="uta-beat">♪ てびょうし</button></div>
+      <h2><i class="plush music"></i> きょくを きく</h2><div id="uta-controls" class="play-row"><button id="uta-preview" aria-pressed="false">５びょう しちょう</button><button id="uta-end" hidden>■ きょくを とめる</button><button id="uta-beat">♪ てびょうし</button></div>
       <div id="songs" class="songs"></div>
       <p class="uta-karaoke-tip">🎤 マイクなしでも きょくを きけるよ！　うたいながら あかいボタンで ろくおん。<br><small>きょくは ちいさくなり、ろくおんには マイクの こえだけを のこすよ。</small></p>
     </div>
@@ -1227,7 +1227,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <a href="classic/" id="edition-link" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:12px 0;padding:12px 16px;border:2px solid #91cfc1;border-radius:16px;background:#effcf6;color:#115d59;text-decoration:none;text-align:left"><strong style="font-size:17px">旧版で遊ぶ　↗</strong><span style="font-size:13px;line-height:1.5;color:#385661">11月9日版を開きます。星や作品は別々に保存されます。</span></a>
     <details id="discovery-notes"><summary>✦ 遊びの記録と 次のヒント</summary><div></div></details>
     <div class="settings-actions"><button id="set-update" class="actbtn">🔄 更新を確認</button><button id="settings-close" class="quizbtn">できた</button></div>
-    <div id="settings-status" class="settings-foot">あそびのくに 2026.12.30-v165</div>
+    <div id="settings-status" class="settings-foot">あそびのくに 2027.01.01-v166</div>
   </div>
 </div>
 <div id="app-update" hidden role="status"><strong>✨ あたらしい「あそびのくに」が じゅんびできたよ</strong><button id="app-update-now">いま きりかえる</button></div>
@@ -1431,7 +1431,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <script src="discovery.js"></script>
 <link rel="stylesheet" href="play-lab.css">
 <link rel="stylesheet" href="play-next.css"><link rel="stylesheet" href="studio158.css">
-<link rel="stylesheet" href="numbers160.css"><link rel="stylesheet" href="workshop.css">
+<link rel="stylesheet" href="numbers160.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="studio166.css">
 
 <script>
 'use strict';
@@ -1451,7 +1451,7 @@ function rr(ctx,x,y,w,h,r){ // rounded rect path (Safari15 has no ctx.roundRect)
 }
 
 /* ================= global comfort settings ================= */
-var APP_VERSION='2026.12.30-v165';
+var APP_VERSION='2027.01.01-v166';
 function musicEnabled(){return PREF.music!==false&&PREF.volume>0}
 function earAudio(){return musicEnabled()&&!!(window.AudioContext||window.webkitAudioContext)}
 var PREF={music:true,sound:true,speech:true,calm:false,still:false,volume:1};
@@ -2100,6 +2100,16 @@ var KZ=(function(){
         if(old.has(x+','+(y-1))&&old.get(x+','+(y-1))!==id)path+='M'+l+' '+(t+10)+'h10'
       }
       const view=row.querySelectorAll('svg')[1];
+      const lens=Playroom.btn(row,'◧ すかして みる',()=>{
+        const {body}=Play166.sheet('おなじ マスを さがそう');
+        const stage=Play166.el('div','over166');
+        stage.innerHTML=tiles157(a)+tiles157(b);
+        const slide=Play166.el('input','blend166');slide.type='range';slide.min=0;slide.max=100;slide.value=50;
+        slide.setAttribute('aria-label','まえ と いまを かさねる');
+        slide.oninput=()=>stage.lastElementChild.style.opacity=slide.value/100;
+        slide.oninput();
+        body.append(stage,Play166.el('b','',a.map(p=>p.n).join('＋')),slide,Play166.el('b','',b.map(p=>p.n).join('＋')))
+      });
       const btn=Playroom.btn(row,'まえの せんを かさねる',()=>{
         const overlay=view.querySelector('path');
         if(overlay)overlay.remove();else view.insertAdjacentHTML('beforeend','<path stroke="#1a2049" stroke-dasharray="2 1" stroke-width="1.1" d="'+path+'"/>');
@@ -3512,6 +3522,7 @@ var UT=(function(){
         stateEl.textContent='「'+name+'」を さいせいできなかった…';window.StudioBeat?.notice(stateEl.textContent);
       }
     };
+    $('#uta-end').hidden=false;
     a.onended=function(){if(songPlaying&&songPlaying.el===a){if(!clip)PLAY_STARS.event('uta',2);stopSong();}};
     // Start playback from the tap for Safari. Hold the audio at the beginning for the count-in.
     if(!previewSong||withVoice){
@@ -3535,6 +3546,7 @@ var UT=(function(){
     if(pr&&pr.catch)pr.catch(function(){if(songPlaying?.el!==a)return;stopSong();stateEl.textContent='さいせいを はじめられなかったよ';window.StudioBeat?.notice(stateEl.textContent);});
   }
   function stopSong(){
+    $('#uta-end').hidden=true;
     if(!songPlaying)return;
     countIn.hidden=true;if(songPlaying.timer)clearTimeout(songPlaying.timer);
     try{if(songPlaying.master)songPlaying.master.disconnect();}catch(e){}
@@ -3557,9 +3569,12 @@ var UT=(function(){
       const title=pat?['ゆったり さんぽ','かろやか ステップ','かけっこ','ゆれる こぶね','はずむ まり'][slot]:name;
       if(pat)b.style.setProperty('--beat',[.36,.28,.24,.32,.26][slot]+'s');
       const img=StudioBeat.cover(name),caption=document.createElement('strong');
-      caption.textContent=title;b.append(img,caption);
+      const split=title.replace(/(メリーさんの|トルコ|エリーゼの|よろこびの|きらきら|かえるの)/,'$1 ').trim().split(' ');
+      split.forEach((word,j)=>{if(j)caption.append(document.createElement('wbr'));const unit=document.createElement('span');unit.textContent=word;caption.append(unit)});
+      b.append(img,caption);
       b.addEventListener('click',function(){
         if(requesting)return;
+        sBox.querySelector('.picked166')?.classList.remove('picked166');b.classList.add('picked166');
         if(!rec&&toggleSong.getAttribute('aria-pressed')==='true'&&!previewSong){
           stopAll();sBox.querySelector('.queued')?.classList.remove('queued');
           queuedSong=queuedSong?.btn===b?null:{btn:b,name};
@@ -3613,10 +3628,10 @@ var UT=(function(){
 
 /* ================= サンプリングパッド ================= */
 var SAMPLER=(function(){
-  var grid=$('#sampler-grid'),status=$('#sampler-status'),pads=[],buttons=[],holds={},recorder=null,recStream=null,recPad=-1,recChunks=[],recStarted=0,maxTimer=0,requestSeq=0,requesting=false;
+  var grid=$('#sampler-grid'),status=$('#sampler-status'),pads=[],buttons=[],holds={},recorder=null,recStream=null,recPad=-1,recStarted=0,maxTimer=0,requestSeq=0,requesting=false;
   var colors=[['#ff668d','#ce367d'],['#ff9b4b','#e1585f'],['#ffd44f','#d79b2d'],['#68df9f','#269b83'],['#42d7df','#257fc1'],['#61a7ff','#5253cb'],['#9b76f2','#693db0'],['#e568dc','#a63a9c'],['#ff6ec1','#d93872'],['#7ee5d4','#4a76d4']];
   const trio=document.createElement('div');trio.className='sample-trio';grid.before(trio);
-  let rhythm=0,demoTimers=[],cancelled=false,turn=0,tracking=false;
+  let rhythm=0,demoTimers=[],turn=0,tracking=false;
   const resetSounds=[],inFlight=new Set();
   let loopBus=null,liveBus=null,noise=null,previewAudio=null;
   const samplesPlaying=new Map();
@@ -3629,7 +3644,29 @@ var SAMPLER=(function(){
     if(!musicEnabled())return;
     try{const c=ac();drum(i,c,liveBus||=mixer(c),c.currentTime)}catch{}
   }
-  function drum(i,c,out,t){
+  let shaker;function drum(i,c,out,t){
+    // Short original one-shot effects. All voices stop, including scheduled playback.
+    function chirp(hz,end,len,peak,wave='sine',delay=0){
+      const o=c.createOscillator(),g=c.createGain(),at=t+delay;
+      o.type=wave;o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+len);
+      g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(peak,at+.004);g.gain.exponentialRampToValueAtTime(.0001,at+len);
+      o.connect(g);g.connect(out);o.start(at);o.stop(at+len+.005)
+    }
+    if(i===3){chirp(720,525,.115,.22,'triangle');chirp(1310,1240,.057,.08)}
+    if(i===4){chirp(285,1180,.21,.21);chirp(710,1670,.09,.09,'sine',.115)}
+    if(i===5){chirp(127,38,.56,.34);chirp(70,45,.43,.19,'triangle')}
+    if(i===6){chirp(3280,3170,.65,.065);chirp(2190,2188,.59,.085);chirp(1680,1600,.3,.05)}
+    if(i===7){chirp(620,72,.5,.18,'triangle');chirp(155,350,.29,.13,'sine',.16)}
+    if(i===8){
+      if(!shaker||shaker.sampleRate!==c.sampleRate){
+        shaker=c.createBuffer(1,Math.ceil(.29*c.sampleRate),c.sampleRate);
+        const a=shaker.getChannelData(0);let last=0;
+        for(let j=0;j<a.length;j++){const x=j/a.length,v=Math.random()-.5;a[j]=(v-last)*.18*Math.sin(x*Math.PI)**2*(.6+.4*Math.sin(36*x));last=v}
+      }
+      const s=c.createBufferSource();s.buffer=shaker;s.connect(out);s.start(t)
+    }
+    if(i===9){chirp(890,1710,.18,.15);chirp(1080,2270,.155,.1,'sine',.108)}
+
     if(i===0){const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(out);o.frequency.setValueAtTime(215,t);o.frequency.exponentialRampToValueAtTime(63,t+.12);g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.0001,t+.38);o.start(t);o.stop(t+.4)}
     if(i===1)Atelier.instrument(c,out,7,'bell',t);
     if(i===2){
@@ -3641,14 +3678,15 @@ var SAMPLER=(function(){
       const src=c.createBufferSource(),bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1550;src.buffer=noise;src.connect(bp);bp.connect(out);src.start(t)
     }
   }
+  const timbres=['タン','リン','パン','コッ','ポワン','ドン','チーン','ビヨン','シャカ','ピヨ'];
   const pattern=[0,0,1];
-  ['タン','リン','パン'].forEach((name,i)=>{
+  timbres.forEach((name,i)=>{
     const b=Playroom.btn(trio,name,()=>{
       percussion(i);
       rhythm=pattern[rhythm]===i?rhythm+1:i===0?1:0;
       status.textContent=rhythm===3?'ぴったり！ じぶんの リズムも ためそう':'タン・タン・リン　'+rhythm+' / 3';
       if(rhythm===3)rhythm=0;
-    });b.prepend(Playroom.toy(6+i));b.style.touchAction='none';
+    });b.classList.add('tone166');b.setAttribute('aria-label',name);b.style.touchAction='none';
     let from=null,ghost=null,over=null;
     const reset=()=>{ghost?.remove();ghost=null;over?.classList.remove('pd-ready');over=null;from=null};
     resetSounds.push(reset);b.addEventListener('lostpointercapture',reset);
@@ -3735,43 +3773,75 @@ var SAMPLER=(function(){
     showPad(i);prepareSample(p);
     try{tone(784,0,.09,'sine',.025);}catch(e){}
   }
-  function beginRecord(i,pid){
-    if(document.hidden||cur!=='sampler')return;
-    if(recorder||requesting){status.textContent='いま とっている おとを おわらせてね';return;}
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){status.textContent='この ひらきかたでは マイクを つかえないよ';return;}
-    if(pads[i]?.saved||saving){status.textContent='「おとの ひきだし」で はずしてね';return;}
-    var seq=++requestSeq;requesting=true;status.textContent=(i+1)+'ばんの マイクを じゅんびちゅう…';
-    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(stream){
-      const h=holds[pid];
-      if(seq!==requestSeq||!h?.held||!h.long||h.i!==i||cur!=='sampler'||document.hidden){
-        stream.getTracks().forEach(t=>t.stop());
-        if(seq===requestSeq){requesting=false;status.textContent='もういちど ながおしで とれるよ'}return;
-      }
-      requesting=false;recStream=stream;recPad=i;recChunks=[];var opt=null;
-      try{if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported('audio/mp4'))opt={mimeType:'audio/mp4'};else if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported('audio/webm'))opt={mimeType:'audio/webm'};}catch(e){}
-      recorder=opt?new MediaRecorder(stream,opt):new MediaRecorder(stream);var mime=recorder.mimeType||(opt&&opt.mimeType)||'audio/mp4';
-      recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
-      recorder.onerror=()=>{if(seq===requestSeq)cancelCapture(i)};
-      recorder.onstop=function(){
-        const dur=Math.max(.05,(Date.now()-recStarted)/1000);
-        if(cancelled){cancelCapture(i);return}
-        const blob=new Blob(recChunks,{type:mime});recChunks=[];
-        if(blob.size&&dur>.08){finishRecord(i,blob,dur,mime);return}
-        cancelCapture(i);status.textContent='もう すこし ながく おしてみよう'
-      };
-      cancelled=false;recStarted=Date.now();recorder.start();buttons[i].classList.add('recording');label(i,'● はなすと とまる');status.textContent='はなすと できあがり!（さいだい 6びょう）';maxTimer=setTimeout(stopRecord,6000);
-    }).catch(()=>{if(seq===requestSeq)cancelCapture(i)});
+  // Only this session owns its stream. Permission must finish before the visual count-in.
+  let take=null;
+  function closeTake(){
+    if(!take)return;
+    clearTimeout(take.timer);const d=take.d;take=null;
+    d.close();d.remove()
   }
-  function cancelCapture(i){
-    if(recorder)recorder.onstop=recorder.ondataavailable=recorder.onerror=null;
-    stopStream();clearTimeout(maxTimer);recorder=null;recPad=-1;recChunks=[];requesting=false;
-    buttons[i]?.classList.remove('recording');if(buttons[i])showPad(i);
-    status.textContent='マイクを とめたよ。パッドを たたいて あそべるよ';
+  function beginRecord(i){
+    if(document.hidden||cur!=='sampler'||take||requesting||recorder)return;
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent='この ひらきかたでは マイクを つかえないよ';return}
+    if(pads[i]?.saved||saving){status.textContent='「おとの ひきだし」で はずしてね';return}
+    arm(false);resetLoop();demoTimers.forEach(clearTimeout);liveBus?.disconnect();liveBus=null;
+    for(const a of samplesPlaying.keys())a.pause();samplesPlaying.clear();
+    const seq=++requestSeq,d=document.createElement('dialog');
+    d.className='take166';d.setAttribute('aria-labelledby','takeTitle166');
+    d.innerHTML='<h2 id="takeTitle166">'+(i+1)+'ばんに ろくおん</h2><div class="disc166"><b aria-live="polite">…</b></div><p>マイクを じゅんびちゅう</p><footer><button>やめる</button><button hidden>■ とめる</button></footer>';
+    document.body.append(d);
+    const [cancel,finish]=d.querySelectorAll('button'),count=d.querySelector('b'),note=d.querySelector('p');
+    take={d,timer:0};requesting=true;recPad=i;
+    const valid=()=>seq===requestSeq&&take?.d===d&&cur==='sampler'&&!document.hidden;
+    cancel.onclick=()=>cancelCapture(i);
+    d.oncancel=e=>{e.preventDefault();cancelCapture(i)};
+    d.onclose=()=>{if(take?.d===d)cancelCapture(i)};
+    finish.onclick=()=>{if(valid()&&recorder?.state==='recording')stopRecord()};
+    d.showModal();
+    (async()=>{
+      const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      if(!valid()){s.getTracks().forEach(t=>t.stop());return}
+      recStream=s;
+      const mime=['audio/mp4','audio/webm'].find(m=>MediaRecorder.isTypeSupported?.(m));
+      const rec=mime?new MediaRecorder(s,{mimeType:mime}):new MediaRecorder(s);
+      const chunks=[];
+      rec.ondataavailable=e=>{if(valid()&&e.data?.size)chunks.push(e.data)};
+      rec.onerror=()=>{if(valid())cancelCapture(i,'とれなかったよ。もういちど ためそう')};
+      rec.onstop=()=>{
+        if(!valid())return;
+        const dur=(performance.now()-recStarted)/1000,type=rec.mimeType||chunks[0]?.type||mime||'audio/mp4';
+        const blob=new Blob(chunks,{type});
+        if(!blob.size||dur<.08){cancelCapture(i,'もうすこし ながく とってみよう');return}
+        closeTake();finishRecord(i,blob,Math.min(dur,6),type)
+      };
+      function tick(n){
+        if(!valid())return;
+        if(n){
+          count.textContent=n;note.textContent='「●」で こえを だそう';
+          take.timer=setTimeout(()=>tick(n-1),1000);return
+        }
+        try{
+          rec.start();recStarted=performance.now();recorder=rec;requesting=false;
+          d.classList.add('taking');count.textContent='●';note.textContent='ろくおんちゅう　あと 6びょう';
+          finish.hidden=false;
+          const remaining=()=>{if(!valid())return;const left=Math.ceil(6-(performance.now()-recStarted)/1000);
+            if(left>0){note.textContent='ろくおんちゅう　あと '+left+'びょう';take.timer=setTimeout(remaining,250)}};
+          take.timer=setTimeout(remaining,950);maxTimer=setTimeout(stopRecord,6000)
+        }catch{cancelCapture(i,'マイクを はじめられなかったよ')}
+      }
+      tick(3)
+    })().catch(()=>{if(valid())cancelCapture(i,'マイクが つかえないよ。おとなと たしかめよう')})
+  }
+  function cancelCapture(i,message){
+    requestSeq++;closeTake();clearTimeout(maxTimer);
+    if(recorder){recorder.onstop=recorder.ondataavailable=recorder.onerror=null;try{if(recorder.state!=='inactive')recorder.stop()}catch{}}
+    stopStream();recorder=null;recPad=-1;requesting=false;
+    status.textContent=message||'とりけしたよ。まえの おとは そのまま'
   }
   function stopRecord(){
-    clearTimeout(maxTimer);maxTimer=0;
-    try{if(recorder&&recorder.state!=='inactive')recorder.stop()}catch{cancelCapture(recPad)}
-    stopStream();
+    clearTimeout(maxTimer);if(take)clearTimeout(take.timer);
+    try{if(recorder&&recorder.state!=='inactive'){recorder.stop();maxTimer=setTimeout(()=>cancelCapture(recPad),3500)}}catch{cancelCapture(recPad)}
+    stopStream()
   }
   const trail=$('#beat-trail'),mic=$('#pad-mic-mode'),listen=$('#beat-play'),clearBeat=$('#beat-new');
   let steps=[],editAt=-1,loops=[],armed=false,gaps=[],lastHit=null,even=false;
@@ -3780,7 +3850,7 @@ var SAMPLER=(function(){
     if(steps.length<2||requesting||recorder||!window.PadTable)return;
     resetLoop();lastHit=null;editAt=-1;
     const snapshot=steps.slice();
-    PadTable.editor(snapshot,gaps.slice(),steps.map(n=>pads[n]?.blob?3:pads[n]?.sample??n%3),changed=>{
+    PadTable.editor(snapshot,gaps.slice(),steps.map(n=>pads[n]?.blob?10:pads[n]?.sample??n),changed=>{
       if(cur!=='sampler'||snapshot.join()!==steps.join())return;
       gaps=changed;if(even)rhythmMode.click();paintSteps();status.textContent='▶ きいて くらべよう';
     },{mixer,scheduleHit,pads});
@@ -3789,12 +3859,16 @@ var SAMPLER=(function(){
     rhythmMode.setAttribute('aria-pressed',even);rhythmMode.textContent=even?'そろえた リズム':'じぶんの リズム';
     status.textContent=even?'おなじ はやさで きこう':'たたいた とおりに きこう';paintSteps()};
   const delayOf=i=>i===0?0:even?480:(gaps[i]??480);
-  const icons=['🥁','🔔','👏'];
+const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','🐥'];
   function arm(on){
     if(on)resetLoop();
     armed=on;mic.setAttribute('aria-pressed',String(on));mic.textContent=on?'■ やめる':'🎙 とる';
     grid.classList.toggle('armed',on);
-    status.textContent=on?'とりたい パッドを ながおし':'すきな ばんごうを おそう';
+    trio.classList.toggle('wait166',on);
+    for(const b of trio.children)b.disabled=on;
+    for(const b of [listen,saveBeat,editDelay,clearBeat,loadBeat,lengthBtn,rhythmMode,trail])b.style.visibility=on?'hidden':'';
+    mic.closest('.sampler-guide').classList.toggle('armed166',on);
+    status.textContent=on?'とりたい パッドを タップ':'すきな ばんごうを おそう';
   }
   mic.onclick=()=>arm(!armed);
   function resetLoop(){
@@ -3808,15 +3882,31 @@ var SAMPLER=(function(){
   let storedBeat=null;
   try{
     const a=JSON.parse(localStorage.getItem(rhythmKey));
-    if(Array.isArray(a)&&a.length===4&&a.every(x=>x&&Number.isInteger(x.n)&&x.n>=0&&x.n<10&&(typeof x.rec==='string'||icons[x.sample])))storedBeat=a
+    if(Array.isArray(a)&&[4,8,16].includes(a.length)&&a.every(x=>x&&Number.isInteger(x.n)&&x.n>=0&&x.n<10&&(typeof x.rec==='string'||icons[x.sample])))storedBeat=a
   }catch{}
-  loadBeat.hidden=!storedBeat;
+  let capacity=4;
+  const lengthBtn=document.createElement('button');lengthBtn.id='length166';lengthBtn.textContent='4はく ▾';mic.after(lengthBtn);
+  function setLength(n){
+    capacity=n;lengthBtn.textContent=n+'はく ▾';trail.dataset.length=n;
+    while(trail.children.length>n)trail.lastChild.remove();
+    saveBeat.textContent='のこす';paintSteps()
+  }
+  lengthBtn.onclick=()=>{
+    resetLoop();const {d,row,msg}=Fine.panel('リズムの ながさ');
+    for(const n of [4,8,16]){
+      const b=Playroom.btn(row,n+'はく',()=>{editAt=-1;lastHit=null;setLength(n);d.close()});
+      b.disabled=n<steps.length;b.setAttribute('aria-pressed',n===capacity)
+    }
+    if(steps.length>4)msg.textContent='みじかく するときは ↶ で もどせるよ';
+    Playroom.btn(row,'あたらしく たたく',()=>{steps=[];gaps=[];editAt=-1;lastHit=null;paintSteps();d.close()})
+  };
+  loadBeat.textContent='↩ きろく';loadBeat.hidden=!storedBeat;
   saveBeat.onclick=()=>{
-    if(steps.length!==4||requesting||recorder)return;
+    if(steps.length!==capacity||requesting||recorder)return;
     if(steps.some(n=>pads[n]?.blob&&!pads[n].saved)){status.textContent='ひきだしで ろくおんを のこしてね';return}
-    const a=steps.map(n=>pads[n]?.blob?{n,rec:pads[n].uid||pads[n].blob.size+'/'+pads[n].dur}:{n,sample:pads[n]?.sample??n%3});
+    const a=steps.map(n=>pads[n]?.blob?{n,rec:pads[n].uid||pads[n].blob.size+'/'+pads[n].dur}:{n,sample:pads[n]?.sample??n});
     a.forEach((hit,i)=>hit.gap=i?(gaps[i]??480):0);if(even)a[0].even=true;
-    try{localStorage.setItem(rhythmKey,JSON.stringify(a));storedBeat=a;loadBeat.hidden=false;status.textContent='✓ ４つ のこしたよ';sfx('pop')}catch{status.textContent='ほぞん できなかったよ'}
+    try{localStorage.setItem(rhythmKey,JSON.stringify(a));storedBeat=a;loadBeat.hidden=false;status.textContent='✓ のこしたよ';sfx('pop')}catch{status.textContent='ほぞん できなかったよ'}
   };
   function restoreBeat(){
     if(!storedBeat||requesting||recorder)return;
@@ -3825,38 +3915,38 @@ var SAMPLER=(function(){
       if(x.rec&&(!p?.blob||x.rec!==(p.uid||p.blob.size+'/'+p.dur))){status.textContent='まえの ろくおんが みつからないよ';return}
       if(!x.rec&&(p?.blob||p?.saved&&p.sample!==x.sample)){status.textContent='ひきだしの おとが かわったよ';return}
     }
-    for(const x of storedBeat)if(!x.rec&&!pads[x.n]?.saved&&x.sample!==(pads[x.n]?.sample??x.n%3)){pads[x.n]={sample:x.sample,dur:.4};showPad(x.n)}
+    for(const x of storedBeat)if(!x.rec&&!pads[x.n]?.saved&&x.sample!==(pads[x.n]?.sample??x.n)){pads[x.n]={sample:x.sample,dur:.4};showPad(x.n)}
     resetLoop();editAt=-1;steps=storedBeat.map(x=>x.n);lastHit=null;
     if((storedBeat[0].even===true)!==even)rhythmMode.click();
-    gaps=storedBeat.map((x,i)=>!i?0:Number.isInteger(x.gap)&&x.gap>=0&&x.gap<=2000?x.gap:480);paintSteps();status.textContent='▶ まえの ４つを きこう'
+    gaps=storedBeat.map((x,i)=>!i?0:Number.isInteger(x.gap)&&x.gap>=0&&x.gap<=6000?x.gap:480);setLength(storedBeat.length);status.textContent='▶ まえの リズムを きこう'
   }
   loadBeat.onclick=restoreBeat;
   function paintSteps(){
-    for(let i=0;i<4;i++){
+    for(let i=0;i<capacity;i++){
       const n=steps[i];
       const b=trail.children[i]||Playroom.btn(trail,'',()=>{
         resetLoop();editAt=editAt===i?-1:i;paintSteps();status.textContent=editAt===-1?'つづけて おそう':'いれかえる パッドを おそう'
       });
       const value=n==null?'·':String(n+1);
       const gap=delayOf(i);
-      const kind=pads[n]?.blob?3:pads[n]?.sample??n%3;
+      const kind=pads[n]?.blob?10:pads[n]?.sample??n;
       const artId=(window.PadTable?'a':'b')+value+'-'+kind;
       const mark=artId+'|'+gap+'|'+(editAt===i);
       if(b.padState===mark)continue;
       b.padState=mark;
-      b.style.setProperty('--pd-gap',n==null||!i?'0':String(Math.sqrt(gap/2000)));
-      b.disabled=n==null;
+      b.style.setProperty('--pd-gap',n==null||!i?'0':String(Math.sqrt(gap/6000)));
+      b.disabled=n==null;b.classList.toggle('rest166',gap>=1200);
       if(artId!==b.dataset.mark){
         b.dataset.mark=artId;
         b.innerHTML=(n!=null&&window.PadTable?PadTable.icon(kind):'')+value;
       }
-      b.setAttribute('aria-label',(i+1)+'はくめ '+(n==null?'これから':(n+1)+'ばん '+['タン','リン','パン','こえ'][kind]+'　'+(gap/1000)+'びょう　タッチで いれかえ'));
-      if(n!=null){b.style.setProperty('--pad',colors[n][1]);b.dataset.image=kind===3?'🎙':icons[kind]}
+      b.setAttribute('aria-label',(i+1)+'はくめ '+(n==null?'これから':(n+1)+'ばん '+(timbres[kind]||'こえ')+'　'+(gap/1000)+'びょう　タッチで いれかえ'));
+      if(n!=null){b.style.setProperty('--pad',colors[n][1]);b.dataset.image=kind===10?'🎙':icons[kind]}
       else{delete b.dataset.image;b.style.removeProperty('--pad')}
       b.setAttribute('aria-pressed',String(editAt===i));
     }
     if(editDelay.disabled!==(steps.length<2))editDelay.disabled=steps.length<2;
-    if(saveBeat.disabled!==(steps.length!==4))saveBeat.disabled=steps.length!==4;
+    if(saveBeat.disabled!==(steps.length!==capacity))saveBeat.disabled=steps.length!==capacity;
     const empty=steps.length===0;
     if(listen.disabled!==empty)listen.disabled=empty;
     if(clearBeat.disabled!==empty)clearBeat.disabled=empty;
@@ -3864,11 +3954,14 @@ var SAMPLER=(function(){
   function rememberHit(i,eventTime){
     resetLoop();
     if(editAt<0){
+      if(steps.length>=capacity){status.textContent='できた！ ▶ きく ・ ↶ もどす ・ はくを ふやす';return}
       const now=window.PadTable?.hitTime?.(eventTime)??performance.now(),gap=lastHit==null?480:Math.round(now-lastHit);
-      lastHit=now;gaps=gaps.concat(gap>2000?480:Math.max(0,gap)).slice(-4);gaps[0]=0;
-      steps=steps.concat(i).slice(-4)
+      lastHit=now;gaps=gaps.concat(Math.min(6000,Math.max(0,gap)));gaps[0]=0;
+      steps=steps.concat(i)
     }else{steps[editAt]=i;lastHit=null}
     editAt=-1;paintSteps();
+    trail.scrollLeft=trail.scrollWidth;
+    if(steps.length===capacity){status.textContent='できた！ ▶ きいてみよう';return}
     if(status.textContent!=='すうじで いれかえ ・ ▶ きく')status.textContent='すうじで いれかえ ・ ▶ きく'
   }
   listen.onclick=()=>{
@@ -3913,7 +4006,7 @@ var SAMPLER=(function(){
     const p=pads[i],b=buttons[i];
     b.classList.add('playing');clearTimeout(b.offTimer);
     b.offTimer=setTimeout(()=>b.classList.remove('playing'),Math.min(850,Math.max(170,(p?.dur||.18)*1000)));
-    if(!p?.blob)flashSound(p?.sample??i%3)
+    if(!p?.blob)flashSound(p?.sample??i)
   }
   function playClip(p,isLoop){
     const a=new Audio(p.url);Feel.media(a,.88);samplesPlaying.set(a,isLoop);
@@ -3921,7 +4014,7 @@ var SAMPLER=(function(){
   }
   function scheduleHit(i,c,out,t){
     const p=pads[i];
-    if(!p?.blob){drum(p?.sample??i%3,c,out,t);return}
+    if(!p?.blob){drum(p?.sample??i,c,out,t);return}
     const src=c.createBufferSource(),gain=c.createGain();src.buffer=p.buffer;gain.gain.value=.88;
     src.connect(gain);gain.connect(out);if(out===loopBus){inFlight.add(src);src.onended=()=>inFlight.delete(src)}src.start(t)
   }
@@ -3944,19 +4037,18 @@ var SAMPLER=(function(){
     return p.decoding=work
   }
   function down(e,i){
-    buttons[0].classList.remove('show-hold');e.preventDefault();try{buttons[i].setPointerCapture(e.pointerId);}catch(x){}
-    var h={i:i,held:true,long:false,timer:0,clear:armed?Fine.hold(buttons[i],e):()=>{}};holds[e.pointerId]=h;
-    if(!armed){h.sounded=true;if(!recorder&&!requesting){rememberHit(i,e.timeStamp);playPad(i)}return}
-    h.timer=setTimeout(function(){if(!h.held)return;h.long=true;arm(false);beginRecord(i,e.pointerId);},430);
+    if(e.button!==0||take||holds[e.pointerId])return;
+    e.preventDefault();try{buttons[i].setPointerCapture(e.pointerId)}catch{}
+    holds[e.pointerId]={i,record:armed,clear:()=>{}};
+    if(!armed){rememberHit(i,e.timeStamp);playPad(i)}
   }
   function up(e){
-    var h=holds[e.pointerId];if(!h)return;e.preventDefault();h.held=false;h.clear();clearTimeout(h.timer);
-    if(h.long){if(recorder&&recPad===h.i)stopRecord();}
-    else if(!h.sounded)status.textContent='もうすこし ながおし！';
-    delete holds[e.pointerId];
+    const h=holds[e.pointerId];delete holds[e.pointerId];if(!h||!h.record||!armed)return;
+    const r=buttons[h.i].getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)beginRecord(h.i)
   }
   for(var i=0;i<10;i++){
-    (function(n){var b=document.createElement('button');b.className='sample-pad';b.style.setProperty('--pad1',colors[n][0]);b.style.setProperty('--pad2',colors[n][1]);b.innerHTML='<b>'+(n+1)+'</b><i class="pd-face" aria-hidden="true"></i><span></span><i class="pad-mic" aria-hidden="true"></i>';b.setAttribute('aria-label',(n+1)+'ばんの サンプルパッド');b.addEventListener('pointerdown',function(e){down(e,n);});b.addEventListener('click',e=>{if(!e.detail&&!e.pointerType&&!recorder&&!requesting&&!armed){rememberHit(n);playPad(n)}});b.addEventListener('pointerup',up);b.addEventListener('pointercancel',function(e){if(recPad===n)cancelled=true;holds[e.pointerId]?.clear();clearTimeout(holds[e.pointerId]?.timer);delete holds[e.pointerId];if(recPad===n)stopRecord()});grid.appendChild(b);buttons.push(b);})(i);
+    (function(n){var b=document.createElement('button');b.className='sample-pad';b.style.setProperty('--pad1',colors[n][0]);b.style.setProperty('--pad2',colors[n][1]);b.innerHTML='<b>'+(n+1)+'</b><i class="pd-face" aria-hidden="true"></i><span></span><i class="pad-mic" aria-hidden="true"></i>';b.setAttribute('aria-label',(n+1)+'ばんの サンプルパッド');b.addEventListener('pointerdown',function(e){down(e,n);});b.addEventListener('click',e=>{if(!e.detail&&!e.pointerType&&!take){if(armed)beginRecord(n);else{rememberHit(n);playPad(n)}}});b.addEventListener('pointerup',up);b.addEventListener('pointercancel',function(e){delete holds[e.pointerId]});grid.appendChild(b);buttons.push(b);})(i);
   }
   // Only persist a recording after an explicit tap. Keep temporary clips in memory.
   const clearPads=$('#sampler-clear');
@@ -3974,19 +4066,19 @@ var SAMPLER=(function(){
       };
     });
   }
-  const timbres=['タン','リン','パン'];
+
   function showPad(i){
     buttons[i].classList.toggle('starter',!pads[i]);
     const p=pads[i];buttons[i].classList.toggle('loaded',!!p);
-    const kind=p?.blob?3:p?.sample??i%3;
+    const kind=p?.blob?10:p?.sample??i;
     if(window.PadTable&&buttons[i].dataset.tone!==String(kind)){
       buttons[i].dataset.tone=String(kind);
       buttons[i].querySelector('.pd-face').innerHTML=PadTable.icon(kind,true)
     }
-    label(i,p?(p.sample!=null?timbres[p.sample]:'▶ '+p.dur.toFixed(1)+'びょう')+(p.saved?' 📦':'・いまだけ'):timbres[i%3]);
+    label(i,p?(p.sample!=null?timbres[p.sample]:'▶ '+p.dur.toFixed(1)+'びょう')+(p.saved?' 📦':'・いまだけ'):timbres[i]);
     buttons[i].setAttribute('aria-label',(i+1)+'ばん '+buttons[i].querySelector('span').textContent);
     clearPads.disabled=!pads.some(Boolean);
-    buttons[0].classList.toggle('show-hold',clearPads.disabled);
+    buttons[0].classList.remove('show-hold');
   }
   buttons.forEach((_,i)=>showPad(i));
 
@@ -4032,7 +4124,7 @@ var SAMPLER=(function(){
     }
     refresh();
   };
-  clearPads.disabled=true;
+  setLength(4);clearPads.disabled=true;
   clearPads.onclick=function(){
     if(recorder||requesting||Object.keys(holds).length){status.textContent='ろくおんが おわってから けそう';return}
     const count=pads.filter(Boolean).length;
@@ -4051,12 +4143,12 @@ var SAMPLER=(function(){
       if(storedBeat?.some(x=>x.rec)){try{localStorage.removeItem(rhythmKey)}catch{}storedBeat=null;loadBeat.hidden=true}
       pads=[];buttons.forEach((b,i)=>{b.querySelector('canvas')?.remove();b.classList.remove('loaded','recording','playing');label(i,'')});
       resetLoop();steps=[];gaps=[];lastHit=null;editAt=-1;paintSteps();buttons.forEach((_,i)=>showPad(i));
-      status.textContent='ぜんぶ からっぽに したよ';sfx('pop');d.close();
+      status.textContent='はじめの 10この おとに もどしたよ';sfx('pop');d.close();
     }).className='lab-delete';
   };
   function leave(){
     arm(false);lastHit=null;resetLoop();demoTimers.forEach(clearTimeout);rhythm=0;
-    requestSeq++;requesting=false;cancelled=true;if(recorder)stopRecord();else stopStream();
+    if(take)cancelCapture(recPad);
     for(const k of Object.keys(holds)){holds[k].clear();clearTimeout(holds[k].timer)}
     holds={};liveBus?.disconnect();liveBus=null;previewAudio?.pause();
     resetSounds.forEach(fn=>fn());buttons.forEach(b=>{clearTimeout(b.offTimer);b.classList.remove('playing')});
@@ -4066,7 +4158,7 @@ var SAMPLER=(function(){
   function pauseSampler(){if(cur==='sampler'||recStream||requesting)leave()}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseSampler()});
   window.addEventListener('pagehide',pauseSampler);
-  return{enter:function(){buttons.forEach((_,i)=>showPad(i));pads.forEach(prepareSample);paintSteps();buttons[0].classList.toggle('show-hold',!pads.some(Boolean));status.textContent=pads.some(Boolean)?'▶ の おとを きいてみよう':'すきな ばんごうを えらぼう';},leave:leave,dbg:function(){return{loaded:pads.filter(function(p){return!!p;}).length,recording:!!recorder};}};
+  return{enter:function(){trio.querySelectorAll('.tone166').forEach((b,i)=>{if(window.PadTable&&!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin',PadTable.icon(i))});buttons.forEach((_,i)=>showPad(i));pads.forEach(prepareSample);paintSteps();buttons[0].classList.remove('show-hold');status.textContent=pads.some(Boolean)?'▶ の おとを きいてみよう':'すきな ばんごうを えらぼう';},leave:leave,dbg:function(){return{loaded:pads.filter(function(p){return!!p;}).length,recording:!!recorder};}};
 })();
 
 /* ================= けいさん ================= */
@@ -4566,7 +4658,17 @@ var KS=(function(){
     $('#ks-celebrate').className='hidden';
     $('#ks-problem').classList.remove('ks-win');
   }
-  PlayLevel.on('keisan',gen);
+  PlayLevel.on('keisan',v=>{
+    if(!cur||answered||window.cur!=='keisan')return;
+    if(v<0){
+      if(!warm&&!signed&&!hintShown)renderHint(true);
+      if($('#ks-answers button:not([hidden]):not(:disabled)').length>2)$('#ks-two').click();
+      else setCoach('おなじ しきで ためそう','guide');
+    }else{
+      $('#ks-answers button').forEach(b=>{b.hidden=false});
+      setCoach('つぎの もんだいから かわるよ','guide')
+    }
+  });
   updScore();showLevel();updJourney();
   return {parentChanged:function(){showLevel();if(window.cur==='keisan')gen();},enter:startSet,leave:leave};
 })();
@@ -4646,6 +4748,11 @@ var PIANO=(function(){
   const played=[];
   const stageResize=new ResizeObserver(()=>{keyCenters=null;if(cur==='piano'){clearFingers();startRoad()}});
   stageResize.observe(road);stageResize.observe(keyBox);
+  let score166=false;
+  const record166=Playroom.btn(road.parentElement,'♪ ４つ のこす',()=>{
+    score166=!score166;record166.setAttribute('aria-pressed',score166);record166.textContent=score166?'じゆうに ひく':'♪ ４つ のこす';
+    tableControls();startRoad()
+  });record166.id='score166';
   function freeRoad(w,h,d){
     if(!window.KeyStage||cur!=='piano')return;
     keyStage??=KeyStage(road.parentElement,i=>{
@@ -4662,6 +4769,20 @@ var PIANO=(function(){
       tableControls();startRoad();sfx('click')
     });
     if(!melody){
+      if(!score166){
+        keyStage.hide();
+        const z=roadSize();if(!z)return;
+        const c=roadCtx,w=z.w,h=z.h;
+        c.clearRect(0,0,w,h);roadPainted=true;
+        c.save();c.lineWidth=2*z.d;c.strokeStyle='#bfb1eb70';
+        for(let i=1;i<=5;i++){c.beginPath();c.moveTo(w*.03,h*i/6);c.lineTo(w*.72,h*i/6);c.stroke()}
+        if(!played.length){c.fillStyle='#fff';c.font='bold '+19*z.d+'px sans-serif';c.textAlign='center';c.fillText('♪　すきな キーを おそう',w*.37,h*.56)}
+        played.forEach((k,j)=>{
+          const x=w*(.08+j*.098),y=h*(.82-.62*k/24),r=8*z.d;
+          c.fillStyle=j===played.length-1?'#ffda60':'#b7f1f0';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+          c.fillRect(x+r-3*z.d,y-15*z.d,3*z.d,15*z.d)
+        });c.restore();countEl.textContent='じゆう';return
+      }
       keyStage.show(taps,editNote);
       const count='じゆう　'+taps.length+' / 4';
       if(countEl.textContent!==count)countEl.textContent=count
@@ -4675,6 +4796,7 @@ var PIANO=(function(){
   function drawRoad(){
     // The four free-play cards are DOM controls. Only a lesson or melody draws on this canvas.
     const free=!lesson||!current;
+    record166.hidden=!free||!!melody;road.parentElement.classList.toggle('editing166',score166&&free&&!melody);
     if(free&&!melody){
       if(roadPainted){roadCtx.clearRect(0,0,road.width,road.height);roadPainted=false}
       if(!resultBox.classList.contains('hidden')){keyStage?.hide();return}
@@ -4964,7 +5086,7 @@ var PIANO=(function(){
   function copyScore(){return taps.map(t=>({keys:t.keys.slice(),t:t.t}))}
   function tableControls(){
     const listen='♪ '+(taps.length||4)+'つ きく',again=current?'↻ もういちど':'↶ もどす';
-    const off=!taps.length||!!(lesson&&current)||!!melody,noRetry=!current&&!undoTaps.length||!!melody;
+    const off=!score166||!taps.length||!!(lesson&&current)||!!melody,noRetry=!current&&(!score166||!undoTaps.length)||!!melody;
     if(echo.disabled!==off)echo.disabled=off;
     if(retryButton.disabled!==noRetry)retryButton.disabled=noRetry;
     if(echo.textContent!==listen)echo.textContent=listen;
@@ -5069,7 +5191,7 @@ var PIANO=(function(){
     }
     if(!lesson||!current){
       const replace=editNote>=0;
-      addTap(Number(id),join);
+      if(score166)addTap(Number(id),join);
       const last=played.at(-1);
       played.push(+id);if(played.length>7)played.shift();
       msg.textContent=replace?'そこだけ かわったね！':join?'いっしょに ひびいたね！':last==null?'つぎは どの けんばん？':last===+id?'→ おなじ たかさ！':last<+id?'↗ たかく なった！':'↘ ひくく なった！';
@@ -5300,8 +5422,8 @@ var KANA_STROKES={"あ":["M31.01,33c0.88,0.88,2.75,1.82,5.25,1.75c8.62-0.25,20-2
 function makeMoji(cfg){
   let wide=false;
   try{wide=localStorage.getItem('asobi-wide-'+cfg.screen)==='1'}catch{}
-  function traceRadius(base){return base*(wide?1.5:[1.38,1,.78][PlayLevel.value(cfg.screen)+1]);}
-  function coverage(normal){return normal+PlayLevel.value(cfg.screen)*.08;}
+  function traceRadius(base){if(cfg.screen==='hiragana')return base*(wide?1.5:1.08);return base*(wide?1.5:[1.38,1,.78][PlayLevel.value(cfg.screen)+1]);}
+  function coverage(normal){if(cfg.screen==='hiragana')return normal;return normal+PlayLevel.value(cfg.screen)*.08;}
   var stage=$('#'+cfg.stage),cv=$('#'+cfg.cv),ctx=cv.getContext('2d');
   var W=0,H=0,tab='trace',idx=0,pts=[],nCov=0,doneFlag=false;
   var ink=document.createElement('canvas'),ictx=ink.getContext('2d');
@@ -5447,11 +5569,12 @@ function makeMoji(cfg){
     kanaPair.className='trace-extra';kanaPair.hidden=true;
     Playroom.btn(tools,'にた もじ',()=>Workshop.direction(items[idx].ch,cfg.strokeData,items,chooseKanjiStage)).className='side160';
   }
+  function copy166(){return hasInk?handwrittenKana():null}
   if(cfg.screen==='abc'){
     Playroom.btn(tools,'こもじを かく',()=>Workshop.latin(items[idx].ch,items[idx].word)).className='side160';
     compareCase=Playroom.btn(stage,'Ａ と ａ',()=>{
       const word=items[idx].word.split('…').pop().trim();
-      if(doneFlag)return Fine.letters(items[idx].ch,idx,word);
+      if(doneFlag)return Fine.letters(items[idx].ch,idx,word,copy166());
       const ch=items[idx].ch,d=Playroom.dialog('おおもじ と こもじ');
       const row=d.querySelector('.play-row');
       row.append(Playroom.wordPic(idx));
@@ -5462,7 +5585,7 @@ function makeMoji(cfg){
         front.className='initial159';front.textContent=ch;text.replaceChildren(front,word.slice(1));
         Playroom.btn(row,'あたまを かえる',()=>{front.textContent=front.textContent===ch?ch.toLowerCase():ch})
       }
-      Playroom.btn(d,'こもじを さがそう',()=>{d.close();Fine.letters(ch,idx,word)});
+      Playroom.btn(d,'こもじを さがそう',()=>{d.close();Fine.letters(ch,idx,word,copy166())});
     });
     compareCase.className='trace-extra';
   }
@@ -5845,6 +5968,12 @@ function makeMoji(cfg){
     var g=glyphRect();
     ctx.clearRect(0,0,W,H);
     Workshop.paper(ctx,g,cfg.screen);
+    if(cfg.screen==='kanji'&&!doneFlag&&items[idx].ch==='林'){
+      const right=strokeIndex>=4;
+      ctx.save();ctx.fillStyle='#55c2af30';ctx.fillRect(g.x+(right?.49:.03)*g.s,g.y+.045*g.s,.46*g.s,g.s*.91);
+      ctx.fillStyle='#0a7060';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+      ctx.fillText(right?'② 木':'① 木',g.x+(right?.72:.26)*g.s,g.y+.086*g.s);ctx.restore()
+    }
     // The ribbon fits in the unused centre lane, clear of the word and the help buttons.
     if(g.y>=72&&W>=700)LetterDesk.ribbon(ctx,g,cfg.screen,pts,strokeIndex,strokePaths,nCov,doneFlag,items[idx].ch);
     const guideArea=LetterDesk.side(ctx,g,W,H,cfg.screen,items[idx],strokeIndex,compiled,strokePaths,doneFlag);
@@ -7778,27 +7907,92 @@ var DRAW3D=(function(){
   function viewTriangle(t,c){
     var a=rot(t[0].p),b=rot(t[1].p),d=rot(t[2].p),na=rot(t[0].n),nb=rot(t[1].n),nd=rot(t[2].n),nz=(na[2]+nb[2]+nd[2])/3;return{raw:t,p:[screenPoint(a,c),screenPoint(b,c),screenPoint(d,c)],n:[na,nb,nd],nz:nz,z:(a[2]+b[2]+d[2])/3};
   }
-  function render(){if(!W)return;var c=center(),base=surfaceColors[shape]||'#b8ecff',views=geometry().map(function(t){return viewTriangle(t,c);}).filter(function(t){return t.nz>-.015;});ctx.clearRect(0,0,W,H);if(!stream){var g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#171638');g.addColorStop(.55,'#343064');g.addColorStop(1,'#6b4d91');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(255,255,255,.08)';for(var bg=0;bg<12;bg++){ctx.beginPath();ctx.arc((bg*83+31)%Math.max(W,1),(bg*47+19)%Math.max(H,1),2+(bg%3),0,6.29);ctx.fill();}}ctx.save();ctx.fillStyle='rgba(8,5,28,.28)';ctx.shadowColor='rgba(8,5,28,.46)';ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(c.x,c.y+c.r*.9,c.r*.72,c.r*.13,0,0,6.29);ctx.fill();ctx.restore();views.sort(function(a,b){return a.z-b.z;});ctx.save();for(var vi=0;vi<views.length;vi++){var t=views[vi],light=clamp(.68+t.nz*.28+(t.n[0][0]+t.n[1][0]+t.n[2][0])*.035,.48,1.12),fill=shade(base,light);ctx.fillStyle=fill;ctx.strokeStyle=fill;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(t.p[0].x,t.p[0].y);ctx.lineTo(t.p[1].x,t.p[1].y);ctx.lineTo(t.p[2].x,t.p[2].y);ctx.closePath();ctx.fill();ctx.stroke();}ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;for(vi=0;vi<views.length;vi+=Math.max(1,Math.floor(views.length/90))){t=views[vi];ctx.beginPath();ctx.moveTo(t.p[0].x,t.p[0].y);ctx.lineTo(t.p[1].x,t.p[1].y);ctx.lineTo(t.p[2].x,t.p[2].y);ctx.stroke();}ctx.restore();for(var si=0;si<strokes.length;si++){var st=strokes[si];ctx.strokeStyle=st.c;ctx.fillStyle=st.c;ctx.lineWidth=st.w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();var open=false,first=null;for(var pi=0;pi<st.p.length;pi++){var sp=st.p[pi],q=rot([sp[0],sp[1],sp[2]]),nn=rot([sp[3],sp[4],sp[5]]),z=screenPoint(q,c);if(nn[2]>-.015){if(!open){ctx.moveTo(z.x,z.y);open=true;first=z;}else ctx.lineTo(z.x,z.y);}else open=false;}ctx.stroke();if(st.p.length===1&&first){ctx.beginPath();ctx.arc(first.x,first.y,st.w/2,0,6.29);ctx.fill();}}}
+  let finish='ceramic',tool='pen';
+  const materialLabels={ceramic:'つるつる',wood:'木',metal:'きんぞく',glass:'ガラス'};
+  const modelBtn=$('#finish166');
+  modelBtn.onclick=()=>{
+    const {el,btn,sheet}=Play166,{body,d}=sheet('そざいと もよう');
+    for(const [key,t] of Object.entries(materialLabels)){
+      const b=btn(t,()=>{finish=key;render();saveModel();d.close()},'mat166 '+key);b.setAttribute('aria-pressed',finish===key);body.append(b)
+    }
+    body.append(el('p','','☝ １ぽんで もよう　　✌ ２ほんで まわす'));
+    for(const [key,t]of [['pen','✎ ペン'],['star','★ ほし'],['flower','✿ はな'],['turn','↻ まわす']]){
+      const b=btn(t,()=>{tool=key;modelBtn.textContent=key==='pen'?'◈ そざい':t;box.querySelector('.art-hint').textContent=key==='turn'?'ゆび １ぽんで まわそう':t+' を ためそう';d.close()});
+      b.setAttribute('aria-pressed',tool===key);body.append(b)
+    }
+    body.append(el('p','','↻ まわす は ゆび １ぽんでも OK'))
+  };
+  function materialFill(c,base){
+    const {x,y,r}=c;
+    let g;
+    if(finish==='metal'){
+      g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);
+      ['#485e85','#e3f7ff','#768bab','#f8fdff','#6077a0','#d9f3ff','#394e78'].forEach((v,i)=>g.addColorStop(i/6,v))
+    }else if(finish==='wood'){
+      g=ctx.createLinearGradient(x,y-r,x+r*.65,y+r);
+      for(let i=0;i<24;i++){g.addColorStop(i/24,'#efbc79');g.addColorStop((i+.68)/24,'#ffda9e');g.addColorStop((i+.89)/24,'#dfa169')}
+    }else{
+      g=ctx.createRadialGradient(x-.34*r,y-.43*r,.01*r,x,y,1.04*r);
+      const palette=finish==='glass'?['#ffffff','#e6fbff','#7fdaed','#318ba5','#c1ffff','#4b91c8']:['#fff','#f5fcff',base,base,shade(base,.75),shade(base,.63)];
+      [0,.065,.24,.48,.85,1].forEach((p,i)=>g.addColorStop(p,palette[i]))
+    }return g
+  }
+  function render(){if(!W)return;var c=center(),base=surfaceColors[shape]||'#b8ecff',views=shape==='sphere'?[]:surfaceView166(c);ctx.clearRect(0,0,W,H);if(!stream){var g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#171638');g.addColorStop(.55,'#343064');g.addColorStop(1,'#6b4d91');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(255,255,255,.08)';for(var bg=0;bg<12;bg++){ctx.beginPath();ctx.arc((bg*83+31)%Math.max(W,1),(bg*47+19)%Math.max(H,1),2+(bg%3),0,6.29);ctx.fill();}}ctx.save();ctx.fillStyle='rgba(8,5,28,.28)';ctx.shadowColor='rgba(8,5,28,.46)';ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(c.x,c.y+c.r*.9,c.r*.72,c.r*.13,0,0,6.29);ctx.fill();ctx.restore();ctx.save();var sheen=materialFill(c,base);if(shape==='sphere'){
+    ctx.fillStyle=sheen;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,Math.PI*2);ctx.fill()
+  }else for(var vi=0;vi<views.length;vi++){var t=views[vi],light=clamp(.68+t.nz*.28+(t.n[0][0]+t.n[1][0]+t.n[2][0])*.035,.48,1.12),fill=sheen;ctx.fillStyle=fill;ctx.strokeStyle=fill;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(t.p[0].x,t.p[0].y);ctx.lineTo(t.p[1].x,t.p[1].y);ctx.lineTo(t.p[2].x,t.p[2].y);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='rgba(15,30,70,'+Math.max(0,(1-light)*.83)+')';ctx.fill()}ctx.restore();for(var si=0;si<strokes.length;si++){var st=strokes[si];ctx.strokeStyle=st.c;ctx.fillStyle=st.c;ctx.lineWidth=st.w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();var open=false,first=null;for(var pi=0;pi<st.p.length;pi++){var sp=st.p[pi],q=rot([sp[0],sp[1],sp[2]]),nn=rot([sp[3],sp[4],sp[5]]),z=screenPoint(q,c);if(nn[2]>-.015){if(!open){ctx.moveTo(z.x,z.y);open=true;first=z;}else ctx.lineTo(z.x,z.y);}else open=false;}ctx.stroke();if(st.p.length===1&&first){ctx.beginPath();ctx.arc(first.x,first.y,st.w/2,0,6.29);ctx.fill();}}}
   function queueRender(){if(stream||renderRAF)return;renderRAF=requestAnimationFrame(function(){renderRAF=0;render();});}
   function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
-  function surface(p){var c=center(),best=null,bestZ=-99,gs=geometry();for(var gi=0;gi<gs.length;gi++){var t=viewTriangle(gs[gi],c);if(t.nz<=-.02)continue;var a=t.p[0],b=t.p[1],d=t.p[2],den=(b.y-d.y)*(a.x-d.x)+(d.x-b.x)*(a.y-d.y);if(Math.abs(den)<.0001)continue;var w1=((b.y-d.y)*(p.x-d.x)+(d.x-b.x)*(p.y-d.y))/den,w2=((d.y-a.y)*(p.x-d.x)+(a.x-d.x)*(p.y-d.y))/den,w3=1-w1-w2;if(w1<-.002||w2<-.002||w3<-.002)continue;var zz=a.z*w1+b.z*w2+d.z*w3;if(zz<bestZ)continue;bestZ=zz;var va=t.raw[0],vb=t.raw[1],vd=t.raw[2],nx=va.n[0]*w1+vb.n[0]*w2+vd.n[0]*w3,ny=va.n[1]*w1+vb.n[1]*w2+vd.n[1]*w3,nz=va.n[2]*w1+vb.n[2]*w2+vd.n[2]*w3,nn=normal3(nx,ny,nz);best=[va.p[0]*w1+vb.p[0]*w2+vd.p[0]*w3,va.p[1]*w1+vb.p[1]*w2+vd.p[1]*w3,va.p[2]*w1+vb.p[2]*w2+vd.p[2]*w3,nn[0],nn[1],nn[2]];}return best;}
+  let faces166=null;
+  function surfaceView166(c){
+    if(!faces166||faces166.yaw!==yaw||faces166.pitch!==pitch||faces166.W!==W||faces166.H!==H||faces166.shape!==shape){
+      const list=geometry().map(t=>viewTriangle(t,c)).filter(t=>t.nz>-.02).sort((a,b)=>a.z-b.z);
+      faces166={yaw,pitch,W,H,shape,list}
+    }
+    return faces166.list
+  }
+  function surface(p){
+    const c=center();
+    if(shape==='sphere'){
+      // Orthographic projection. Undo pitch, then yaw, to keep ink attached to the ball.
+      const u=(p.x-c.x)/c.r,v=(c.y-p.y)/c.r,d=1-u*u-v*v;
+      if(d<0)return null;
+      const w=Math.sqrt(d),y=v*Math.cos(pitch)+w*Math.sin(pitch),z1=-v*Math.sin(pitch)+w*Math.cos(pitch);
+      const x=u*Math.cos(yaw)-z1*Math.sin(yaw),z=u*Math.sin(yaw)+z1*Math.cos(yaw);
+      return [x,y,z,x,y,z]
+    }
+    var best=null,bestZ=-99,gs=surfaceView166(c);for(var gi=0;gi<gs.length;gi++){var t=gs[gi];if(t.nz<=-.02)continue;var a=t.p[0],b=t.p[1],d=t.p[2],den=(b.y-d.y)*(a.x-d.x)+(d.x-b.x)*(a.y-d.y);if(Math.abs(den)<.0001)continue;var w1=((b.y-d.y)*(p.x-d.x)+(d.x-b.x)*(p.y-d.y))/den,w2=((d.y-a.y)*(p.x-d.x)+(a.x-d.x)*(p.y-d.y))/den,w3=1-w1-w2;if(w1<-.002||w2<-.002||w3<-.002)continue;var zz=a.z*w1+b.z*w2+d.z*w3;if(zz<bestZ)continue;bestZ=zz;var va=t.raw[0],vb=t.raw[1],vd=t.raw[2],nx=va.n[0]*w1+vb.n[0]*w2+vd.n[0]*w3,ny=va.n[1]*w1+vb.n[1]*w2+vd.n[1]*w3,nz=va.n[2]*w1+vb.n[2]*w2+vd.n[2]*w3,nn=normal3(nx,ny,nz);best=[va.p[0]*w1+vb.p[0]*w2+vd.p[0]*w3,va.p[1]*w1+vb.p[1]*w2+vd.p[1]*w3,va.p[2]*w1+vb.p[2]*w2+vd.p[2]*w3,nn[0],nn[1],nn[2]];}return best;}
   let pending=null,modified=false;
   function saveModel(){
     modified=true;drafts[shape]=strokes;
-    NextPlay.save('draw3d',shape,strokes.length?{shape,strokes,yaw,pitch}:null,stream?null:cv,box);
+    NextPlay.save('draw3d',shape,strokes.length?{shape,strokes,yaw,pitch,finish}:null,stream?null:cv,box);
   }
   function loadModel(data){
     if(!data||!Object.prototype.hasOwnProperty.call(names,data.shape)||!Array.isArray(data.strokes))return;
     active={};rotating=false;pending=null;lastMid=null;
-    shape=data.shape;strokes=drafts[shape]=data.strokes.slice();yaw=data.yaw;pitch=data.pitch;
+    finish=Object.hasOwnProperty.call(materialLabels,data.finish)?data.finish:'ceramic';shape=data.shape;strokes=drafts[shape]=data.strokes.slice();yaw=data.yaw;pitch=data.pitch;
     $$('.d3-chip').forEach(x=>x.classList.toggle('sel',x.dataset.shape===shape));
     box.querySelector('.art-hint').textContent=names[shape]+'に かいてみよう!';
     render()
   }
   NextPlay.ready.then(()=>{if(!modified)loadModel(NextPlay.get('draw3d',NextPlay.last('draw3d')))});
   $('#d3-undo').onclick=()=>{if(!pending&&strokes.length){strokes.pop();render();saveModel()}else sfx('tak')};
-  cv.addEventListener('pointerdown',function(e){active[e.pointerId]=pos(e);var ids=Object.keys(active);if(ids.length>=2){if(pending){if(pending===strokes.at(-1))strokes.pop();pending=null;queueRender()}rotating=true;lastMid={x:(active[ids[0]].x+active[ids[1]].x)/2,y:(active[ids[0]].y+active[ids[1]].y)/2};}else{var q=surface(active[e.pointerId]);if(q){pending={c:color,w:size,p:[q]};strokes.push(pending);queueRender();}}});
-  window.addEventListener('pointermove',function(e){if(cur!=='draw3d'||!active[e.pointerId])return;active[e.pointerId]=pos(e);var ids=Object.keys(active);if(ids.length>=2){var mid={x:(active[ids[0]].x+active[ids[1]].x)/2,y:(active[ids[0]].y+active[ids[1]].y)/2};if(lastMid){yaw+=(mid.x-lastMid.x)*.012;pitch=clamp(pitch+(mid.y-lastMid.y)*.01,-1.2,1.2);}lastMid=mid;queueRender();}else if(!rotating&&pending){var q=surface(active[e.pointerId]);if(q){strokes[strokes.length-1].p.push(q);queueRender();}}});
+  cv.addEventListener('pointerdown',function(e){active[e.pointerId]=pos(e);var ids=Object.keys(active);if(ids.length>=2){if(pending){if(pending===strokes.at(-1))strokes.pop();pending=null;queueRender()}rotating=true;lastMid={x:(active[ids[0]].x+active[ids[1]].x)/2,y:(active[ids[0]].y+active[ids[1]].y)/2};}else{var q=surface(active[e.pointerId]);if(q&&tool!=='turn'){
+        pending={c:color,w:size,p:[q]};
+        if(tool!=='pen'){
+          const p=active[e.pointerId],flower=tool==='flower',n=flower?40:10;
+          pending.p=[];
+          for(let i=0;i<=n;i++){
+            const a=i*2*Math.PI/n-Math.PI/2,r=Math.min(38,center().r*.2)*(flower?.78+.22*Math.cos(5*a):i%2?.43:1);
+            const mark=surface({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
+            if(mark)pending.p.push(mark)
+          }
+          if(!pending.p.length)pending.p.push(q)
+        }
+        strokes.push(pending);queueRender()
+      }}});
+  window.addEventListener('pointermove',function(e){if(cur!=='draw3d'||!active[e.pointerId])return;const prior=active[e.pointerId];active[e.pointerId]=pos(e);var ids=Object.keys(active);
+    if(ids.length===1&&tool==='turn'&&!rotating){yaw+=(active[e.pointerId].x-prior.x)*.012;pitch=clamp(pitch+(active[e.pointerId].y-prior.y)*.01,-1.2,1.2);queueRender();return}
+    if(ids.length>=2){var mid={x:(active[ids[0]].x+active[ids[1]].x)/2,y:(active[ids[0]].y+active[ids[1]].y)/2};if(lastMid){yaw+=(mid.x-lastMid.x)*.012;pitch=clamp(pitch+(mid.y-lastMid.y)*.01,-1.2,1.2);}lastMid=mid;queueRender();}else if(!rotating&&pending&&tool==='pen'){var q=surface(active[e.pointerId]);if(q){strokes[strokes.length-1].p.push(q);queueRender();}}});
   function up(e){
     if(!active[e.pointerId])return;
     if(pending&&e.type==='pointercancel')strokes.pop();
@@ -7816,7 +8010,7 @@ var DRAW3D=(function(){
   const cameraButton=$('#d3-ar');
   let cameraToken=0,pendingCamera=false;
   function stopAR(){
-    ++cameraToken;pendingCamera=false;
+    faces166=null;++cameraToken;pendingCamera=false;
     if(renderRAF){cancelAnimationFrame(renderRAF);renderRAF=0}
     if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
     video.srcObject=null;video.classList.remove('on');box.classList.remove('ar');
@@ -7849,11 +8043,11 @@ var DRAW3D=(function(){
       stopAR();hint.textContent='カメラなしでも かけるよ';speak(hint.textContent,'ja-JP',.9);
     }
   });
-  $('#d3-save').addEventListener('click',function(){var out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;var o=out.getContext('2d');if(stream)try{o.drawImage(video,0,0,out.width,out.height);}catch(e){}o.drawImage(cv,0,0);var data=out.toDataURL('image/jpeg',.9);ARTSAVE.add('3d',data,'3D '+(names[shape]||shape),{shape:shape,strokes:strokes,yaw:yaw,pitch:pitch}).then(function(){artSaved(box);sfx('yay');if(cur==='draw3d'){ModeCoach.praise('yayArt');showSavedImage(data,false);}}).catch(function(){artSaved(box,'ほぞん できなかったよ\nもういちど ためしてね');sfx('tak');});});
+  $('#d3-save').addEventListener('click',function(){var out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;var o=out.getContext('2d');if(stream)try{o.drawImage(video,0,0,out.width,out.height);}catch(e){}o.drawImage(cv,0,0);var data=out.toDataURL('image/jpeg',.9);ARTSAVE.add('3d',data,'3D '+(names[shape]||shape),{shape:shape,strokes:strokes.slice(),yaw:yaw,pitch:pitch,finish}).then(function(){artSaved(box);sfx('yay');if(cur==='draw3d'){ModeCoach.praise('yayArt');showSavedImage(data,false);}}).catch(function(){artSaved(box,'ほぞん できなかったよ\nもういちど ためしてね');sfx('tak');});});
   return{
     resume(){loadModel(NextPlay.get('draw3d',NextPlay.last('draw3d')))},
     async fresh(){
-      const data={shape,strokes:strokes.slice(),yaw,pitch},n=strokes.length;
+      const data={shape,strokes:strokes.slice(),yaw,pitch,finish},n=strokes.length;
       if(!n)return;
       const original=strokes;render();
       await ARTSAVE.add('3d',cv.toDataURL('image/jpeg',.9),'3D '+names[shape],data);
@@ -8080,4 +8274,5 @@ function raf(ts){
 wakeGameLoop();
 </script>
 
+<script src="studio166.js"></script>
 </html>

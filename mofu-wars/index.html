@@ -611,7 +611,7 @@ body.in-battle:has(#shared-star-toast.show) #ovResult{padding-bottom:55px}
 @media(max-width:840px){#planSheet .mw-test>span{display:none}#planGuess{margin-left:auto}}
 @media(max-width:625px){#planSheet .mw-test{justify-content:space-between}#planSheet .mw-test nav{margin-left:auto}#planGuess{margin-left:0}}
 </style>
-</head>
+<style>.cost166{position:absolute;top:31%;left:5%;background:#16314c;color:#fff1ae;border:2px solid #ffc966;border-radius:20px;padding:8px 14px;font-weight:bold;font-size:clamp(15px,2vw,20px);pointer-events:none;z-index:8}</style></head>
 <body>
 <div id="app">
 
@@ -2138,8 +2138,19 @@ function spawnAlly(id){
     B.tracked=e;
     B.calls158=B.calls158||[];if(B.calls158.length<3)B.calls158.push({id:id,t:B.t});
     B.review157={unit:st.n,frames:[]};sample157();
-    if(B.teach){B.teach=false;$("#leadUnit").hidden=true;var pick=$("#deckRow .focusUnit");if(pick)pick.classList.remove('focusUnit')}
+    var wasFirst166=B.teach;if(B.teach){B.teach=false;$("#leadUnit").hidden=true;var pick=$("#deckRow .focusUnit");if(pick)pick.classList.remove('focusUnit')}
     var button=$('[data-sp="'+id+'"]');
+    if(wasFirst166&&button){
+      var a=button.getBoundingClientRect(),plan=$("#btnPlan"),tip=document.createElement("span");
+      tip.className="cost166";tip.textContent=st.n+"　"+Math.floor(B.money+st.cost)+" → "+Math.floor(B.money);
+      $("#s-battle").append(tip);
+      var z=tip.getBoundingClientRect();
+      if(!calmBattle()&&tip.animate){
+        tip.animate([{transform:"translate("+(a.left+a.width/2-z.left-z.width/2)+"px,"+(a.top-z.top)+"px) scale(.75)"},{transform:"none"}],{duration:340,easing:"ease-out"});
+        plan.animate([{boxShadow:"0 0 0 5px #ffda65"},{boxShadow:"0 0 0 0 transparent"}],{duration:1150,delay:500})
+      }
+      setTimeout(function(){tip.remove()},2050)
+    }
     if(B.marked===id){B.marked="";button?.classList.remove("marked161")}
     if(button&&button.animate&&!calmBattle())button.animate([{transform:'translateY(3px)'},{transform:'translateY(-6px)'},{transform:'none'}],{duration:230});
   }

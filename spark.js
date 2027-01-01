@@ -198,7 +198,9 @@
      const note=forecast?'<strong class="prediction">'+'よそう '+forecast+'</strong>':'';
      const outcome=item?river164(item.result==='はしが でた')+'<em>'+(item.result==='はしが でた'?'でた':'でない')+'</em>':'<em class="labUnknown164">？</em>';
      const attr='data-combo="'+k+'" aria-label="'+legend+(note?'　よそう '+forecast:'')+(item?'　けっか '+(item.result==='はしが でた'?'はしが でた':'でない'):' の ばしょを みる')+'"';
-     const body=key+'<div class="labResult164">'+outcome+'</div>'+note;
+     const verdict=compared?(forecast==='でる')===(item.result==='はしが でた')?'✓':'↔':'';
+     const changed=item&&s.log[0]===item&&s.log[1]&&s.log[1].result!==item.result;
+     const body=key+'<div class="labResult164">'+outcome+'</div>'+note.replace('よそう ',verdict+' よそう ')+(changed?'<b class="diff166">↔</b>':'');
      return item?'<span class="lab-photo" role="img" '+attr+'>'+body+'</span>':button('look157',body,'class="lab-photo untried157" '+attr)
    }).join('')
  }
@@ -415,7 +417,7 @@
    const status='<div class="spark-message '+(s.won?'success':'')+'" role="status">'+(s.won?'<strong>✓ '+successLabel()+'</strong>':s.demo?'<span data-star-name></span> が ':'')+s.msg+'</div>';
    const desk=solo?'':'<div class="lab-command">'+seq+'<div class="spark-row">'+options+tool('try',route?'うごかす':'ためす','class="spark-run"')+'</div></div>';
    ui.innerHTML='<div class="topbar">'+tool('exit','ホーム','aria-label="ホームへ。きょうは おしまい"')+
-     '<strong>'+headerMark+'ひらめきラボ</strong>'+PlayLevel.button('spark')+
+     '<strong>'+headerMark+'ひらめきラボ</strong>'+PlayLevel.button('spark')+button('experiments','⚙ じっけん','class="nv166"')+
      button('name','<span data-star-name></span> ✎','aria-label="なまえを かえる"')+'</div>'+
      '<div class="spark-body lab-'+level+(solo?' hands':' planning')+(!level?' riverLab164':'')+'">'+
      labTabs()+'<h2>'+caption(s,pace)+'</h2>'+scene(s)+
@@ -706,6 +708,7 @@
      latch=!latch;render();
      say(latch?'ひとつずつ おすと、ゆびを はなしても のこるよ。':level===1?'ゆびを ２ほん つかってみよう。':'スイッチを おしてね。');return;
    }
+   if(k==='experiments'){Play166.experiments();return}
    if(k==='exit'){show('home');return;}
    if(k==='sky'){if(!paused)Discovery.sky();return}
    if(k==='name'){Journey.picker(true);return;}

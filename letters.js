@@ -152,10 +152,26 @@ window.LetterDesk=(()=>{
      traceGuide.begin(path,10);
      msg.textContent='「'+ch+'」の ● から なぞるか、 やじるしを おそう';
      let done=false;
+     const missing=Array.from(svg.querySelectorAll('path')).slice(0,paths[ch].length-1);
+     const build=btn(other,'てんを もどす',()=>{
+       if(done)return;
+       missing.forEach(p=>p.style.visibility='hidden');build.hidden=true;
+       const box=tag('div','parts166');other.append(box);compare.hidden=true;
+       for(const a of (Math.random()<.5?[ch,neighbor]:[neighbor,ch])){
+         const b=btn(box,'',()=>{
+           if(a!==ch){msg.textContent='● から どっちへ すすむ？';return}
+           missing.forEach(p=>p.style.visibility='');box.remove();compare.hidden=false;
+           msg.textContent='できた！ さいごの せんも なぞろう';sfx('star')
+         });
+         b.innerHTML=svgFor(a,false);b.querySelector('path:last-child').remove();
+         b.setAttribute('aria-label',a+' の てん')
+       }
+       msg.textContent='どの てんが あうかな？'
+     });
      function win(right,drew){
        if(done)return;
        if(right!==up){msg.textContent='● が はじまり。○ まで たどろう';frame.classList.add('again');return}
-       done=true;traceGuide.clear();frame.classList.remove('again');path.setAttribute('stroke','#067564');
+       done=true;build.hidden=true;other.querySelector('.parts166')?.remove();compare.hidden=false;missing.forEach(p=>p.style.visibility='');traceGuide.clear();frame.classList.remove('again');path.setAttribute('stroke','#067564');
        const arrow=up?'↗ みぎうえ':'↙ ひだりした';
        trail.setAttribute('stroke-dasharray','500 0');cursor.remove();
        const point=path.getPointAtLength(Math.max(0,path.getTotalLength()-11)),angle=Math.atan2(last.y-point.y,last.x-point.x)*180/Math.PI;

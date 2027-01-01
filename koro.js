@@ -758,6 +758,24 @@ window.createKoro=function(){
   const compare=document.createElement('button');
   compare.id='kr-compare';compare.hidden=true;compare.textContent='▶ くらべる';
   meter.append(compare);
+  const lens166=document.createElement('div');lens166.id='fork166';stage.append(lens166);lens166.hidden=true;
+  const speed166=Playroom.btn(lens166,'½ ゆっくり',()=>{
+    if(!replay)return;
+    replay.slow=!replay.slow;
+    speed166.textContent=replay.slow?'▶ ふつう':'½ ゆっくり';
+    if(replay.pause)pause.click()
+  });
+  Playroom.btn(lens166,'◎ わかれめ',()=>{
+    if(!replay)return;
+    replay.time=(fork-replay.from)/12;replay.pause=true;replay.shown=-1;
+    pause.textContent='▶ つづき';invalidate()
+  });
+  let spot166=null;
+  Playroom.btn(lens166,'✎ ここを なおす',()=>{
+    spot166=trace[fork];compare.click();balls=[];setTool('rail');toggleTrace(true);invalidate();
+    say('◎ から ちがう みちを ひこう')
+  });
+  cv.addEventListener('pointerdown',()=>{spot166=null});
   let replay=null,fork=-1,lastLayout=[],changedPart=null;
   let oldRun=null,activeRun=null;
   function savePair(run){
@@ -804,7 +822,7 @@ window.createKoro=function(){
   });
   pause.id='kr-pause157';pause.hidden=true;
   function resetReplay(){
-    pause.hidden=true;replay=null;fork=-1;compare.hidden=true;compare.textContent='▶ くらべる';
+    pause.hidden=true;lens166.hidden=true;spot166=null;replay=null;fork=-1;compare.hidden=true;compare.textContent='▶ くらべる';
   }
   function findFork(){
     if(fork>=0||!previousTrace.length)return;
@@ -812,16 +830,16 @@ window.createKoro=function(){
     if(i>=1&&(a.n===b.n||i>=previousTrace.length)&&Math.hypot(a.x-b.x,a.y-b.y)>24){fork=i;compare.hidden=false}
   }
   compare.onclick=()=>{
-    if(replay){replay=null;pause.hidden=true;swap.hidden=!oldRun;compare.textContent='▶ くらべる';brief();return}
+    if(replay){replay=null;lens166.hidden=true;pause.hidden=true;swap.hidden=!oldRun;compare.textContent='▶ くらべる';brief();return}
     if(fork<0)return;
     cancelDrag();
-    pause.hidden=!!PREF.calm;pause.textContent='Ⅱ とめる';swap.hidden=true;
+    lens166.hidden=false;speed166.hidden=!!PREF.calm;speed166.textContent='½ ゆっくり';pause.hidden=!!PREF.calm;pause.textContent='Ⅱ とめる';swap.hidden=true;
     replay={from:Math.max(0,fork-14),to:Math.min(Math.max(trace.length,previousTrace.length)-1,fork+24),time:0};
     compare.textContent='もどる';say(changedPart?'オレンジは かえた ところ。むらさきは まえ、みどりは いま':'むらさきの てんせんは まえ。みどりは いま');
   };
   function compareDraw(){
     const {from,to,time}=replay;
-    const at=PREF.calm?to:Math.min(to,from+Math.floor(time*12));
+    const at=PREF.calm?fork:Math.min(to,from+Math.floor(time*12));
     ctx.save();ctx.fillStyle='#fffdf4ba';ctx.fillRect(0,0,W,H);
     if(changedPart){
       const p=changedPart;
@@ -1387,7 +1405,7 @@ window.createKoro=function(){
   function tick(dt){
     if(!started||PlayLevel.paused()||notebook.open||album.open||map.open||!win.classList.contains('hidden'))return;
     if(replay){
-      if(!replay.pause)replay.time+=dt;
+      if(!replay.pause)replay.time+=dt*(replay.slow?.5:1);
       if(!replay.pause&&replay.time*12>=replay.to-replay.from){replay.pause=true;pause.textContent='▶ もういちど'}
       if(!replay.pause||!replay.shown||replay.shown!==replay.time||!back){draw();compareDraw();replay.shown=replay.time}
       return;
@@ -1551,6 +1569,9 @@ window.createKoro=function(){
     if(!drag&&!replay&&balls.length===1&&!Feel.still()&&!Feel.light()&&time>0&&time<1){
       const z=1+.035*Math.sin(Math.PI*time)**2;
       ctx.translate(trailBall.x*(1-z),trailBall.y*(1-z));ctx.scale(z,z)
+    }
+    if(spot166&&tool==='rail'&&!replay){
+      ctx.save();ctx.lineWidth=5;ctx.strokeStyle='#ff7a22';ctx.beginPath();ctx.arc(spot166.x,spot166.y,23,0,Math.PI*2);ctx.stroke();ctx.restore()
     }
     if(mode===0&&tool==='ball'&&!balls.length&&!drag&&!trace.length&&parts.every(p=>p.locked)){
       ctx.save();ctx.lineCap='round';ctx.strokeStyle='white';ctx.lineWidth=13;

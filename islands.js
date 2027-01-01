@@ -83,7 +83,20 @@ function note(id){
  const history=recent();history.unshift(id);
  try{localStorage.setItem(historyKey,JSON.stringify(history.slice(0,12)))}catch{}
 }
+function returnLabel166(id){
+  try{
+    if(id==='koro'){
+      const stage=JSON.parse(get('asobi-koro-build-v2')).mode;
+      if(Number.isInteger(stage))return stage===-1?'じゆう':(stage+1)+'めん'
+    }
+    if(id==='sampler'){const beat=JSON.parse(get('asobi-rhythm-v1'));if([4,8,16].includes(beat?.length))return beat.length+'はく'}
+    if(id==='romaji'&&JSON.parse(get('asobi-type-v1'))?.bits)return 'てがみの つづき'
+    if(id==='oekaki'&&document.querySelector('#corner166'))return 'えの つづき'
+  }catch{}
+  return 'もういちど'
+}
 function shortcut(id,title){
+ if(title==='もういちど')title=returnLabel166(id);
  return '<button class="quickgame" data-start="'+id+'">'+art(id)+'<span><small>'+title+'</small>'+name(id)+'</span></button>'
 }
 let pinned=[];
@@ -166,8 +179,8 @@ function render(){
  const slots=view==='map'?shortcuts(history):[],key=view+'|'+last+'|'+slots.join('|');
  if(key!==ferryKey){
  ferryKey=key;
- bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+slots.map(pair=>shortcut(...pair)).join('')+'<button class="pinGame158" aria-label="ちかみちを えらぶ">⚑<small>ちかみち</small></button></div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>もういちど</small>'+name(last)+'</span>›</button>':'');
- if(view==='list'&&last!=='romaji')bar.insertAdjacentHTML('beforeend','<button class="quick-type" data-start="romaji">'+art('romaji')+'ローマ字</button>');
+ bar.innerHTML=['ちず','カード','ぜんぶ'].map((v,i)=>{let k=['map','cards','list'][i];return '<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+mark(i)+v+'</button>'}).join('')+(view==='map'?'<div class="dock">'+slots.map(pair=>shortcut(...pair)).join('')+'<button class="pinGame158" aria-label="ちかみちを えらぶ">⚑<small>ちかみち</small></button></div>':last?'<button class="lastplay" data-start="'+last+'">'+art(last)+'<span><small>'+returnLabel166(last)+'</small>'+name(last)+'</span>›</button>':'');
+ if(view==='list'&&last!=='romaji')bar.insertAdjacentHTML('beforeend','<button class="quick-type" data-start="romaji">'+art('romaji')+'✉ ローマ字</button>');
  const action=bar.querySelector('.quickgame');if(action&&last)bar.querySelector('.quickgame[data-start="'+last+'"]')?.classList.add('lastplay');
  }
  if(view==='list'){stage.replaceChildren();lastScene='';return}
@@ -175,7 +188,7 @@ function render(){
  const sceneKey='map'+orientation+(orientation==='p'?pinned.join(',')+'|'+(pinned.includes(last)?'':last):'');
  if(lastScene===sceneKey){markLast();q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}
  lastScene=sceneKey;
- stage.innerHTML='<div class="sea">'+zones.map((z,i)=>'<button class="isle" data-island="'+i+'" style="'+theme(z)+'"><span><i class="badge159">'+art(z.ids[0])+'</i><span>'+z.name+'<small>'+signs[i]+'</small></span><b aria-hidden="true">'+(z.y<50?'⌄':'⌃')+'</b></span></button>').join('')+pilot.replace('</button>','<span>なにする？</span></button>')+'</div>'+pins();markLast();
+ stage.innerHTML='<div class="sea">'+zones.map((z,i)=>'<button class="isle" data-island="'+i+'" style="'+theme(z)+'"><span><i class="badge159">'+art(z.ids[0])+(z.ids.includes('romaji')?'<b class="letterMark166">✉</b>':'')+'</i><span>'+z.name+'<small>'+signs[i]+'</small></span><b aria-hidden="true">'+(z.y<50?'⌄':'⌃')+'</b></span></button>').join('')+pilot.replace('</button>','<span>なにする？</span></button>')+'</div>'+pins();markLast();
  }else{
  lastScene='cards'; let z=zones[zone],id=z.ids.includes(last)?last:z.ids[0];
  stage.innerHTML='<div class="routes">'+zones.map((a,i)=>'<button data-zone="'+i+'" style="'+theme(a)+'" aria-pressed="'+(i===zone)+'">'+a.name+'</button>').join('')+'</div><div class="feature" style="'+theme(z)+'"><button data-start="'+id+'"><strong>'+(id===last?'もういちど':'おすすめ')+'</strong>'+art(id)+'<b>'+name(id)+'</b><span>▶　あそぶ</span></button><div class="picks">'+picks(z,z.ids.filter(k=>k!==id))+'</div></div>'

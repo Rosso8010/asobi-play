@@ -777,8 +777,25 @@
           }
         }catch{}
       }}).catch(function(e){note(e.message);});});
+    // Reuse the draft layers at thumbnail resolution only when a gesture is committed.
+    const corner=document.createElement('button'),thumb=canvas(92,68);
+    corner.id='corner166';corner.setAttribute('aria-label','えを のこす・カード・さくひん');corner.append(thumb);
+    const holder=document.querySelector('#oe-stage');holder.append(corner);
+    function mini166(){
+      const ctx=thumb.getContext('2d'),s=Math.min(92/WIDTH,68/HEIGHT);
+      ctx.clearRect(0,0,92,68);
+      layers.forEach(l=>{if(l.visible){ctx.globalAlpha=l.opacity;ctx.drawImage(l.canvas,(92-s*WIDTH)/2,(68-s*HEIGHT)/2,s*WIDTH,s*HEIGHT)}});
+    }
+    corner.onclick=()=>{
+      if(!ready||busy||pointer||gesture)return;
+      const {body,d}=Play166.sheet('この えを どうする？');
+      for(const [name,a] of [['えを のこす',()=>document.getElementById('oe-save').click()],['カードにする',()=>cardBtn.click()],['さくひんを みる',()=>show('gallery')]]){
+        body.append(Play166.btn(name,()=>{d.close();a()}))
+      }
+    };
     var cardGlowTimer;
     function queueCardGlow(){
+      mini166();
       clearTimeout(cardGlowTimer);
       cardBtn.classList.remove('studio-card-ready');
       if(cardMeta)return;
