@@ -95,7 +95,7 @@ const Garden=(()=>{
    Playroom.btn(d,'♪ きいてみる',()=>speak('かたちは ちがうね。ぜんぶで いくつかな？'));
    draw();
  }
- function stroke(paths,index){
+ function stroke(paths,index,back){
    const d=Playroom.dialog((index+1)+'かくめ　ゆっくり みよう');
    const layer=d.querySelector('.play-row');
    layer.innerHTML='<svg viewBox="0 0 109 109" width="280" height="280" stroke-width="7" stroke-linecap="round" fill="none">'+paths.map(p=>'<path stroke="#deded4" d="'+p+'"/>').join('')+'<path stroke="#00897b" d="'+paths[index]+'"/></svg>';
@@ -115,6 +115,11 @@ const Garden=(()=>{
    };
    svg.onpointermove=trace166;svg.onlostpointercapture=e=>{if(id===e.pointerId)id=null};
    Playroom.btn(d,'↶ かきなおす',()=>ink?.remove());
+   const faint=Playroom.btn(d,'うすく する',()=>{
+     const on=faint.getAttribute('aria-pressed')!=='true';faint.setAttribute('aria-pressed',on);
+     path.style.opacity=on?'.12':'1';faint.textContent=on?'おてほんを みる':'うすく する'
+   });
+   d.addEventListener('close',()=>back?.(paths,index,ink?.parentNode?ink.getAttribute('d'):null),{once:true});
    d.querySelector('p').textContent='みどりの せんを なぞって みよう';
 
    function replay(){path.style.strokeDasharray=len;path.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:2300,easing:'ease-in-out'})}

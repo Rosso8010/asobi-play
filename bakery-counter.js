@@ -649,6 +649,11 @@ const Bakery=(()=>{
     item.preview=preview;
     if(q.phase==='change'){
       const meter=item.meter=find('.bk-countup'),goal=Math.max(1,delta(q));
+      if(meter.firstChild?.nodeType===3){
+        item.oldFormula=meter.firstChild.nodeValue;
+        meter.firstChild.nodeValue='いま '+total+'円　'+(subtract?'−':'＋')+value+' → '+next+'円';
+        preview.textContent='パン '+q.total+' ＋ '+next+' → '+(q.total+next)+'円';
+      }
       const high=Math.min(1,Math.max(next,total)/goal),low=Math.min(1,Math.min(next,total)/goal);
       meter.style.setProperty('--begin',low*100+'%');
       meter.style.setProperty('--length',(high-low)*100+'%');
@@ -1085,6 +1090,7 @@ const Bakery=(()=>{
     save();
     const adding=type==='coin'||type==='spend';
     chime(value===1000?'paper':adding?'coin':'deposit',dragged?0:.08,1.1-Math.log10(value)*.05);
+    if(value<1000&&adding&&q.tray.length>1&&PREF.sound&&PREF.volume)try{tone(1260,370,.065,'sine',.023,ac().currentTime+.07)}catch{}
     const zone=updateCash(item,phase,adding);
     if(phase!==q.phase){
       voice=prompt();caption=lines[voice];
@@ -1168,6 +1174,7 @@ const Bakery=(()=>{
     if(previous==='change')caption=sum(q.returned)+'えんを かえしたよ！ '+(q.phase==='store'?'のこりを しまおう':'パンを はこぼう');
     if(q.phase==='done')caption=q.ids.length>1?'パンを '+q.ids.length+'こ わたしたよ！':breads[q.ids[0]]+'を わたしたよ！';
     render();
+    if(previous==='change')find('.bk-guest')?.classList.add('thanks167');
     if(cashPhase()&&q.phase!=='wallet'){
       find('.bk-drawer').classList.add('opening');chime('drawer',.06);
     }
@@ -1176,7 +1183,7 @@ const Bakery=(()=>{
       find('.bk-scene').classList.add('packing');fly(bag(q.selected),from,find('.bk-parcel'),'packed');
     }
     if(previous==='hand'){
-      if(dragged)find('.bk-scene').classList.add('direct');
+      if(dragged)find('.bk-scene').classList.add('direct');find('.bk-guest')?.classList.add('thanks167');
       waitUntil=performance.now()+(calm()?200:650);
       if(!dragged)fly(bag(q.selected),from,find('.bk-guest>svg'),'handoff');
     }
@@ -1269,10 +1276,10 @@ const Bakery=(()=>{
   function releaseHeld(replacingTip=false){
     held=null;
     if(!highlighted)return;
-    const {b,zone,preview,meter,confirmed,other}=highlighted;highlighted=null;
+    const {b,zone,preview,meter,confirmed,other,oldFormula:highlightedOld}=highlighted;highlighted=null;
     other?.classList.remove('compare164');
     if(confirmed!==undefined&&meter?.nextElementSibling)meter.nextElementSibling.textContent=confirmed;
-    if(meter){delete meter.dataset.trial;delete meter.dataset.move}
+    if(meter){if(highlightedOld!=null&&meter.firstChild?.nodeType===3)meter.firstChild.nodeValue=highlightedOld;delete meter.dataset.trial;delete meter.dataset.move}
     if(preview){preview.textContent='';preview.classList.remove('contrast164')}
     b.classList.remove('taking','lifting');b.removeAttribute('aria-pressed');
     zone?.classList.remove('waiting','target');

@@ -78,7 +78,7 @@ window.PitchRoom=function({root,notes,letters,all,sing,stop,shuffle,text}){
    }
    if(solved)next();else{assisted=!assisted;draw()}
  },'aim');
- const replay=make('♪ おてほん',listen,'example');
+ const replay=make('♪ おてほん',()=>{if(miss>=0&&!solved){sing([miss,target],{reveal:true});return}listen()},'example');
  const free=make('じゆうに ひく',()=>{
    cancelSequence();stop();mode='play';target=miss=-1;memory.length=0;seen.clear();solved=assisted=false;draw()
  },'freekeys');
@@ -204,6 +204,7 @@ window.PitchRoom=function({root,notes,letters,all,sing,stop,shuffle,text}){
    mirror.hidden=mode!=='play'||memory.length!==2||!delta||Math.abs(delta)>10;
    if(!mirror.hidden)mirror.textContent=(delta>0?'↗ ':'↘ ')+Math.abs(delta)+'つを まねる';
    const training=mode==='find',complete=seen.size===12,mark=training?target:memory.at(-1);
+   replay.textContent=training&&miss>=0&&!solved?'♪ きみ → おてほん':'♪ おてほん';
    const show=training&&(assisted||solved);
    const origin=training?(show&&!solved?miss:-1):memory.length===2?memory[0]:-1;
    const path=origin>=0&&origin!==mark;

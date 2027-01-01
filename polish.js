@@ -235,7 +235,23 @@ const Fine=(()=>{
       const p=e.target.closest('path[data-pref]');if(!p)return;
       const pref=JAPAN_MAP.find(x=>x.id===p.dataset.pref);
       if(pref){
-        e.stopPropagation();zoom(area(pref.code),pref.id)
+        e.stopPropagation();
+        const rect=p.getBoundingClientRect();
+        if(e.detail&&Math.min(rect.width,rect.height)<44){
+          const nearby=paths.filter(v=>v!==p).map(v=>{const r=v.getBoundingClientRect();return {v,d:Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)}}).filter(v=>v.d<55).sort((a,b)=>a.d-b.d).slice(0,2);
+          if(nearby.length){
+            const {body,d}=Play166.sheet('どの かたち？');
+            for(const piece of [p,...nearby.map(v=>v.v)]){
+              const f=JAPAN_MAP.find(x=>x.id===piece.dataset.pref);if(!f)continue;
+              const choice=Play166.btn(f.name,()=>{d.close();zoom(area(f.code),f.id)});
+              const art=document.createElementNS('http://www.w3.org/2000/svg','svg'),r=piece.getBBox(),shape=piece.cloneNode(false);
+              shape.removeAttribute('id');shape.removeAttribute('transform');shape.removeAttribute('data-pref');
+              art.setAttribute('viewBox',[r.x-2,r.y-2,r.width+4,r.height+4].join(' '));art.setAttribute('width',114);art.setAttribute('height',86);art.append(shape);choice.prepend(art);body.append(choice)
+            }
+            return
+          }
+        }
+        zoom(area(pref.code),pref.id)
       }
     },true);
   }
@@ -272,6 +288,13 @@ const Fine=(()=>{
     (Math.random()<.5?[right,other]:[other,right]).forEach(c=>{
       const pick=button(row,c,()=>{
         if(c===right){twins.children[1].textContent=c;sfx('yay');msg.textContent=ch+' と '+c+' は なかま！';pick.classList.add('nearby');row.querySelectorAll('button').forEach(b=>b.disabled=true);
+          button(d,'おおもじを さがす',()=>{
+            d.close();const {body}=Play166.sheet('「'+right+'」の おおもじは？');
+            const answer=el('h3','',right+' → ？');body.append(Playroom.wordPic(i),answer);
+            for(const v of [ch,other.toUpperCase()].sort(()=>Math.random()-.5))button(body,v,()=>{
+              answer.textContent=v===ch?'✓ '+ch+' と '+right+'　'+word:v+' と '+v.toLowerCase()+' は なかま';if(v===ch)sfx('star')
+            }).className='capital167'
+          });
           button(d,'♪ '+ch,()=>speak(ch,'en-US',.78));button(d,'♪ '+word,()=>speak(word,'en-US',.78))}
         else{msg.textContent='「'+c+'」の おおもじは '+c.toUpperCase()+' だよ';sfx('pop')}
       });pick.className='large-case'
@@ -334,7 +357,7 @@ const Fine=(()=>{
     change()
   }
   function transfer(a,b){
-    const goal=Math.ceil(a/10)*10,need=goal-a;
+    let goal=Math.ceil(a/10)*10,need=goal-a;
     const {d,row,msg}=panel(a+' に あと いくつで '+goal+'？');
     d.classList.add('shift-ten');
     let moved=0,other=0,holding=false;
@@ -342,6 +365,10 @@ const Fine=(()=>{
     const l=el('div','chip-side'),r=el('button','chip-side'),arrow=el('b','','←');
     r.type='button';
     const tray=el('div','chip-tray');tray.append(l,arrow,r);row.append(tray);
+    if(b%10&&a>=10-b%10)button(row,'⇄ はんたいから',()=>{
+      if(holding)return;[a,b]=[b,a];goal=Math.ceil(a/10)*10;need=goal-a;moved=other=0;
+      d.querySelector('h2').textContent=a+' に あと いくつで '+goal+'？';draw()
+    });
     const flip=button(row,'まえの しき',()=>{if(!holding){[moved,other]=[other,moved];draw()}});
     const undo=button(row,'↶ もどす',()=>{if(!holding&&moved){moved--;draw();Feel.playTouch('back')}});
     const go=button(row,'← １こ うつす',()=>move());

@@ -611,7 +611,9 @@ body.in-battle:has(#shared-star-toast.show) #ovResult{padding-bottom:55px}
 @media(max-width:840px){#planSheet .mw-test>span{display:none}#planGuess{margin-left:auto}}
 @media(max-width:625px){#planSheet .mw-test{justify-content:space-between}#planSheet .mw-test nav{margin-left:auto}#planGuess{margin-left:0}}
 </style>
-<style>.cost166{position:absolute;top:31%;left:5%;background:#16314c;color:#fff1ae;border:2px solid #ffc966;border-radius:20px;padding:8px 14px;font-weight:bold;font-size:clamp(15px,2vw,20px);pointer-events:none;z-index:8}</style></head>
+<style>.cost166{position:absolute;top:31%;left:5%;background:#16314c;color:#fff1ae;border:2px solid #ffc966;border-radius:20px;padding:8px 14px;font-weight:bold;font-size:clamp(15px,2vw,20px);pointer-events:none;z-index:8}</style><style>#deckRow .mark167{outline:3px solid #ffe676;outline-offset:-4px;position:relative}#deckRow .mark167:after{content:"★";position:absolute;right:5px;top:3px;color:#ffe676;text-shadow:0 1px 3px #142543;font-size:20px}#s-battle .btop #btnSpeed,#s-battle .btop #btnZoom{min-height:44px}
+#s-battle .btop #btnSpeed{border-radius:14px 4px 4px 14px;margin-right:-6px}
+#s-battle .btop #btnZoom{border-radius:4px 14px 14px 4px}</style></head>
 <body>
 <div id="app">
 
@@ -2135,11 +2137,12 @@ function spawnAlly(id){
   if(!B.sim){
     if(B.teach)idleDirty();
     e.summoned=B.t;
-    B.tracked=e;
+    B.tracked=e;e.start167=e.x;
     B.calls158=B.calls158||[];if(B.calls158.length<3)B.calls158.push({id:id,t:B.t});
     B.review157={unit:st.n,frames:[]};sample157();
     var wasFirst166=B.teach;if(B.teach){B.teach=false;$("#leadUnit").hidden=true;var pick=$("#deckRow .focusUnit");if(pick)pick.classList.remove('focusUnit')}
     var button=$('[data-sp="'+id+'"]');
+    $("#deckRow .mark167")?.classList.remove("mark167");button?.classList.add("mark167");
     if(wasFirst166&&button){
       var a=button.getBoundingClientRect(),plan=$("#btnPlan"),tip=document.createElement("span");
       tip.className="cost166";tip.textContent=st.n+"　"+Math.floor(B.money+st.cost)+" → "+Math.floor(B.money);
@@ -2505,6 +2508,7 @@ function beginAttack(e,baseHit){
   if(e.side===1&&ROLES[e.id]==="rush"&&e.firstAttack){
     wind*=0.62;B.fx.push({k:"dash",x:e.x,t:0,side:e.side,col:e.col,life:.34});
   }
+  if(e===B.tracked&&!e.meet167)e.meet167={x:e.x,time:B.t};
   e.phase="windup";e.phaseKind=a.kind;e.phaseMax=wind;e.phaseT=wind;e.phaseBase=baseHit?1:0;e.eng=1;
   B.fx.push({k:"charge",x:e.x,t:0,col:(e.look||LOOK.mofu).c2,big:e.boss||a.kind==="magic"||a.kind==="smash"?1:0,life:.64});
 }
@@ -3348,6 +3352,13 @@ function drawEnt(e){
   ctx.beginPath(); ctx.moveTo(rx,gy+6); ctx.lineTo(rx,gy+16); ctx.stroke();
   ctx.globalAlpha=1;
   if(B.tracked===e&&!e.dead){
+    ctx.save();
+    if(e.start167!=null&&(!e.meet167||B.t-e.meet167.time<1.4)){
+      ctx.lineCap="round";ctx.strokeStyle="#0b655e";ctx.lineWidth=5*lw;
+      ctx.beginPath();ctx.moveTo(e.start167,gy+9);ctx.lineTo(e.meet167?.x??x,gy+9);ctx.stroke()
+    }
+    ctx.textAlign="center";ctx.font="bold "+(20*lw)+"px sans-serif";ctx.lineWidth=4*lw;ctx.strokeStyle="#183959";ctx.fillStyle="#ffdf56";ctx.strokeText("★",x,gy+12);ctx.fillText("★",x,gy+12);
+    ctx.restore();
     ctx.save();
     ctx.beginPath();ctx.moveTo(x,gy+13);ctx.lineTo(rx,gy+13);ctx.lineTo(rx,gy+6);
     ctx.lineWidth=6*lw;ctx.strokeStyle="#243953";ctx.stroke();

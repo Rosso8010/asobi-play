@@ -240,6 +240,11 @@ function finish(){
  words.map((word,i)=>button('review','<i>'+(deck.practice>>i&1?'↻':deck.bits>>i&1?'✓':i+1)+'</i><b>'+word+'</b><small lang="en">'+(compile(word).paths[deck.ways[i]]||compile(word).paths[0]).parts.join('<wbr>')+'</small>','data-index="'+i+'"')).join('')+'</div>'+
  '<div class="rm-result-actions">'+action('home','おしまい','home')+action('retry','おなじ ５まい','retry')+
  action('forward',deck.page+1<pageCount(deck.c)?'つぎの ５まい':deck.c+1<courses.length?'つぎの コース':'コースを えらぶ','next')+'</div>';
+ for(const [i,card] of [...block.querySelectorAll('.rm-stack button')].entries()){
+   const r=compile(words[i]).paths,used=r[deck.ways[i]]||r[0],other=r.find(t=>t.parts.join('')!==used.parts.join(''));
+   if(!other)continue;
+   const tag=document.createElement('small');tag.className='way167';tag.textContent='または '+other.parts.join('');card.append(tag)
+ }
  block.firstChild.focus({preventScroll:true});save()
 }
 function newDeck(c,page=0){

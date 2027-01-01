@@ -212,11 +212,11 @@
      const cols=Math.min(12,left),gap=24;
      let dots='';
      for(let j=0;j<left;j++)dots+=dot(13+gap*(j%12),13+Math.floor(j/12)*gap);
-     drawer.innerHTML=left?'<svg viewBox="0 0 '+(cols*gap+2)+' '+(left>12?50:26)+'" aria-hidden="true">'+dots+'</svg>':'<b>ぴったり！</b>';
+     drawer.innerHTML=left?'<svg viewBox="0 0 '+(cols*gap+2)+' '+(left>12?50:26)+'" aria-hidden="true">'+dots+'</svg>':'<b>ぴったり！ あまり ０</b>';
      caption.textContent=pending.length?'あと '+(b-pending.length)+'そう　のこり '+left:more?rows+'こずつ　のこり '+left:rows+'こずつ　あまり '+left
    }
    const split=!more&&left>0;
-   tools(...(b===3&&a>=6&&a<=8?[...(a>6?['fewer166']:[]),...(a<8?['more166']:[])]:[]),...(more||rows?['deal']:[]),...(split?['parts']:[]),...(more||rows?['undo']:[]),'resume');
+   tools(...(b>0&&b<=8?[...(a>1?['fewer166']:[]),...(a<24?['more166']:[])]:[]),...(more||rows?['deal']:[]),...(split?['parts']:[]),...(more||rows?['undo']:[]),'resume');
    find('parts').textContent=fraction?'あまりへ':'わけて みる';
    find('parts').setAttribute('aria-pressed',String(!!fraction));
    find('deal').textContent=more?pending.length?'のこりの ふねに くばる':'１こずつ くばる':'もういちど';
@@ -449,11 +449,11 @@
  }
  function action(name,id,fn){actions.push(btn(tool,name,fn,id))}
  action('５ ＋ ２','example',()=>example('＋'));
- function share166(n){
-   quiz=null;quizText.textContent='';blank();acc=read(n);op='÷';input='3';eq()
+ function share166(n,divisor=3){
+   quiz=null;quizText.textContent='';blank();acc=read(n);op='÷';input=String(divisor);eq()
  }
  action('７ ÷ ３','divide',()=>share166(7));
- action('−１','fewer166',()=>share166(deal.a-1));action('＋１','more166',()=>share166(deal.a+1));
+ action('−１','fewer166',()=>share166(deal.a-1,deal.b));action('＋１','more166',()=>share166(deal.a+1,deal.b));
  action('↶ しきを かえる','receipt',()=>change(last));
  action('＋１だけ かえる','increase',()=>{
    if(!last)return;const n=plus(last.b,1);

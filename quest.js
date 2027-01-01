@@ -95,6 +95,9 @@
    if(hold){updateLegacyBars();clocks.quest.setTimeout(present,hold)}else present();
  }catch(e){won=false;notify('星を保存できません。'+e.message);var b=btn('保存を再試行',function(){b.remove();finish(explanation);});body.appendChild(b);}}
  function renderResult(explanation,stars){document.body.classList.remove('quest-playing');engine=null;show('quest');heading(run.continuous?'できた！':'クリア！ ★＋１',run.continuous?'':explanation||'ナイスプレイ！');const result=scene();result.classList.add('result-scene');
+ if(window.flower167){const strip=window.flower167;window.flower167=null;
+   const block=el('div','pattern167','１こ かえると どうなる？');block.append(strip);result.after(block);result.classList.add('bloom167')
+ }
  if(run.continuous||['rush','brain','adventure'].includes(run.route[run.index].kind)){
    body.classList.add('rush-celebrate');
    if(!buddy)result.insertAdjacentHTML('beforeend',TravelArt.friend('joy'));

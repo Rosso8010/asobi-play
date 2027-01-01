@@ -30,6 +30,7 @@ window.StudioBeat=(()=>{
  const title=plate.querySelector('.band-title'),caption=plate.querySelector('.band-caption'),tools=plate.querySelector('.band-tools');
  beat.innerHTML=art+'<span>たいこで あそぶ</span>';plate.querySelector('.band-stage').append(beat);
  const beatText=beat.querySelector('span');
+ const guide167=document.createElement('b');guide167.className='beatGuide167';guide167.hidden=true;beat.append(guide167);
  const moon='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M34 35A19 19 0 0 1 18 6a19 19 0 1 0 24 28q-4 1-8 1" fill="#b8a9f4" stroke="#452b74" stroke-width="3"/><path d="M33 4l3 8 7 2-7 3-3 8-3-8-7-3 7-2Z" fill="#664493"/></svg>';
  const hit='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 17V34Q24 47 44 34V17" fill="#fd6e64" stroke="#792e4f" stroke-width="3"/><path d="M7 22L17 36L25 24L33 36L41 22" fill="none" stroke="#fff5c4" stroke-width="4"/><ellipse cx="24" cy="16" rx="20" ry="8" fill="#ffe8b8" stroke="#812b4f" stroke-width="3"/></svg>';
  let mode='listen',writing=false,period=540,timer=0,playing=null,song='',pos=-1,round=0;
@@ -218,7 +219,7 @@ window.StudioBeat=(()=>{
  function stop(){
    if(brushing)cancelPaint();
    const running=playing!==null;
-   clearTimeout(timer);timer=0;playing=null;pos=-1;
+   clearTimeout(timer);timer=0;playing=null;pos=-1;guide167.hidden=true;beat.classList.remove('pulse167');
    for(const o of beats){try{o.stop()}catch{}}
    beats.clear();
    for(const el of score.querySelectorAll('.sounding'))el.classList.remove('sounding');
@@ -255,6 +256,9 @@ window.StudioBeat=(()=>{
      if(pos>=bits.length){stop();caption.textContent='おしまい。もういちど できるよ';return}
      if(which!=='pulse')cells[pos]?.classList.add('sounding');
      caption.textContent=(which==='pulse'?pos%4+1:pos+1)+'　'+(bits[pos]?'ポン！':'おやすみ');
+     guide167.hidden=false;guide167.textContent=pos+1<bits.length?'つぎ '+(bits[pos+1]?'● ポン':'☾ おやすみ'):'ここまで';
+     beat.classList.toggle('pulse167',!!bits[pos]);
+     if(!PREF.calm&&!Feel.still()&&bits[pos])beat.querySelector('svg')?.animate?.([{transform:'translateY(-4px)'},{transform:'translateY(3px)'},{transform:'none'}],{duration:Math.min(period*.65,230)});
      sound(bits[pos],scheduled);timer=setTimeout(tick,Math.max(0,start+(pos+1)*period-performance.now()))
    }
    if(scheduled)timer=setTimeout(tick,24);else tick()

@@ -601,7 +601,7 @@
     rememberTab();route=plan(date,grade,page);
     if(grade<0){tripMap(celebration);return;}
     const now=completed().findIndex(v=>!v);
-    const ship=make('mover',hero()+'<span aria-hidden="true">↗</span>','class="mover164" aria-label="つぎへ。すきな あそびに はこんでも いいよ"');
+    const ship=make('mover',hero()+'<span aria-hidden="true">↗</span>'+(now>=0?'<small class="step167">'+(now+1)+'へ</small>':''),'class="mover164" aria-label="つぎへ。すきな あそびに はこんでも いいよ"');
     const clear=count();
     const task=route[now],steps=['いろを まぜる','おとを きく','かずを かんがえる','ABCを えらぶ','ひらがなを えらぶ','カタカナを えらぶ','かんじを えらぶ'];
     const cardFor=(i,prefix)=>icon(route[i].kind)+'<span><small>'+prefix+'</small>'+steps[kinds.indexOf(route[i].kind)]+'</span>';

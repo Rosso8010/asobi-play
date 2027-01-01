@@ -161,7 +161,17 @@ window.LetterDesk=(()=>{
          const b=btn(box,'',()=>{
            if(a!==ch){msg.textContent='● から どっちへ すすむ？';return}
            missing.forEach(p=>p.style.visibility='');box.remove();compare.hidden=false;
-           msg.textContent='できた！ さいごの せんも なぞろう';sfx('star')
+           msg.textContent='できた！ さいごの せんも なぞろう';sfx('star');
+           const words={シ:'🍋 レモンの □ロップ',ツ:'🌙 □キ',ン:'🍞 パ□',ソ:'🍦 □フトクリーム'};
+           btn(other,'ことばに いれる',()=>{
+             const {body}=Play166.sheet('□ に はいる もじは？');
+             const tile=tag('h3');tile.textContent=words[ch];body.append(tile);
+             for(const letter of [ch,neighbor].sort())btn(body,letter,()=>{
+               tile.textContent=letter===ch?'✓ '+words[ch].replace('□',letter):'さいごの せんは どっち？ '+words[ch];
+               if(letter===ch)sfx('star')
+             }).innerHTML=svgFor(letter,false)+letter;
+             body.classList.add('word167')
+           })
          });
          b.innerHTML=svgFor(a,false);b.querySelector('path:last-child').remove();
          b.setAttribute('aria-label',a+' の てん')
@@ -265,7 +275,7 @@ window.LetterDesk=(()=>{
 
  // Split only along the visible components in the actual handwriting paths.
  // The exercise compares placement and shape. It doesn't teach etymology.
- function parts(items,choose,source){
+ function parts(items,choose,source,addTree){
    const catalog=[
      ['休','亻','木',2,'左右','やすむ','ひとが きの そばに いるね'],
      ['林','木','木',4,'左右','はやし','きが にほん ならんだね'],
@@ -305,6 +315,7 @@ window.LetterDesk=(()=>{
         for(const p of paths)p.setAttribute('stroke','#ba4623');
         if(!Feel.still()&&!PREF.calm)display.animate?.([{opacity:.65},{opacity:1}],{duration:150});
         msg.textContent=reading+'　'+why;msg.dataset.won='yes';
+        if(letter==='林'&&addTree)btn(actions,'もう１ぽん ふやす',()=>{d.close();addTree()});
         btn(actions,letter+'を なぞる',()=>{d.close();choose(items.findIndex(t=>t.ch===letter))});
         btn(actions,'つぎの もじ →',()=>start((j+1)%catalog.length));sfx('star')
      })

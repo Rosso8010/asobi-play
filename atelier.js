@@ -257,7 +257,9 @@
     function setupDip(){
       const inks=mixFind('.paints'),pot=mixFind('.mix-pot'),dish=mixFind('.mix-dish');
       const hint=pot.querySelector('span');
-      if(hint)hint.textContent='えのぐを はこんで くるくる';
+      if(hint){
+        hint.classList.add('dip167');hint.innerHTML='<b aria-hidden="true"><i></i><i></i><i></i></b>したの えのぐを はこぼう'
+      }
       // A fingertip can audition one extra drop. Keep the recognisable brush and
       // dish. This trial never calls the paint engine, mission or save handlers.
       cancelDip=Feel.carry(inks,'button[data-pigment]',b=>{
@@ -385,6 +387,8 @@
       mixFind('.stir-fill').setAttribute('stroke-dasharray',bowl.ratio()*100+' 100');
       // Remember what went in without revealing the resulting colour until the child stirs.
       const base=history.at(-1),prior=base&&sum(base)&&ratios.at(-1)===1?hex(paint(base)):null;
+      if(prior&&!solved){undo.style.setProperty('--last-color',prior);undo.classList.add('prior167');undo.setAttribute('aria-label','１てき まえの いろに もどす')}
+      else{undo.classList.remove('prior167');undo.removeAttribute('aria-label')}
       const ingredients=mixFind('.recipe163'),mixture=counts.filter(Boolean).length>1;
       ingredients.hidden=!mixture||revealed!==null||!ready;
       if(!ingredients.hidden){

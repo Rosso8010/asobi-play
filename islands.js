@@ -171,6 +171,25 @@ function pins(){
 }
 let previous='',lastScene='',ferryKey='',fromHome=false;
 matchMedia('(orientation:portrait)').addEventListener?.('change',()=>{previous='';if(home.classList.contains('active'))render()});
+function resumeArt167(id){
+ const host=bar.querySelector('.lastplay[data-start="'+id+'"]');if(!host)return;
+ const old=host.querySelector('.mini167');if(old)old.remove();
+ if(id!=='koro'&&id!=='oekaki')return;
+ const pic=document.createElement('canvas');pic.width=104;pic.height=72;pic.className='mini167';pic.setAttribute('aria-hidden','true');
+ const c=pic.getContext('2d');
+ if(id==='oekaki'){
+    const sheet=document.querySelector('#corner166 canvas');if(!sheet)return;
+    c.drawImage(sheet,0,0,104,72)
+ }else{
+   try{
+     const data=JSON.parse(get('asobi-koro-build-v2')),pieces=data.drafts[data.mode].filter(x=>x.t==='rail');if(!pieces.length)return;
+     c.fillStyle='#e6f8fc';c.fillRect(0,0,104,72);c.lineWidth=5;c.lineCap='round';c.strokeStyle='#168978';
+     for(const {pts} of pieces){c.beginPath();for(let j=0;j<pts.length;j+=2)c.lineTo(pts[j]/10,pts[j+1]/8);c.stroke()}
+     c.fillStyle='#fb5843';c.beginPath();c.arc(8,8,7,0,Math.PI*2);c.fill()
+   }catch{return}
+ }
+ host.prepend(pic)
+}
 function render(){
  last=get('asobi-last-mode-v1');if(!zones.some(z=>z.ids.includes(last)))last=null;
  const orientation=matchMedia('(orientation:portrait)').matches?'p':'l';
@@ -183,7 +202,7 @@ function render(){
  if(view==='list'&&last!=='romaji')bar.insertAdjacentHTML('beforeend','<button class="quick-type" data-start="romaji">'+art('romaji')+'✉ ローマ字</button>');
  const action=bar.querySelector('.quickgame');if(action&&last)bar.querySelector('.quickgame[data-start="'+last+'"]')?.classList.add('lastplay');
  }
- if(view==='list'){stage.replaceChildren();lastScene='';return}
+ resumeArt167(last);if(view==='list'){stage.replaceChildren();lastScene='';return}
  if(view==='map'){
  const sceneKey='map'+orientation+(orientation==='p'?pinned.join(',')+'|'+(pinned.includes(last)?'':last):'');
  if(lastScene===sceneKey){markLast();q('output')?.replaceChildren();q('.call')?.classList.remove('call');return}

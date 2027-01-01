@@ -312,7 +312,7 @@ window.createKoro=function(){
   let lastGauge='',lastLength='',coveredShape=null,nearNotes=[];
   function gauge(){
     // The previous route and all finished rails are fixed while drawing.
-    const track=drag?.stroke;
+    const track=drag?.stroke||drag?.endRail;
     const cap=allowance(mode),rest=track?drag.available-drag.distance:cap-used();
     const remaining=Math.max(0,Math.floor(rest+.000001));
     const free=mode<0,over=rest<-.000001;
@@ -646,7 +646,7 @@ window.createKoro=function(){
     history.push(before);if(history.length>40)history.shift();undoBtn.disabled=false;
     ghost=null;saveBuild();brief();
   }
-  function cancelDrag(){if(drag?.stroke||drag?.line){drag=null;gauge();return;}if(drag){const active=balls;restore(drag.before);drag=null;balls=active;}}
+  function cancelDrag(){if(drag?.endRail||drag?.stroke||drag?.line){drag=null;gauge();invalidate();return;}if(drag){const active=balls;restore(drag.before);drag=null;balls=active;}}
   undoBtn.onclick=()=>{if(replay)compare.click();cancelDrag();if(history.length){restore(history.pop());saveBuild();brief();sfx('click');}undoBtn.disabled=!history.length;};
   function say(str){if(sys.textContent!==str)sys.textContent=str;}
   function notes(){return parts.filter(p=>p.t===N&&p.locked);}
@@ -966,7 +966,7 @@ window.createKoro=function(){
   function setTool(id){
     invalidate();if(replay)compare.click();
     if(drag)cancelDrag();
-    tool=id;
+    tool=id;tl.classList.toggle('starter167',mode===0&&id==='ball');
     if(ghost&&ghost.t!==id)ghost=null;
     const group=sets.findIndex(s=>s.includes(id));if(group!==-1&&group!==selectedPage)setPage(group);
     TOOLS.forEach(t=>{const b=toolBtns[t.id];b.classList.toggle('sel',t.id===id);b.setAttribute('aria-pressed',t.id===id);});
@@ -1069,6 +1069,15 @@ window.createKoro=function(){
     if(socket){p.x=socket.x;p.y=socket.y;}
     p.x=clamp(p.x,0,W-d.w);p.y=clamp(p.y,0,FLOOR-d.h);
   }
+  // Only replace the tail on release. Saved courses, cancellation and undo keep immutable rails.
+  function adjustTip(e){
+    const {x,y}=point(e),d=drag,pts=d.endRail.pts;
+    if(!d.tail&&Math.hypot(x-d.startX,y-d.startY)<7/scale)return;
+    const left=d.base.at(-2),top=d.base.at(-1),dx=clamp(x,14,W-14)-left,dy=clamp(y,14,FLOOR-14)-top;
+    const len=Math.max(1,Math.hypot(dx,dy)),span=Math.min(d.limit,len);
+    d.tail=d.base.concat(left+dx*span/len,top+dy*span/len);d.distance=cost(d.tail);
+    gauge();invalidate()
+  }
   let edgeTouch=null;
   function trackEdge(e){
     const {x,y}=point(e);
@@ -1083,6 +1092,15 @@ window.createKoro=function(){
     trackEdge(e);if(edgeTouch.out)return;
     if(tool==='tramp'){startSpring(e);return;}
     if(tool==='rail'){
+      const endRail=parts.slice().reverse().find(p=>p.t==='rail'&&!p.locked&&Math.hypot(x-p.pts.at(-2),y-p.pts.at(-1))<=22/scale);
+      if(endRail){
+        const pts=endRail.pts,available=allowance(mode)-used()+cost(pts);
+        let j=pts.length-4;
+        while(j>0&&Math.hypot(pts[j]-pts.at(-2),pts[j+1]-pts.at(-1))<64)j-=2;
+        const base=pts.slice(0,j+2);
+        drag={endRail,base,available,distance:cost(pts),limit:Math.max(0,available-cost(base)),pid:e.pointerId,before:snapshot(),startX:x,startY:y};
+        cv.setPointerCapture(e.pointerId);return
+      }
       drag={pid:e.pointerId,stroke:[],distance:0,available:allowance(mode)-used(),before:snapshot()};
       extendStroke(e);cv.setPointerCapture(e.pointerId);return;
     }
@@ -1102,6 +1120,7 @@ window.createKoro=function(){
     if(!drag||drag.pid!==e.pointerId)return;
     trackEdge(e);if(edgeTouch.out)return;
     drag.lastInside={clientX:e.clientX,clientY:e.clientY};
+    if(drag.endRail){adjustTip(e);return}
     if(drag.line){moveSpring(e);return;}
     if(drag.stroke){
       for(const sample of e.getCoalescedEvents?.()||[])extendStroke(sample);
@@ -1115,6 +1134,15 @@ window.createKoro=function(){
     if(x<0||x>W||y<0||y>FLOOR){
       if(!drag.lastInside&&(drag.line||drag.stroke)){cancelDrag();return;}
       e=drag.lastInside||e;
+    }
+    if(drag.endRail){
+      adjustTip(e);const d=drag;drag=null;
+      const pts=d.tail||d.endRail.pts.reduceRight((a,v,i,b)=>i%2?a.concat(b[i-1],v):a,[]);
+      if(cost(pts)>=22){
+        parts[parts.indexOf(d.endRail)]=makeRail(pts);commit(d.before);toggleTrace(true);sfx('drop');
+        say(d.tail?'はしを なおしたよ！ ころがそう':'むきが かわったよ！')
+      }
+      gauge();invalidate();return
     }
     if(drag.line){finishSpring(e);return;}
     if(drag.stroke){finishStroke(e);return;}
@@ -1215,7 +1243,7 @@ window.createKoro=function(){
     const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'みぎ':'ひだり'):(dy>0?'した':'うえ');
     say('○から '+dir+'に '+(note?'♪ まだの おんぷ':'★ ほし')+'。どこを かえる？');
     b.gap={x,y,px:best.x,py:best.y,target};
-    log.miss(b.gap,dir);
+    log.miss(b.gap,dir);if(b.exited){toggleTrace(true);if(!drag)setTool('rail');say('レールの ○を ひっぱって なおそう！')}
   }
   function markGap({x,y,px,py}){
     ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
@@ -1614,7 +1642,16 @@ window.createKoro=function(){
       ctx.restore();
     }
     for(const p of parts)if(p.t!=='rail'&&p.t!=='tramp'&&p.t!==N&&p.t!=='star'&&p.t!=='goal')drawPiece(p);
-    for(const p of parts)if(p.t==='rail')drawRail(ctx,p.pts,balls.some(b=>b.rail===p));
+    for(const p of parts)if(p.t==='rail'){
+      const pts=drag?.endRail===p&&drag.tail||p.pts;
+      drawRail(ctx,pts,balls.some(b=>b.rail===p));
+      const last=trailBall?.gap&&trailBall.exited===p;
+      if(!replay&&!p.locked&&(tool==='rail'||last)){
+        ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.fillStyle=last?'#ff9245':'#0b7d79';
+        ctx.beginPath();ctx.arc(pts.at(-2),pts.at(-1),last?21:13,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#fff';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillText('↗',pts.at(-2),pts.at(-1)+6);ctx.restore()
+      }
+    }
     for(const p of parts)if(p.t==='tramp'&&parts[drag?.index]!==p)drawSpring(ctx,p);
     if(lastJump&&parts.includes(lastJump.p))Fine.jump(ctx,lastJump);
     if(ghost?.t==='tramp')drawSpring(ctx,ghost,'hint');

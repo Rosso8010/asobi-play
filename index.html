@@ -1192,9 +1192,9 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 </div>
 
 <div id="scr-sampler" class="screen">
-  <div class="topbar"><button class="homebtn" data-go="home">🏠</button><span class="ttl">🎛️ サンプルパッド</span><span class="spacer"></span><button id="pad-arrange" class="actbtn">♫ おとの ひきだし</button><button id="sampler-clear" class="actbtn sampler-clear">🧽 ぜんぶ けす</button></div>
+  <div class="topbar"><button class="homebtn" data-go="home">🏠</button><span class="ttl">🎛️ サンプルパッド</span><span class="spacer"></span><button id="pad-arrange" class="actbtn">♫ おとの ひきだし</button><button id="sampler-clear" class="actbtn sampler-clear">↶ はじめに もどす</button></div>
   <div class="sampler-body">
-    <div class="sampler-guide"><button id="pad-mic-mode" aria-pressed="false">🎙 とる</button><div id="beat-trail"></div><button id="beat-play" disabled>▶ きく</button><button id="beat-time" aria-pressed="false">じぶんの リズム</button><button id="beat-edit" disabled>↔ あいだ</button><button id="beat-new" aria-label="さいごの おとを もどす" disabled>↶</button><button id="rhythm-save" disabled>４つを のこす</button><button id="rhythm-load" hidden>↩ ４つ</button><span id="sampler-status" class="sampler-status">すきな ばんごうを おそう</span></div>
+    <div class="sampler-guide"><span class="hold167">🎙 ながおし</span><div id="beat-trail"></div><button id="beat-play" disabled>▶ きく</button><button id="beat-time" aria-pressed="false">じぶんの リズム</button><button id="beat-edit" disabled>↔ あいだ</button><button id="beat-new" aria-label="さいごの おとを もどす" disabled>↶</button><button id="rhythm-save" disabled>４つを のこす</button><button id="rhythm-load" hidden>↩ ４つ</button><span id="sampler-status" class="sampler-status">すきな ばんごうを おそう</span></div>
     <div id="sampler-grid" class="sampler-grid" aria-label="10この おとパッド"></div>
   </div>
 </div>
@@ -1227,7 +1227,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
     <a href="classic/" id="edition-link" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:12px 0;padding:12px 16px;border:2px solid #91cfc1;border-radius:16px;background:#effcf6;color:#115d59;text-decoration:none;text-align:left"><strong style="font-size:17px">旧版で遊ぶ　↗</strong><span style="font-size:13px;line-height:1.5;color:#385661">11月9日版を開きます。星や作品は別々に保存されます。</span></a>
     <details id="discovery-notes"><summary>✦ 遊びの記録と 次のヒント</summary><div></div></details>
     <div class="settings-actions"><button id="set-update" class="actbtn">🔄 更新を確認</button><button id="settings-close" class="quizbtn">できた</button></div>
-    <div id="settings-status" class="settings-foot">あそびのくに 2027.01.01-v166</div>
+    <div id="settings-status" class="settings-foot">あそびのくに 2027.01.01-v167</div>
   </div>
 </div>
 <div id="app-update" hidden role="status"><strong>✨ あたらしい「あそびのくに」が じゅんびできたよ</strong><button id="app-update-now">いま きりかえる</button></div>
@@ -1431,7 +1431,7 @@ body.calm .toolbar-scroll-cue,body.calm .ui-tap-star{animation:none!important}
 <script src="discovery.js"></script>
 <link rel="stylesheet" href="play-lab.css">
 <link rel="stylesheet" href="play-next.css"><link rel="stylesheet" href="studio158.css">
-<link rel="stylesheet" href="numbers160.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="studio166.css">
+<link rel="stylesheet" href="numbers160.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="studio166.css"><link rel="stylesheet" href="studio167.css">
 
 <script>
 'use strict';
@@ -1451,7 +1451,7 @@ function rr(ctx,x,y,w,h,r){ // rounded rect path (Safari15 has no ctx.roundRect)
 }
 
 /* ================= global comfort settings ================= */
-var APP_VERSION='2027.01.01-v166';
+var APP_VERSION='2027.01.01-v167';
 function musicEnabled(){return PREF.music!==false&&PREF.volume>0}
 function earAudio(){return musicEnabled()&&!!(window.AudioContext||window.webkitAudioContext)}
 var PREF={music:true,sound:true,speech:true,calm:false,still:false,volume:1};
@@ -2121,7 +2121,23 @@ var KZ=(function(){
     msg.textContent=complete?'おなじ '+pattern.size+' マス！ '+(diff?'ブロックが '+Math.abs(diff)+'こ '+(diff>0?'ふえたね':'へったね'):'どこで わけた？'):
       'まえ '+area(a)+'マス　いま '+area(b)+'マス。つづけたい ほうを おそう';
   }
-  again.onclick=()=>{if(!solved||drag)return;const old=snapshot();if(!keepOther(old))return;blocks=[];selected=-1;remember(old);refresh();sfx('pop')};
+  again.onclick=()=>{
+    if(!solved||drag)return;
+    const old=snapshot();
+    function change(at){
+      if(!solved||drag||!sameState(old,blocks)||!keepOther(old))return;
+      blocks=at<0?[]:blocks.filter((_,i)=>i!==at);
+      selected=-1;remember(old);refresh();sfx('pop')
+    }
+    if(fixed||old.length<2){change(-1);return}
+    const {body,d}=Play166.sheet('どれを はずす？');
+    const key=Play166.el('div','tiles167');key.innerHTML=tiles157(old);body.append(key);
+    old.forEach((block,i)=>{
+      const b=Play166.btn((i+1)+'ばん　'+WORLD_CORE.cells(block).length+' マス',()=>{d.close();change(i)});
+      const sw=Play166.el('i','chip167');sw.style.background=['#068475','#e66b41','#5e66c6','#df9d0d','#2587ce','#ce4675'][i%6];b.prepend(sw);body.append(b)
+    });
+    body.append(Play166.btn('ぜんぶ はずす',()=>{d.close();change(-1)}))
+  };
   let trace;
   const challenge=()=>plan>=0&&!quiz;
   function choosePlan(i,box=false){
@@ -3763,41 +3779,59 @@ var SAMPLER=(function(){
     stopStream();recorder=null;recPad=-1;clearTimeout(maxTimer);maxTimer=0;
     buttons[i].classList.remove('recording');showPad(i);
     const p={blob,url:URL.createObjectURL(blob),buffer:null,dur,mime};
-    if(pads[i])audition(i,p,()=>installPad(i,p));else installPad(i,p);
+    saveRecording(i,p)
+  }
+  const clipData=(p,i)=>({i,blob:p.blob,uid:p.uid||(p.blob?p.blob.size+'/'+p.dur:'sample-'+p.sample),sample:p.sample,dur:p.dur});
+  async function saveRecording(i,p,previous){
+    if(saving||!padsReady)return;
+    saving=true;const old=pads[i];status.textContent='おとを のこしているよ';
+    p.uid=p.uid||Date.now()+'-'+i;
+    let versions=[];
+    try{
+      // Serialize read + write in one transaction, including takes saved by another window.
+      await padStore(s=>{
+        const read=s.get(i);
+        read.onsuccess=()=>{
+          const prior=read.result||(old&&!old.saved?old:null);
+          if(prior)versions=[clipData(prior,i),...(prior.history||[])].filter(v=>v.uid!==p.uid);
+          s.put({...clipData(p,i),history:versions},i)
+        }
+      });
+      p.saved=true;p.history=versions;installPad(i,p);status.textContent=(i+1)+'ばん　✓ この たんまつに のこしたよ';
+      if(previous)previous()
+    }catch{
+      if(p.url)URL.revokeObjectURL(p.url);
+      status.textContent='ほぞん できなかったよ。まえの おとは そのまま'
+    }finally{saving=false}
   }
   function installPad(i,p){
     const {blob,dur}=p;
     buttons[i].querySelector('canvas')?.remove();if(pads[i]?.url)URL.revokeObjectURL(pads[i].url);
-    PLAY_STARS.event('sampler',2);pads[i]=p;$('#sampler-clear').disabled=false;buttons[0].classList.remove('show-hold');
+    pads[i]=p;$('#sampler-clear').disabled=false;buttons[0].classList.remove('show-hold');
     buttons[i].classList.remove('recording');buttons[i].classList.add('loaded');label(i,'▶ '+dur.toFixed(1)+'びょう・いまだけ');status.textContent=(i+1)+'ばんに おとが はいったよ。ポンと おしてみよう!';
     showPad(i);prepareSample(p);
-    try{tone(784,0,.09,'sine',.025);}catch(e){}
+    if(cur==='sampler'&&!document.hidden)sfx('pop')
   }
   // Only this session owns its stream. Permission must finish before the visual count-in.
   let take=null;
   function closeTake(){
     if(!take)return;
     clearTimeout(take.timer);const d=take.d;take=null;
-    d.close();d.remove()
+    d.remove()
   }
   function beginRecord(i){
     if(document.hidden||cur!=='sampler'||take||requesting||recorder)return;
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent='この ひらきかたでは マイクを つかえないよ';return}
-    if(pads[i]?.saved||saving){status.textContent='「おとの ひきだし」で はずしてね';return}
-    arm(false);resetLoop();demoTimers.forEach(clearTimeout);liveBus?.disconnect();liveBus=null;
+    if(saving||!padsReady){status.textContent='おとを じゅんびちゅう';return}
+    resetLoop();demoTimers.forEach(clearTimeout);liveBus?.disconnect();liveBus=null;
     for(const a of samplesPlaying.keys())a.pause();samplesPlaying.clear();
-    const seq=++requestSeq,d=document.createElement('dialog');
-    d.className='take166';d.setAttribute('aria-labelledby','takeTitle166');
-    d.innerHTML='<h2 id="takeTitle166">'+(i+1)+'ばんに ろくおん</h2><div class="disc166"><b aria-live="polite">…</b></div><p>マイクを じゅんびちゅう</p><footer><button>やめる</button><button hidden>■ とめる</button></footer>';
+    const seq=++requestSeq,d=document.createElement('div');
+    d.className='take166 holdTake167';d.setAttribute('role','status');
+    d.innerHTML='<h2>'+(i+1)+'ばん　そのまま おしてね</h2><div class="disc166"><b aria-live="polite">…</b></div><p>マイクを じゅんびちゅう</p>';
     document.body.append(d);
-    const [cancel,finish]=d.querySelectorAll('button'),count=d.querySelector('b'),note=d.querySelector('p');
+    const count=d.querySelector('b'),note=d.querySelector('p');
     take={d,timer:0};requesting=true;recPad=i;
-    const valid=()=>seq===requestSeq&&take?.d===d&&cur==='sampler'&&!document.hidden;
-    cancel.onclick=()=>cancelCapture(i);
-    d.oncancel=e=>{e.preventDefault();cancelCapture(i)};
-    d.onclose=()=>{if(take?.d===d)cancelCapture(i)};
-    finish.onclick=()=>{if(valid()&&recorder?.state==='recording')stopRecord()};
-    d.showModal();
+    const valid=()=>seq===requestSeq&&take?.d===d&&(take.ending||cur==='sampler'&&!document.hidden);
     (async()=>{
       const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
       if(!valid()){s.getTracks().forEach(t=>t.stop());return}
@@ -3809,7 +3843,7 @@ var SAMPLER=(function(){
       rec.onerror=()=>{if(valid())cancelCapture(i,'とれなかったよ。もういちど ためそう')};
       rec.onstop=()=>{
         if(!valid())return;
-        const dur=(performance.now()-recStarted)/1000,type=rec.mimeType||chunks[0]?.type||mime||'audio/mp4';
+        const dur=((take.released||performance.now())-recStarted)/1000,type=rec.mimeType||chunks[0]?.type||mime||'audio/mp4';
         const blob=new Blob(chunks,{type});
         if(!blob.size||dur<.08){cancelCapture(i,'もうすこし ながく とってみよう');return}
         closeTake();finishRecord(i,blob,Math.min(dur,6),type)
@@ -3817,13 +3851,13 @@ var SAMPLER=(function(){
       function tick(n){
         if(!valid())return;
         if(n){
-          count.textContent=n;note.textContent='「●」で こえを だそう';
+          count.textContent=n;note.textContent='● で こえを だそう　ゆびは そのまま';
           take.timer=setTimeout(()=>tick(n-1),1000);return
         }
         try{
           rec.start();recStarted=performance.now();recorder=rec;requesting=false;
           d.classList.add('taking');count.textContent='●';note.textContent='ろくおんちゅう　あと 6びょう';
-          finish.hidden=false;
+          d.querySelector('h2').textContent='ゆびを はなすと ほぞん';
           const remaining=()=>{if(!valid())return;const left=Math.ceil(6-(performance.now()-recStarted)/1000);
             if(left>0){note.textContent='ろくおんちゅう　あと '+left+'びょう';take.timer=setTimeout(remaining,250)}};
           take.timer=setTimeout(remaining,950);maxTimer=setTimeout(stopRecord,6000)
@@ -3839,12 +3873,13 @@ var SAMPLER=(function(){
     status.textContent=message||'とりけしたよ。まえの おとは そのまま'
   }
   function stopRecord(){
-    clearTimeout(maxTimer);if(take)clearTimeout(take.timer);
+    if(!take||take.ending)return;take.ending=true;take.released=performance.now();take.d.querySelector('p').textContent='ほぞん じゅんびちゅう';
+    clearTimeout(maxTimer);clearTimeout(take.timer);
     try{if(recorder&&recorder.state!=='inactive'){recorder.stop();maxTimer=setTimeout(()=>cancelCapture(recPad),3500)}}catch{cancelCapture(recPad)}
     stopStream()
   }
-  const trail=$('#beat-trail'),mic=$('#pad-mic-mode'),listen=$('#beat-play'),clearBeat=$('#beat-new');
-  let steps=[],editAt=-1,loops=[],armed=false,gaps=[],lastHit=null,even=false;
+  const trail=$('#beat-trail'),mic=$('.hold167'),listen=$('#beat-play'),clearBeat=$('#beat-new');
+  let steps=[],editAt=-1,loops=[],gaps=[],lastHit=null,even=false;
   const rhythmMode=$('#beat-time'),editDelay=$('#beat-edit');
   editDelay.onclick=()=>{
     if(steps.length<2||requesting||recorder||!window.PadTable)return;
@@ -3860,17 +3895,6 @@ var SAMPLER=(function(){
     status.textContent=even?'おなじ はやさで きこう':'たたいた とおりに きこう';paintSteps()};
   const delayOf=i=>i===0?0:even?480:(gaps[i]??480);
 const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','🐥'];
-  function arm(on){
-    if(on)resetLoop();
-    armed=on;mic.setAttribute('aria-pressed',String(on));mic.textContent=on?'■ やめる':'🎙 とる';
-    grid.classList.toggle('armed',on);
-    trio.classList.toggle('wait166',on);
-    for(const b of trio.children)b.disabled=on;
-    for(const b of [listen,saveBeat,editDelay,clearBeat,loadBeat,lengthBtn,rhythmMode,trail])b.style.visibility=on?'hidden':'';
-    mic.closest('.sampler-guide').classList.toggle('armed166',on);
-    status.textContent=on?'とりたい パッドを タップ':'すきな ばんごうを おそう';
-  }
-  mic.onclick=()=>arm(!armed);
   function resetLoop(){
     turn++;tracking=false;inFlight.forEach(src=>{try{src.stop()}catch{}});inFlight.clear();
     loops.forEach(clearTimeout);loops=[];trail.querySelectorAll('.beat-on').forEach(b=>b.classList.remove('beat-on'));
@@ -3879,7 +3903,14 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
     listen.textContent='▶ きく';listen.setAttribute('aria-pressed','false')
   }
   const rhythmKey='asobi-rhythm-v1',saveBeat=$('#rhythm-save'),loadBeat=$('#rhythm-load');
-  let storedBeat=null;
+  const bookKey='asobi-rhythm-book-v1';
+  let storedBeat=null,book=[];
+  const validBeat=a=>Array.isArray(a)&&[4,8,16].includes(a.length)&&a.every(x=>x&&Number.isInteger(x.n)&&x.n>=0&&x.n<10&&(typeof x.rec==='string'||Number.isInteger(x.sample)&&x.sample>=0&&x.sample<10));
+  try{const data=JSON.parse(localStorage.getItem(bookKey));if(Array.isArray(data))book=data.filter(validBeat)}catch{}
+  function readBook(){
+    if(storedBeat)book=[storedBeat,...book.filter(b=>JSON.stringify(b)!==JSON.stringify(storedBeat))];
+    loadBeat.hidden=!book.length;loadBeat.textContent='♫ さくひん '+book.length
+  }
   try{
     const a=JSON.parse(localStorage.getItem(rhythmKey));
     if(Array.isArray(a)&&[4,8,16].includes(a.length)&&a.every(x=>x&&Number.isInteger(x.n)&&x.n>=0&&x.n<10&&(typeof x.rec==='string'||icons[x.sample])))storedBeat=a
@@ -3889,7 +3920,7 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
   function setLength(n){
     capacity=n;lengthBtn.textContent=n+'はく ▾';trail.dataset.length=n;
     while(trail.children.length>n)trail.lastChild.remove();
-    saveBeat.textContent='のこす';paintSteps()
+    saveBeat.textContent='のこす';paintSteps();status.textContent=steps.length===capacity?'できた！ ▶ きいてみよう':'あと '+(n-steps.length)+'はく'
   }
   lengthBtn.onclick=()=>{
     resetLoop();const {d,row,msg}=Fine.panel('リズムの ながさ');
@@ -3900,19 +3931,24 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
     if(steps.length>4)msg.textContent='みじかく するときは ↶ で もどせるよ';
     Playroom.btn(row,'あたらしく たたく',()=>{steps=[];gaps=[];editAt=-1;lastHit=null;paintSteps();d.close()})
   };
-  loadBeat.textContent='↩ きろく';loadBeat.hidden=!storedBeat;
+  readBook();
   saveBeat.onclick=()=>{
     if(steps.length!==capacity||requesting||recorder)return;
     if(steps.some(n=>pads[n]?.blob&&!pads[n].saved)){status.textContent='ひきだしで ろくおんを のこしてね';return}
     const a=steps.map(n=>pads[n]?.blob?{n,rec:pads[n].uid||pads[n].blob.size+'/'+pads[n].dur}:{n,sample:pads[n]?.sample??n});
     a.forEach((hit,i)=>hit.gap=i?(gaps[i]??480):0);if(even)a[0].even=true;
-    try{localStorage.setItem(rhythmKey,JSON.stringify(a));storedBeat=a;loadBeat.hidden=false;status.textContent='✓ のこしたよ';sfx('pop')}catch{status.textContent='ほぞん できなかったよ'}
+    try{
+      const prev=book;book=[a,...book.filter(b=>JSON.stringify(b)!==JSON.stringify(a))];
+      if(book.length>40){book=prev;status.textContent='さくひんが いっぱい。１つ えらんで せいりしよう';return}
+      try{localStorage.setItem(bookKey,JSON.stringify(book))}catch(e){book=prev;throw e}
+      localStorage.setItem(rhythmKey,JSON.stringify(a));storedBeat=a;readBook();status.textContent='✓ さくひんに のこしたよ';sfx('pop')
+    }catch{status.textContent='ほぞん できなかったよ'}
   };
   function restoreBeat(){
     if(!storedBeat||requesting||recorder)return;
     for(const x of storedBeat){
       const p=pads[x.n];
-      if(x.rec&&(!p?.blob||x.rec!==(p.uid||p.blob.size+'/'+p.dur))){status.textContent='まえの ろくおんが みつからないよ';return}
+      if(x.rec&&(!p?.blob||x.rec!==(p.uid||p.blob.size+'/'+p.dur))){status.textContent=(x.n+1)+'ばんの「まえの おと」を ひきだしで もどそう';return}
       if(!x.rec&&(p?.blob||p?.saved&&p.sample!==x.sample)){status.textContent='ひきだしの おとが かわったよ';return}
     }
     for(const x of storedBeat)if(!x.rec&&!pads[x.n]?.saved&&x.sample!==(pads[x.n]?.sample??x.n)){pads[x.n]={sample:x.sample,dur:.4};showPad(x.n)}
@@ -3920,7 +3956,33 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
     if((storedBeat[0].even===true)!==even)rhythmMode.click();
     gaps=storedBeat.map((x,i)=>!i?0:Number.isInteger(x.gap)&&x.gap>=0&&x.gap<=6000?x.gap:480);setLength(storedBeat.length);status.textContent='▶ まえの リズムを きこう'
   }
-  loadBeat.onclick=restoreBeat;
+  loadBeat.onclick=()=>{
+    resetLoop();
+    const {d,body}=Play166.sheet('リズムの さくひん');
+    const msg=Play166.el('p','','えらぶと パッドに よみこむよ。いまの リズムは いれかわるよ');
+    body.append(msg);
+    book.forEach((a,i)=>{
+      const row=Play166.el('div','beatRow167');
+      const pick=Play166.btn((book.length-i)+'ばん　'+a.length+'はく　'+a.map(x=>x.rec?'●':x.n+1).join(' '),()=>{
+        const prev=storedBeat;storedBeat=a;restoreBeat();storedBeat=prev;
+        if(status.textContent.includes('まえの リズムを きこう'))d.close();else msg.textContent=status.textContent
+      });
+      const remove=Play166.btn('はずす',()=>{
+        const ok=Play166.btn('この リズムを はずす',()=>{
+          const next=book.filter(v=>v!==a);
+          try{localStorage.setItem(bookKey,JSON.stringify(next));if(next.length)localStorage.setItem(rhythmKey,JSON.stringify(next[0]));else localStorage.removeItem(rhythmKey)}catch{msg.textContent='ほぞん できなかったよ';return}
+          book=next;storedBeat=book[0]||null;readBook();d.close()
+        });
+        row.replaceChildren(Play166.btn('やめる',()=>row.replaceChildren(pick,remove)),ok)
+      });
+      row.append(pick,remove);body.append(row)
+    })
+  };
+  function revealBeat(i){
+    const b=trail.children[i];if(!b||trail.clientWidth>=trail.scrollWidth)return;
+    const x=b.offsetLeft;
+    if(i===0||x<trail.scrollLeft||x+b.offsetWidth>trail.scrollLeft+trail.clientWidth)trail.scrollLeft=Math.max(0,x-4)
+  }
   function paintSteps(){
     for(let i=0;i<capacity;i++){
       const n=steps[i];
@@ -3960,7 +4022,7 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
       steps=steps.concat(i)
     }else{steps[editAt]=i;lastHit=null}
     editAt=-1;paintSteps();
-    trail.scrollLeft=trail.scrollWidth;
+    revealBeat(steps.length-1);
     if(steps.length===capacity){status.textContent='できた！ ▶ きいてみよう';return}
     if(status.textContent!=='すうじで いれかえ ・ ▶ きく')status.textContent='すうじで いれかえ ・ ▶ きく'
   }
@@ -3987,7 +4049,7 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
         end=Math.max(end,delay+(p?.blob?p.dur*1000:630));
         loops.push(setTimeout(()=>{
           if(ticket!==turn)return;
-          trail.children[i]?.classList.add('beat-on');flashPad(n);
+          revealBeat(i);trail.children[i]?.classList.add('beat-on');flashPad(n);
           if(fallback&&musicEnabled())playClip(p,true);
           loops.push(setTimeout(()=>trail.children[i]?.classList.remove('beat-on'),235))
         },delay+(c?35:0)))
@@ -4000,7 +4062,7 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
     }else play()
   };
   clearBeat.setAttribute('aria-label','さいごの おとを もどす');
-  clearBeat.onclick=()=>{resetLoop();editAt=-1;lastHit=null;gaps.pop();steps.pop();paintSteps()};
+  clearBeat.onclick=()=>{resetLoop();editAt=-1;lastHit=null;gaps.pop();steps.pop();paintSteps();revealBeat(Math.max(0,steps.length-1));status.textContent=steps.length?'あと '+(capacity-steps.length)+'はく　つづけて おそう':'すきな ばんごうを おそう'};
   paintSteps();
   function flashPad(i){
     const p=pads[i],b=buttons[i];
@@ -4039,28 +4101,42 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
   function down(e,i){
     if(e.button!==0||take||holds[e.pointerId])return;
     e.preventDefault();try{buttons[i].setPointerCapture(e.pointerId)}catch{}
-    holds[e.pointerId]={i,record:armed,clear:()=>{}};
-    if(!armed){rememberHit(i,e.timeStamp);playPad(i)}
+    const h=holds[e.pointerId]={i,t:e.timeStamp,x:e.clientX,y:e.clientY,clear(){clearTimeout(this.timer);buttons[i].classList.remove('holding167')}};
+    resetLoop();playPad(i);
+    if(Object.keys(holds).length>1){for(const v of Object.values(holds)){v.clear();if(!v.committed&&!v.moved){rememberHit(v.i,v.t);v.committed=true}}return}
+    buttons[i].classList.add('holding167');
+    h.timer=setTimeout(()=>{
+      h.clear();if(holds[e.pointerId]!==h||cur!=='sampler'||document.hidden||document.querySelector('dialog[open]'))return;
+      h.long=true;lastHit=null;beginRecord(i)
+    },520)
   }
   function up(e){
-    const h=holds[e.pointerId];delete holds[e.pointerId];if(!h||!h.record||!armed)return;
-    const r=buttons[h.i].getBoundingClientRect();
-    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)beginRecord(h.i)
+    const h=holds[e.pointerId];if(!h)return;delete holds[e.pointerId];h.clear();
+    if(h.long){
+      if(take&&!take.ending&&recPad===h.i){
+        if(e.type==='pointerup'&&recorder?.state==='recording')stopRecord();
+        else cancelCapture(h.i)
+      }
+    }else if(e.type==='pointerup'&&!take&&!h.moved&&!h.committed)rememberHit(h.i,h.t)
   }
+  window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',up,true);
+  grid.addEventListener('pointermove',e=>{const h=holds[e.pointerId];if(h&&!h.long&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>28){h.moved=true;h.clear()}});
+  grid.addEventListener('contextmenu',e=>e.preventDefault());
   for(var i=0;i<10;i++){
-    (function(n){var b=document.createElement('button');b.className='sample-pad';b.style.setProperty('--pad1',colors[n][0]);b.style.setProperty('--pad2',colors[n][1]);b.innerHTML='<b>'+(n+1)+'</b><i class="pd-face" aria-hidden="true"></i><span></span><i class="pad-mic" aria-hidden="true"></i>';b.setAttribute('aria-label',(n+1)+'ばんの サンプルパッド');b.addEventListener('pointerdown',function(e){down(e,n);});b.addEventListener('click',e=>{if(!e.detail&&!e.pointerType&&!take){if(armed)beginRecord(n);else{rememberHit(n);playPad(n)}}});b.addEventListener('pointerup',up);b.addEventListener('pointercancel',function(e){delete holds[e.pointerId]});grid.appendChild(b);buttons.push(b);})(i);
+    (function(n){var b=document.createElement('button');b.className='sample-pad';b.style.setProperty('--pad1',colors[n][0]);b.style.setProperty('--pad2',colors[n][1]);b.innerHTML='<b>'+(n+1)+'</b><i class="pd-face" aria-hidden="true"></i><span></span><i class="pad-mic" aria-hidden="true"></i>';b.setAttribute('aria-label',(n+1)+'ばんの サンプルパッド');b.addEventListener('pointerdown',function(e){down(e,n);});b.addEventListener('click',e=>{if(!e.detail&&!e.pointerType&&!take){rememberHit(n);playPad(n)}});b.addEventListener('lostpointercapture',up);grid.appendChild(b);buttons.push(b);})(i);
   }
-  // Only persist a recording after an explicit tap. Keep temporary clips in memory.
+  // Finish on release. Confirm any reset and keep older takes on the device.
   const clearPads=$('#sampler-clear');
-  let saving=false;
+  let saving=false,padsReady=false;
   function padStore(op){
     return new Promise((resolve,reject)=>{
       const req=indexedDB.open('asobi-chosen-pads-v1',1);
       req.onupgradeneeded=()=>req.result.createObjectStore('sounds');
       req.onerror=()=>reject(req.error);
       req.onsuccess=()=>{
-        const db=req.result,tx=db.transaction('sounds','readwrite');
-        const result=op(tx.objectStore('sounds'));
+        const db=req.result;let tx,result;
+        try{tx=db.transaction('sounds','readwrite');result=op(tx.objectStore('sounds'))}
+        catch(e){db.close();reject(e);return}
         tx.oncomplete=()=>{db.close();resolve(result?.result)};
         tx.onabort=()=>{db.close();reject(tx.error)};
       };
@@ -4082,12 +4158,12 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
   }
   buttons.forEach((_,i)=>showPad(i));
 
-  padStore(s=>s.getAll()).then(rows=>rows.forEach(p=>{
+  padStore(s=>s.getAll()).then(rows=>{padsReady=true;rows.forEach(p=>{
     if(!Number.isInteger(p.i)||!buttons[p.i]||pads[p.i])return;
     if(p.blob instanceof Blob&&Number.isFinite(p.dur))p.url=URL.createObjectURL(p.blob);
     else if(!timbres[p.sample])return;
     p.saved=true;pads[p.i]=p;showPad(p.i);if(cur==='sampler')prepareSample(p);
-  })).then(()=>{
+  })}).then(()=>{
     if(!steps.length&&storedBeat)restoreBeat();
     if(!steps.length||!storedBeat||steps.join()!==storedBeat.map(x=>x.n).join())return;
     paintSteps()
@@ -4104,18 +4180,28 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
       msg.textContent=(i+1)+'ばん　'+(p?.saved?'この たんまつに のこしたよ':p?'いまだけ。のこすと つぎも あそべるよ':'おとを えらんでね');
       if(!p)timbres.forEach((s,k)=>Playroom.btn(row,s,()=>{pads[i]={sample:k,dur:.4};showPad(i);percussion(k);refresh()}));
       else{
+        if(p.blob)Playroom.btn(row,'はじめと おわり',()=>{
+          const id=i;Play167.trim(p,ac,clip=>{if(pads[id]!==p||!d.open||saving)return;saveRecording(id,clip,refresh)})
+        });
+        if(p.history?.length)Playroom.btn(row,'まえの おと '+p.history.length,()=>{
+          const id=i;row.replaceChildren();msg.textContent='もどしたい おとを えらぼう。いまの おとも のこるよ';
+          Playroom.btn(row,'やめる',refresh);
+          p.history.forEach((v,j)=>Playroom.btn(row,(j+1)+'つまえ　'+(v.blob?v.dur.toFixed(1)+'びょう':timbres[v.sample]),()=>{
+            if(!saving&&p===pads[id])saveRecording(id,{...v,url:v.blob?URL.createObjectURL(v.blob):null},refresh)
+          }))
+        });
         if(!p.saved)Playroom.btn(row,'📦 のこす',()=>change(false));
-        Playroom.btn(row,'この おとを けす',()=>{
-          row.replaceChildren();msg.textContent=(i+1)+'ばんを けしても いい？';
+        Playroom.btn(row,'はじめに もどす',()=>{
+          row.replaceChildren();msg.textContent=(i+1)+'ばんの まえの おとも ぜんぶ けして いい？';
           Playroom.btn(row,'やめる',refresh);Playroom.btn(row,'けす',()=>change(true));
         });
       }
     }
     async function change(remove){
       if(saving)return;
-      const p=pads[i],id=i;saving=true;
+      const p=pads[i],id=i;if(remove&&p?.saved&&book.some(a=>a.some(x=>x.n===i&&x.rec))){msg.textContent='さくひんで つかっているよ。さきに リズムを はずしてね';return}saving=true;
       try{
-        if(!remove||p.saved)await padStore(s=>remove?s.delete(id):s.put({i:id,dur:p.dur,blob:p.blob,uid:p.uid||(p.uid=Date.now()+'-'+id),sample:p.sample},id));
+        if(!remove||p.saved)await padStore(s=>remove?s.delete(id):s.add({i:id,dur:p.dur,blob:p.blob,uid:p.uid||(p.uid=Date.now()+'-'+id),sample:p.sample},id));
         if(remove){if(p.url)URL.revokeObjectURL(p.url);buttons[id].querySelector('canvas')?.remove();pads[id]=null}
         else p.saved=true;
         showPad(id);refresh();
@@ -4127,10 +4213,11 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
   setLength(4);clearPads.disabled=true;
   clearPads.onclick=function(){
     if(recorder||requesting||Object.keys(holds).length){status.textContent='ろくおんが おわってから けそう';return}
+
     const count=pads.filter(Boolean).length;
     if(!count)return;
     const d=Playroom.dialog('とった おとを '+count+'こ ぜんぶ けす？');
-    d.querySelector('p').textContent='📦で のこした おとも けすよ。もどせないよ';
+    d.querySelector('p').textContent='まえの ろくおん と それを つかった リズムも けすよ。もどせないよ';
     const row=d.querySelector('.play-row');
     Playroom.btn(row,'やめる',()=>d.close()).focus();
     Playroom.btn(row,'ぜんぶ けす',async()=>{
@@ -4140,15 +4227,16 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
       catch{d.querySelector('p').textContent='けせなかったよ';return}
       finally{saving=false}
       pads.forEach(p=>{if(p?.url)URL.revokeObjectURL(p.url)});
-      if(storedBeat?.some(x=>x.rec)){try{localStorage.removeItem(rhythmKey)}catch{}storedBeat=null;loadBeat.hidden=true}
+      book=book.filter(a=>!a.some(x=>x.rec));storedBeat=book[0]||null;readBook();
+      try{localStorage.setItem(bookKey,JSON.stringify(book));if(storedBeat)localStorage.setItem(rhythmKey,JSON.stringify(storedBeat));else localStorage.removeItem(rhythmKey)}catch{}
       pads=[];buttons.forEach((b,i)=>{b.querySelector('canvas')?.remove();b.classList.remove('loaded','recording','playing');label(i,'')});
       resetLoop();steps=[];gaps=[];lastHit=null;editAt=-1;paintSteps();buttons.forEach((_,i)=>showPad(i));
       status.textContent='はじめの 10この おとに もどしたよ';sfx('pop');d.close();
     }).className='lab-delete';
   };
   function leave(){
-    arm(false);lastHit=null;resetLoop();demoTimers.forEach(clearTimeout);rhythm=0;
-    if(take)cancelCapture(recPad);
+    lastHit=null;resetLoop();demoTimers.forEach(clearTimeout);rhythm=0;
+    if(take&&!take.ending)cancelCapture(recPad);
     for(const k of Object.keys(holds)){holds[k].clear();clearTimeout(holds[k].timer)}
     holds={};liveBus?.disconnect();liveBus=null;previewAudio?.pause();
     resetSounds.forEach(fn=>fn());buttons.forEach(b=>{clearTimeout(b.offTimer);b.classList.remove('playing')});
@@ -4158,7 +4246,7 @@ const icons=['🥁','🔔','👏','🪵','🫧','🔊','🔺','🌀','🪇','�
   function pauseSampler(){if(cur==='sampler'||recStream||requesting)leave()}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseSampler()});
   window.addEventListener('pagehide',pauseSampler);
-  return{enter:function(){trio.querySelectorAll('.tone166').forEach((b,i)=>{if(window.PadTable&&!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin',PadTable.icon(i))});buttons.forEach((_,i)=>showPad(i));pads.forEach(prepareSample);paintSteps();buttons[0].classList.remove('show-hold');status.textContent=pads.some(Boolean)?'▶ の おとを きいてみよう':'すきな ばんごうを えらぼう';},leave:leave,dbg:function(){return{loaded:pads.filter(function(p){return!!p;}).length,recording:!!recorder};}};
+  return{enter:function(){trio.querySelectorAll('.tone166').forEach((b,i)=>{if(window.PadTable&&!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin',PadTable.icon(i))});buttons.forEach((_,i)=>showPad(i));pads.forEach(prepareSample);paintSteps();buttons[0].classList.remove('show-hold');status.textContent=pads.some(Boolean)?'▶ の おとを きいてみよう':'ポンで えんそう　ながおしで ろくおん';},leave:leave,dbg:function(){return{loaded:pads.filter(function(p){return!!p;}).length,recording:!!recorder};}};
 })();
 
 /* ================= けいさん ================= */
@@ -4341,8 +4429,8 @@ var KS=(function(){
     ten.hidden=!(cur.range==='double'&&m==='add'&&!missing&&a%10&&b>=10-a%10);
     if(!ten.hidden){
       const need=10-a%10;
-      ten.innerHTML='<span class="shift-badge" aria-hidden="true"><i></i>←<i></i></span>'+need+'を おひっこし';
-      ten.setAttribute('aria-label',b+' から '+a+' に '+need+'を おひっこし');
+      ten.innerHTML='<span class="shift-badge" aria-hidden="true"><i></i>↔<i></i></span>おひっこし';
+      ten.setAttribute('aria-label','10の まとまりを つくろう');
     }
     const two=$('#ks-two');two.hidden=true;
     two.onclick=()=>{
@@ -5143,7 +5231,7 @@ var PIANO=(function(){
       }
       for(const light of d.querySelectorAll('.beat-on'))light.classList.remove('beat-on')
     }
-    function replay(seq=taps){
+    function replay(seq=taps,then=null){
       stopPreview();
       if(document.hidden||cur!=='piano'||!d.open)return;
       const {button,title,dots}=sheets.get(seq);
@@ -5163,7 +5251,13 @@ var PIANO=(function(){
         button.setAttribute('aria-pressed','false');
         title.textContent='▶ '+sheets.get(seq).name;
         echoTimers=[]
+      if(then&&d.open&&!document.hidden)then()
       },delay+370))
+    }
+    if(lastScore.length===taps.length&&taps.length){
+      const changed=taps.map((v,i)=>v.keys.join()!==lastScore[i].keys.join()?i:-1).filter(i=>i>=0);
+      for(const i of changed)cards[i].classList.add('changed167');
+      if(changed.length)Playroom.btn(row,'▶ まえ → いま',()=>replay(lastScore,()=>replay(taps)));
     }
     if(taps.length>1)Playroom.btn(row,'⇄ ぎゃくに する',()=>{
       stopPreview();editNote=lastGroup=-1;played.length=0;
@@ -5508,7 +5602,7 @@ function makeMoji(cfg){
   }
   const sideGuide=Playroom.btn(stage,'',()=>{
     if(cfg.screen==='abc')Workshop.latin(items[idx].ch,items[idx].word);
-    else if(strokePaths.length)Garden.stroke(strokePaths,strokeIndex)
+    else if(strokePaths.length)Garden.stroke(strokePaths,strokeIndex,returnStroke167)
   });
   sideGuide.className='noteCard161';sideGuide.hidden=true;
   sideGuide.setAttribute('aria-label',cfg.screen==='abc'?'こもじを かく':'この かくを おおきく みる');
@@ -5530,14 +5624,16 @@ function makeMoji(cfg){
   }
   let compareCase=null,replayLine=null,kanaPair=null,woods=null,resumePoint=null,lastKana=[];
   if(cfg.screen==='kanji'){
-    woods=Playroom.btn(stage,'木を くみたてる',()=>{
+    function openTrees(n=1){
       const {row,d,msg}=Fine.panel('木を あつめて もじを つくろう');
       const forest=document.createElement('div');forest.className='forest157';row.append(forest);
-      let n=1,sun=false,spots=[0];
+      let sun=false,spots=n===2?[0,1]:[0];
       const board=document.createElement('div');board.className='grove158';row.before(board);
       function plant(){
-        board.replaceChildren();
+        if(board.children.length!==(sun?2:3))board.replaceChildren();
         for(let i=0;i<(sun?2:3);i++){
+          const value=spots.includes(i)?(sun?'日月'[i]:'木'):'＋';
+          if(board.children[i]){board.children[i].textContent=value;continue}
           const btn=Playroom.btn(board,spots.includes(i)?(sun?'日月'[i]:'木'):'＋',()=>{
             if(spots.includes(i))spots=spots.filter(x=>x!==i);else spots.push(i);
             n=spots.length;plant();sfx('pop')
@@ -5553,6 +5649,10 @@ function makeMoji(cfg){
         forest.innerHTML='<div data-trees="'+n+'">'+'<b>木</b>'.repeat(n)+'</div><span>→</span><strong>'+ch+'</strong>';
         msg.textContent=['','き','はやし','もり'][n]+'　木が '+['','いっぽん','にほん','さんぼん'][n];
         const together=n!==2||!spots.includes(2);
+        if(n===2||n===3){
+          msg.textContent+='　'+(n===2?'林を あるく':'森を あるく');
+          add.textContent=n===2?'＋ もう１ぽん ふやす':'＋ 木を おく'
+        }else add.textContent='＋ 木を おく';
         if(!together){forest.hidden=true;msg.textContent='したに ２ほん ならべると？'}
         add.disabled=n===3;minus.disabled=n===0;write.disabled=index<0||!together;
         write.textContent=ch+'を なぞる';write.onclick=()=>{d.close();chooseKanjiStage(index)}
@@ -5560,9 +5660,10 @@ function makeMoji(cfg){
       const add=Playroom.btn(row,'＋ 木を おく',()=>{spots.push([0,1,2].find(i=>!spots.includes(i)));n++;plant();sfx('pop')});
       const minus=Playroom.btn(row,'１つ もどす',()=>{spots.pop();n--;plant()});
       const change=Playroom.btn(row,'日 ＋ 月',()=>{sun=!sun;spots=[];n=0;change.textContent=sun?'木 ＋ 木':'日 ＋ 月';plant()});
-      Playroom.btn(d,'ぶひんを あわせよう',()=>{d.close();Workshop.parts(items,chooseKanjiStage,cfg.strokeData)}).className='parts160';
+      Playroom.btn(d,'ぶひんを あわせよう',()=>{d.close();Workshop.parts(items,chooseKanjiStage,cfg.strokeData,()=>openTrees(2))}).className='parts160';
       const write=Playroom.btn(row,'',()=>{});plant()
-    });woods.className='trace-extra';woods.textContent='ぶひんで つくる';
+    }
+    woods=Playroom.btn(stage,'木を くみたてる',()=>openTrees());woods.className='trace-extra';woods.textContent='ぶひんで つくる';
   }
   if(cfg.screen==='katakana'){
     kanaPair=Playroom.btn(stage,'かきかたを くらべる',()=>Fine.pair(items[idx].ch,cfg.strokeData,lastKana));
@@ -5590,7 +5691,7 @@ function makeMoji(cfg){
     compareCase.className='trace-extra';
   }
   if(cfg.screen==='hiragana'){
-    replayLine=Playroom.btn(stage,'▶ この かく',()=>{if(strokePaths.length)Garden.stroke(strokePaths,strokeIndex)});
+    replayLine=Playroom.btn(stage,'▶ この かく',()=>{if(strokePaths.length)Garden.stroke(strokePaths,strokeIndex,returnStroke167)});
     replayLine.className='trace-extra';
     Playroom.btn(tools,'ことばパズル',()=>Workshop.word(items,idx)).className='side160';
   }
@@ -5961,6 +6062,16 @@ function makeMoji(cfg){
     if(document.hidden){sleepTrace();clearTimeout(waitForStroke);if(paperTimer)parkPaper()}
     else if(cur===cfg.screen&&tab==='trace'){lastAction=Date.now();if(strokeReady)advanceKanjiStroke();else drawTrace()}
   });
+  function returnStroke167(paths,n,inkPath){
+    if(cur!==cfg.screen||strokePaths!==paths||strokeIndex!==n||tab!=='trace'||!window.Path2D||document.hidden)return;
+    const g=glyphRect();
+    ctx.save();ctx.translate(g.x,g.y);ctx.scale(g.s/109,g.s/109);
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=6;
+    ctx.strokeStyle='#078c85ad';ctx.stroke(new Path2D(paths[n]));
+    if(inkPath){ctx.lineWidth=3.6;ctx.strokeStyle='#e85e29cc';ctx.stroke(new Path2D(inkPath))}
+    ctx.restore();
+    setTimeout(()=>{if(cur===cfg.screen&&strokePaths===paths&&tab==='trace'&&!document.hidden)drawTrace()},1150)
+  }
   function drawTrace(){
     if(!W)return;
     queueGuide();
@@ -8275,4 +8386,5 @@ wakeGameLoop();
 </script>
 
 <script src="studio166.js"></script>
+<script src="studio167.js"></script>
 </html>

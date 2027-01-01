@@ -2,6 +2,7 @@
    the drum, gate, chute, crank, and two shells. Static layers are cached. */
 const CapsuleArt=(()=>{
  'use strict';
+ let settled167=null;
  const themes={
    japan:['#4edbc3','#14958c','#09585a','#ff956d','#df4940','#f8dbb5'],
    planet:['#98afff','#545ec8','#2b295e','#ffbb74','#e76844','#373673'],
@@ -201,7 +202,11 @@ const CapsuleArt=(()=>{
        gateX=prize.x;gateY=prize.y;startAngle=Math.atan2(Math.sin(prize.a),Math.cos(prize.a));
      }
    }
-   for(let k=0;k<90;k++)advance(false);
+   // Only the colours vary between fills. Keep the exact settled physics, never a canvas.
+   if(!settled167){
+     for(let k=0;k<90;k++)advance(false);
+     settled167=balls.map(({x,y,a,vx,vy})=>({x,y,a,vx,vy}))
+   }else balls.forEach((p,i)=>Object.assign(p,settled167[i]));
    // Repaint just the drive plate and its two indicators while the finger moves.
    // The pile of capsules stays put until a turn actually commits.
    let held=0,pending=0;

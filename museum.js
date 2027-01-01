@@ -194,6 +194,7 @@
          clue=n===m?'おなじ '+n+'かく だね':n+'かく と '+m+'かく。'+Math.abs(n-m)+'かく ちがうね';
       }
       status.textContent='ぴったり！ '+targetName;
+      try{const key='asobi-observe167-'+series,old=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...new Set([...old,target.id])]))}catch{}
       if(!Feel.still()&&!PREF.calm)row.firstChild.animate?.([{transform:'scale(.94)'},{transform:'scale(1.02)',offset:.6},{transform:'none'}],{duration:200,easing:'ease-out'});
       foot.replaceChildren(el('strong','',clue));
       speak(targetName+'。'+clue,'ja-JP',.85);
@@ -203,6 +204,7 @@
         pane.close();preview(parent,series,other)
       },'museum-primary');
       foot.append(next);
+      if(!trySpin)foot.append(button('てんじを みる',()=>{sampleFocus=target.id;selected=series;pane.close();show('collection')}));
       close.focus({preventScroll:true})
    }
    function paint(){
@@ -292,6 +294,7 @@
      free.setAttribute('aria-label','ほしを つかわずに まわす　'+demo.name+' の かたちさがし')
    }});
    const controls=el('div','crank-controls');
+   try{const seen=JSON.parse(localStorage.getItem('asobi-observe167-'+series)||'[]');if(seen.length)note.textContent='みくらべた かたち　'+seen.length+'こ　★０で あそべるよ'}catch{}
    controls.append(deck,free,note);
    const links=el('div','crank-links');
    links.append(button('てんじを みる　'+count+' / '+items.length,()=>show('collection')),spin);

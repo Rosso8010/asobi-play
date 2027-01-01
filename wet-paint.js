@@ -81,14 +81,17 @@
       });
     }catch(_){/* Sound is optional. */}
   }
+  // Only the geometry is constant. Pigment, stroke memory and pixels stay unique to the dish.
+  let surface167;
   function dish(button,changed,save=()=>{}){
     const canvas=button.querySelector('canvas'),ctx=canvas.getContext('2d'),indicator=button.querySelector('.stir-fill');
     const n=canvas.width=canvas.height=240,N=n*n,row=n*4,mid=n/2;
     const out=ctx.createImageData(n,n),pixels=out.data;
     let field=new Float32Array(4*N),next=new Float32Array(4*N),mass=0,progress=1,ink;
-    const stamps=[],radii=new Float32Array(N),edge=new Float32Array(N);
+    const stamps=[],radii=surface167?.radii||new Float32Array(N),edge=surface167?.edge||new Float32Array(N);
     let finger=null,prev=null,frame=0;
-    const starts=new Int32Array(n),ends=new Int32Array(n);
+    const starts=surface167?.starts||new Int32Array(n),ends=surface167?.ends||new Int32Array(n);
+    if(!surface167){
     starts.fill(n);
     for(let i=0;i<N;i++){
       let x=i%n-mid,y=(i/n|0)-mid;
@@ -99,6 +102,7 @@
         ends[line]=i%n+1;
       }
     }
+    surface167={radii,edge,starts,ends}}
     // Integrate each stroke sample, but only composite once per display refresh.
     function present(){
       if(!frame)frame=requestAnimationFrame(()=>{frame=0;render();});

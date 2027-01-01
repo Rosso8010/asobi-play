@@ -151,7 +151,20 @@ const RushBook=(()=>{
             visual.animate?.(path,{duration:dropped?120:230,easing:'ease-out'});
          }
          clear=clock.setTimeout(()=>visual.replaceChildren(),300);
-         draw();if(n===total){show('ならびが つながって さいたよ！');win()}else cue(n);
+         draw();if(n===total){show('ならびが つながって さいたよ！');
+         const strip=document.createElement('div');strip.className='grow167';strip.setAttribute('aria-label','くりかえしを かえてみよう');
+         const bits=group.slice();
+         function print(){
+           strip.replaceChildren();
+           for(let i=0;i<total;i+=bits.length){
+             const span=document.createElement('span');strip.append(span);
+             bits.forEach((k,j)=>{
+               const b=document.createElement('button');b.innerHTML=logo(k);b.setAttribute('aria-label',mark[k]+'を いれかえる');
+               b.onclick=()=>{bits[j]=1-bits[j];print();sfx('pop')};span.append(b)
+             })
+           }
+         }
+         print();window.flower167=strip;win()}else cue(n);
        }
        gameBox.reveal=()=>{if(n<total){help=true;draw(false)}};
        draw();

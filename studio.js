@@ -780,7 +780,7 @@
     // Reuse the draft layers at thumbnail resolution only when a gesture is committed.
     const corner=document.createElement('button'),thumb=canvas(92,68);
     corner.id='corner166';corner.setAttribute('aria-label','えを のこす・カード・さくひん');corner.append(thumb);
-    const holder=document.querySelector('#oe-stage');holder.append(corner);
+    const holder=document.querySelector('#oe-stage');holder.append(corner);corner.append('さくひん');
     function mini166(){
       const ctx=thumb.getContext('2d'),s=Math.min(92/WIDTH,68/HEIGHT);
       ctx.clearRect(0,0,92,68);
@@ -789,6 +789,8 @@
     corner.onclick=()=>{
       if(!ready||busy||pointer||gesture)return;
       const {body,d}=Play166.sheet('この えを どうする？');
+      const preview=canvas(276,204);preview.className='draft167';preview.getContext('2d').drawImage(thumb,0,0,276,204);
+      body.append(preview,Play166.btn('つづきを かく',()=>d.close(),'go166'));
       for(const [name,a] of [['えを のこす',()=>document.getElementById('oe-save').click()],['カードにする',()=>cardBtn.click()],['さくひんを みる',()=>show('gallery')]]){
         body.append(Play166.btn(name,()=>{d.close();a()}))
       }
